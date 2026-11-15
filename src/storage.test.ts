@@ -1,0 +1,145 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { loadSettings, saveSettings, loadCards, saveCards } from './storage';
+import { Card, Person, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
+
+function makeCard(overrides: Partial<Card> = {}): Card {
+  return {
+    key: 'test:1:1',
+    verb: {
+      id: 1,
+      infinitive: 'hablar',
+      translation_nl: 'spreken',
+      group: 1,
+      irregularity_type: null,
+      frequency_rank: 1,
+      is_pro: false,
+    },
+    tense: {
+      id: 1,
+      mood: 'indicativo',
+      name_es: 'Presente',
+      name_nl: 'Tegenwoordige tijd',
+      sort_order: 1,
+      is_pro_only: false,
+    },
+    person: Person.Yo,
+    form: 'hablo',
+    explanation: 'test',
+    easeFactor: 2.5,
+    intervalDays: 0,
+    repetitions: 0,
+    lastReviewed: null,
+    nextReview: 0,
+    totalCorrect: 0,
+    totalIncorrect: 0,
+    streakCorrect: 0,
+    ...overrides,
+  };
+}
+
+describe('storage migration', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  describe('loadSettings', () => {
+    it('returns defaults when no data exists', () => {
+      const settings = loadSettings();
+      expect(settings).toEqual(DEFAULT_SETTINGS);
+      expect(settings.storageVersion).toBe(STORAGE_VERSION);
+    });
+
+    it('migrates settings without storageVersion to v1', () => {
+      const oldSettings = {
+        enabledTenseIds: [1, 2],
+        includeReflexive: true,
+        proOnly: false,
+        dailyGoal: 10,
+        theme: 'system',
+        autoAdvance: false,
+        typingMode: true,
+        audioEnabled: true,
+        // geen storageVersion
+      };
+      localStorage.setItem('conjugato.settings', JSON.stringify(oldSettings));
+
+      const settings = loadSettings();
+      expect(settings.storageVersion).toBe(STORAGE_VERSION);
+      expect(settings.enabledTenseIds).toEqual([1, 2]);
+      expect(settings.dailyGoal).toBe(10);
+    });
+
+    it('keeps settings that already have storageVersion', () => {
+      const settings = {
+        ...DEFAULT_SETTINGS,
+        storageVersion: STORAGE_VERSION,
+        dailyGoal: 25,
+      };
+      localStorage.setItem('conjugato.settings', JSON.stringify(settings));
+
+      const loaded = loadSettings();
+      expect(loaded.storageVersion).toBe(STORAGE_VERSION);
+      expect(loaded.dailyGoal).toBe(25);
+    });
+
+    it('falls back to defaults on invalid JSON', () => {
+      localStorage.setItem('conjugato.settings', 'not-json{{{');
+
+      const settings = loadSettings();
+      expect(settings).toEqual(DEFAULT_SETTINGS);
+      expect(settings.storageVersion).toBe(STORAGE_VERSION);
+    });
+  });
+
+  describe('saveSettings', () => {
+    it('sets storageVersion on save', () => {
+      const settings = { ...DEFAULT_SETTINGS, storageVersion: 0 };
+      saveSettings(settings);
+
+      const raw = localStorage.getItem('conjugato.settings');
+      expect(raw).not.toBeNull();
+      const parsed = JSON.parse(raw as string);
+      expect(parsed.storageVersion).toBe(STORAGE_VERSION);
+    });
+  });
+
+  describe('loadCards', () => {
+    it('returns empty map when no data exists', () => {
+      const cards = loadCards();
+      expect(cards.size).toBe(0);
+    });
+
+    it('loads cards without modification', () => {
+      const card = makeCard();
+      localStorage.setItem('conjugato.cards', JSON.stringify([card]));
+
+      const cards = loadCards();
+      expect(cards.size).toBe(1);
+      expect(cards.get('test:1:1')).toEqual(card);
+    });
+
+    it('returns empty map on invalid JSON', () => {
+      localStorage.setItem('conjugato.cards', 'not-json');
+
+      const cards = loadCards();
+      expect(cards.size).toBe(0);
+    });
+  });
+
+  describe('saveCards', () => {
+    it('persists cards to localStorage', () => {
+      const cards = new Map([['test:1:1', makeCard()]]);
+      saveCards(cards);
+
+      const raw = localStorage.getItem('conjugato.cards');
+      expect(raw).not.toBeNull();
+      const parsed = JSON.parse(raw as string);
+      expect(parsed.length).toBe(1);
+      expect(parsed[0].key).toBe('test:1:1');
+    });
+  });
+});

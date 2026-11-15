@@ -18,3 +18,22 @@ Object.defineProperty(globalThis, 'matchMedia', {
   value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
   writable: true,
 });
+
+/** In-memory localStorage-mock voor Vitest (Node-omgeving). */
+const localStorageStore: Record<string, string> = {};
+Object.defineProperty(globalThis, 'localStorage', {
+  value: {
+    getItem: (key: string): string | null =>
+      key in localStorageStore ? localStorageStore[key] : null,
+    setItem: (key: string, value: string): void => {
+      localStorageStore[key] = value;
+    },
+    removeItem: (key: string): void => {
+      delete localStorageStore[key];
+    },
+    clear: (): void => {
+      Object.keys(localStorageStore).forEach((key) => delete localStorageStore[key]);
+    },
+  } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+  writable: true,
+});

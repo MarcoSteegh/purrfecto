@@ -84,6 +84,10 @@ export enum Grade {
 
 export type Theme = 'light' | 'dark' | 'system';
 
+/** Verhoog dit telkens wanneer de structuur van UserSettings of Card verandert.
+ *  Migratiefuncties in storage.ts converteren oude localStorage-data naar de nieuwe versie. */
+export const STORAGE_VERSION = 1;
+
 export interface UserSettings {
   enabledTenseIds: number[];
   includeReflexive: boolean;
@@ -93,6 +97,7 @@ export interface UserSettings {
   autoAdvance: boolean;
   typingMode: boolean;
   audioEnabled: boolean;
+  storageVersion: number;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -104,4 +109,5 @@ export const DEFAULT_SETTINGS: UserSettings = {
   autoAdvance: false,
   typingMode: true,
   audioEnabled: true,
+  storageVersion: STORAGE_VERSION,
 };
