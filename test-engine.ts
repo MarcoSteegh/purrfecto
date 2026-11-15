@@ -6,6 +6,14 @@ const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
 const eng = new ConjugationEngine();
 const K = tenseKey('indicativo', 'Presente');
 const KI = tenseKey('indicativo', 'Pretérito indefinido');
+const KP = tenseKey('indicativo', 'Pretérito perfecto');
+const KPPC = tenseKey('indicativo', 'Pretérito pluscuamperfecto');
+const KFP = tenseKey('indicativo', 'Futuro perfecto');
+const KCP = tenseKey('indicativo', 'Condicional perfecto');
+const KSPP = tenseKey('subjuntivo', 'Presente perfecto');
+const KSMP = tenseKey('subjuntivo', 'Pretérito pluscuamperfecto (-ra)');
+const KIN = tenseKey('imperativo', 'Negativo');
+const KSF = tenseKey('subjuntivo', 'Futuro');
 const find = (inf: string) =>
   verbs.find((v) => v.infinitive === inf) ?? {
     id: -1,
@@ -56,6 +64,22 @@ const cases: [string, string | undefined, string][] = [
   ],
   ['haber yo', g('haber', 1), 'he'],
   ['haber indef ellos', g('haber', 6, KI), 'hubieron'],
+  // samengestelde tijden (haber + participio)
+  ['hablar presente perfecto yo', g('hablar', 1, KP), 'he hablado'],
+  ['hablar pluscuamperfecto yo', g('hablar', 1, KPPC), 'había hablado'],
+  ['hablar futuro perfecto yo', g('hablar', 1, KFP), 'habré hablado'],
+  ['hablar condicional perfecto yo', g('hablar', 1, KCP), 'habría hablado'],
+  ['hablar subj presente perfecto yo', g('hablar', 1, KSPP), 'haya hablado'],
+  ['hablar subj pluscuamperfecto yo', g('hablar', 1, KSMP), 'hubiera hablado'],
+  ['comer presente perfecto yo', g('comer', 1, KP), 'he comido'],
+  ['vivir presente perfecto yo', g('vivir', 1, KP), 'he vivido'],
+  ['ser presente perfecto yo', g('ser', 1, KP), 'he sido'],
+  // imperativo negativo
+  ['hablar imperativo negativo tú', g('hablar', 2, KIN), 'no hables'],
+  ['comer imperativo negativo tú', g('comer', 2, KIN), 'no comas'],
+  ['poder imperativo negativo tú', g('poder', 2, KIN), 'no puedas'],
+  // subjuntivo futuro
+  ['hablar subj futuro yo', g('hablar', 1, KSF), 'hablare'],
 ];
 
 let fail = 0;

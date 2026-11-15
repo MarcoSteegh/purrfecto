@@ -140,6 +140,15 @@ const IMPERF_ERIR: Endings = {
   [P.Vosotros]: 'íais',
   [P.Ellos]: 'ían',
 };
+// Subjuntivo futuro: -re, -res, -re, -remos, -reis, -ren (zelfde voor alle groepen)
+const SUBJ_FUT: Endings = {
+  [P.Yo]: 're',
+  [P.Tu]: 'res',
+  [P.El]: 're',
+  [P.Nosotros]: 'remos',
+  [P.Vosotros]: 'reis',
+  [P.Ellos]: 'ren',
+};
 
 const ENDINGS_FOR: Record<string, Record<'ar' | 'er' | 'ir', Endings>> = {
   indicativo_presente: PRESENT_ENDINGS,
@@ -150,6 +159,7 @@ const ENDINGS_FOR: Record<string, Record<'ar' | 'er' | 'ir', Endings>> = {
   subjuntivo_presente: SUBJ_PRES,
   subjuntivo_preterito_imperfecto_ra: SUBJ_IMP_RA,
   imperativo_afirmativo: IMPERATIVO,
+  subjuntivo_futuro: { ar: SUBJ_FUT, er: SUBJ_FUT, ir: SUBJ_FUT },
 };
 
 /** Welke stamverandering hoort bij irregularity_type + tijd. */
@@ -163,7 +173,8 @@ function changeFor(
     tenseKey === 'indicativo_presente' ||
     tenseKey === 'subjuntivo_presente' ||
     tenseKey === 'subjuntivo_preterito_imperfecto_ra' ||
-    tenseKey === 'imperativo_afirmativo';
+    tenseKey === 'imperativo_afirmativo' ||
+    tenseKey === 'imperativo_negativo';
   const isIndef = tenseKey === 'indicativo_preterito_indefinido';
 
   // genieksleutel: welk soort stamverandering
@@ -206,6 +217,25 @@ const GO_WITH_E_IE = new Set([
   'prever',
 ]);
 
+/** Map van samengestelde tenseKey → tenseKey van het hulpwerkwoord "haber". */
+const COMPOUND_TENSE_MAP: Record<string, string> = {
+  indicativo_preterito_perfecto: 'indicativo_presente', // he hablado
+  indicativo_preterito_pluscuamperfecto: 'indicativo_preterito_imperfecto', // había hablado
+  indicativo_futuro_perfecto: 'indicativo_futuro_simple', // habré hablado
+  indicativo_condicional_perfecto: 'indicativo_condicional_simple', // habría hablado
+  subjuntivo_presente_perfecto: 'subjuntivo_presente', // haya hablado
+  'subjuntivo_preterito_pluscuamperfecto_(-ra)': 'subjuntivo_preterito_imperfecto_ra', // hubiera hablado
+};
+
+/** Bereken het participio van een regelmatig werkwoord. */
+function getParticiple(infinitive: string): string | null {
+  const stem = infinitive.slice(0, -2);
+  const ending = infinitive.slice(-2);
+  if (ending === 'ar') return stem + 'ado';
+  if (ending === 'er' || ending === 'ir') return stem + 'ido';
+  return null;
+}
+
 export function tenseKey(mood: string, nameEs: string): string {
   return `${mood}_${nameEs
     .toLowerCase()
@@ -223,10 +253,52 @@ export class ConjugationEngine {
     tenseKey: string,
     person: Person
   ): { form: string; explanation: string } | null {
+    // 0. Samengestelde tijden: haber + participio
+    const haberTenseKey = COMPOUND_TENSE_MAP[tenseKey];
+    if (haberTenseKey) {
+      const participle = getParticiple(verb.infinitive);
+      if (!participle) return null; // onregelmatig werkwoord zonder participio-berekening
+      const haberLookup = lookupIrregular('haber', haberTenseKey, person);
+      if (!haberLookup) return null;
+      return {
+        form: `${haberLookup.form} ${participle}`,
+        explanation: `Samengestelde tijd: "${haberLookup.form}" + participio "${participle}".`,
+      };
+    }
+
+    // Subjuntivo futuro: eindingen worden toegevoegd aan de volledige infinitive (niet de stem)
+    if (tenseKey === 'subjuntivo_futuro') {
+      const SUBJ_FUT_ENDINGS: Endings = {
+        [P.Yo]: 'e',
+        [P.Tu]: 'es',
+        [P.El]: 'e',
+        [P.Nosotros]: 'emos',
+        [P.Vosotros]: 'eis',
+        [P.Ellos]: 'en',
+      };
+      const suffix = SUBJ_FUT_ENDINGS[person];
+      if (suffix === undefined) return null;
+      return {
+        form: `${verb.infinitive}${suffix}`,
+        explanation: `Subjuntivo futuro: "${verb.infinitive}" + "${suffix}".`,
+      };
+    }
+
     // 1. Volledig onregelmatige werkwoorden (ser/estar/ir/haber) uit tabellen
     const irrLookup = lookupIrregular(verb.infinitive, tenseKey, person);
     if (irrLookup) return irrLookup;
     if (verb.irregularity_type === 'fully_irregular') return null; // geen tabel → overslaan
+
+    // Imperativo negativo: "no" + subjuntivo presente
+    if (tenseKey === 'imperativo_negativo') {
+      if (person === Person.Yo) return null; // imperativo heeft geen 1e persoon
+      const subjResult = this.conjugate(verb, 'subjuntivo_presente', person);
+      if (!subjResult) return null;
+      return {
+        form: `no ${subjResult.form}`,
+        explanation: `Imperativo negativo: "no" + subjuntivo presente ("${subjResult.form}").`,
+      };
+    }
 
     // reflexieven van ser/estar/ir (serse bestaat niet, maar evt. toekomst)
     const baseInf = verb.infinitive.replace(/se$/, '');
