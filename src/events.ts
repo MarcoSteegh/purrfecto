@@ -196,6 +196,9 @@ document.addEventListener('keydown', (e) => {
 // Audio toets A (ook buiten typ-modus)
 document.addEventListener('keydown', (e) => {
   if (state.view !== 'practice' || !state.current) return;
+  // Niet uitspreken als de gebruiker aan het typen is in een inputveld
+  const target = e.target as HTMLElement | null;
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
   if (e.key.toLowerCase() === 'a' && state.settings.audioEnabled) {
     speakEs(
       state.revealed
