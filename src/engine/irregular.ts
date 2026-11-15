@@ -7,6 +7,7 @@ import { Person } from '../types';
  */
 const P = Person;
 
+/*──────────────────── ser ────────────────────*/
 const SER_PRES = {
   [P.Yo]: 'soy',
   [P.Tu]: 'eres',
@@ -71,6 +72,7 @@ const SER_IMP: Partial<Record<Person, string>> = {
   [P.Ellos]: 'sean',
 };
 
+/*──────────────────── estar ────────────────────*/
 const ESTAR_PRES = {
   [P.Yo]: 'estoy',
   [P.Tu]: 'estás',
@@ -135,6 +137,7 @@ const ESTAR_IMP: Partial<Record<Person, string>> = {
   [P.Ellos]: 'estén',
 };
 
+/*──────────────────── ir ────────────────────*/
 const IR_PRES = {
   [P.Yo]: 'voy',
   [P.Tu]: 'vas',
@@ -199,6 +202,7 @@ const IR_IMP: Partial<Record<Person, string>> = {
   [P.Ellos]: 'vayan',
 };
 
+/*──────────────────── haber ────────────────────*/
 const HABER_PRES = {
   [P.Yo]: 'he',
   [P.Tu]: 'has',
@@ -263,6 +267,722 @@ const HABER_IMP: Partial<Record<Person, string>> = {
   [P.Ellos]: 'hayan',
 };
 
+/*──────────────────── hacer ────────────────────*/
+const HACER_PRES = {
+  [P.Yo]: 'hago',
+  [P.Tu]: 'haces',
+  [P.El]: 'hace',
+  [P.Nosotros]: 'hacemos',
+  [P.Vosotros]: 'hacéis',
+  [P.Ellos]: 'hacen',
+};
+const HACER_INDEF = {
+  [P.Yo]: 'hice',
+  [P.Tu]: 'hiciste',
+  [P.El]: 'hizo',
+  [P.Nosotros]: 'hicimos',
+  [P.Vosotros]: 'hicisteis',
+  [P.Ellos]: 'hicieron',
+};
+const HACER_IMPERF = {
+  [P.Yo]: 'hacía',
+  [P.Tu]: 'hacías',
+  [P.El]: 'hacía',
+  [P.Nosotros]: 'hacíamos',
+  [P.Vosotros]: 'hacíais',
+  [P.Ellos]: 'hacían',
+};
+const HACER_FUT = {
+  [P.Yo]: 'haré',
+  [P.Tu]: 'harás',
+  [P.El]: 'hará',
+  [P.Nosotros]: 'haremos',
+  [P.Vosotros]: 'haréis',
+  [P.Ellos]: 'harán',
+};
+const HACER_COND = {
+  [P.Yo]: 'haría',
+  [P.Tu]: 'harías',
+  [P.El]: 'haría',
+  [P.Nosotros]: 'haríamos',
+  [P.Vosotros]: 'haríais',
+  [P.Ellos]: 'harían',
+};
+const HACER_SUBJ = {
+  [P.Yo]: 'haga',
+  [P.Tu]: 'hagas',
+  [P.El]: 'haga',
+  [P.Nosotros]: 'hagamos',
+  [P.Vosotros]: 'hagáis',
+  [P.Ellos]: 'hagan',
+};
+const HACER_SUBJ_RA = {
+  [P.Yo]: 'hiciera',
+  [P.Tu]: 'hicieras',
+  [P.El]: 'hiciera',
+  [P.Nosotros]: 'hiciéramos',
+  [P.Vosotros]: 'hicierais',
+  [P.Ellos]: 'hicieran',
+};
+const HACER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'haz',
+  [P.El]: 'haga',
+  [P.Nosotros]: 'hagamos',
+  [P.Vosotros]: 'haced',
+  [P.Ellos]: 'hagan',
+};
+
+/*──────────────────── decir ────────────────────*/
+const DECIR_PRES = {
+  [P.Yo]: 'digo',
+  [P.Tu]: 'dices',
+  [P.El]: 'dice',
+  [P.Nosotros]: 'decimos',
+  [P.Vosotros]: 'decís',
+  [P.Ellos]: 'dicen',
+};
+const DECIR_INDEF = {
+  [P.Yo]: 'dije',
+  [P.Tu]: 'dijiste',
+  [P.El]: 'dijo',
+  [P.Nosotros]: 'dijimos',
+  [P.Vosotros]: 'dijisteis',
+  [P.Ellos]: 'dijeron',
+};
+const DECIR_IMPERF = {
+  [P.Yo]: 'decía',
+  [P.Tu]: 'decías',
+  [P.El]: 'decía',
+  [P.Nosotros]: 'decíamos',
+  [P.Vosotros]: 'decíais',
+  [P.Ellos]: 'decían',
+};
+const DECIR_FUT = {
+  [P.Yo]: 'diré',
+  [P.Tu]: 'dirás',
+  [P.El]: 'dirá',
+  [P.Nosotros]: 'diremos',
+  [P.Vosotros]: 'diréis',
+  [P.Ellos]: 'dirán',
+};
+const DECIR_COND = {
+  [P.Yo]: 'diría',
+  [P.Tu]: 'dirías',
+  [P.El]: 'diría',
+  [P.Nosotros]: 'diríamos',
+  [P.Vosotros]: 'diríais',
+  [P.Ellos]: 'dirían',
+};
+const DECIR_SUBJ = {
+  [P.Yo]: 'diga',
+  [P.Tu]: 'digas',
+  [P.El]: 'diga',
+  [P.Nosotros]: 'digamos',
+  [P.Vosotros]: 'digáis',
+  [P.Ellos]: 'digan',
+};
+const DECIR_SUBJ_RA = {
+  [P.Yo]: 'dijera',
+  [P.Tu]: 'dijeras',
+  [P.El]: 'dijera',
+  [P.Nosotros]: 'dijiéramos',
+  [P.Vosotros]: 'dijerais',
+  [P.Ellos]: 'dijeran',
+};
+const DECIR_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'di',
+  [P.El]: 'diga',
+  [P.Nosotros]: 'digamos',
+  [P.Vosotros]: 'decid',
+  [P.Ellos]: 'digan',
+};
+
+/*──────────────────── poder ────────────────────*/
+const PODER_PRES = {
+  [P.Yo]: 'puedo',
+  [P.Tu]: 'puedes',
+  [P.El]: 'puede',
+  [P.Nosotros]: 'podemos',
+  [P.Vosotros]: 'podéis',
+  [P.Ellos]: 'pueden',
+};
+const PODER_INDEF = {
+  [P.Yo]: 'pude',
+  [P.Tu]: 'pudiste',
+  [P.El]: 'pudo',
+  [P.Nosotros]: 'pudimos',
+  [P.Vosotros]: 'pudisteis',
+  [P.Ellos]: 'pudieron',
+};
+const PODER_IMPERF = {
+  [P.Yo]: 'podía',
+  [P.Tu]: 'podías',
+  [P.El]: 'podía',
+  [P.Nosotros]: 'podíamos',
+  [P.Vosotros]: 'podíais',
+  [P.Ellos]: 'podían',
+};
+const PODER_FUT = {
+  [P.Yo]: 'podré',
+  [P.Tu]: 'podrás',
+  [P.El]: 'podrá',
+  [P.Nosotros]: 'podremos',
+  [P.Vosotros]: 'podréis',
+  [P.Ellos]: 'podrán',
+};
+const PODER_COND = {
+  [P.Yo]: 'podría',
+  [P.Tu]: 'podrías',
+  [P.El]: 'podría',
+  [P.Nosotros]: 'podríamos',
+  [P.Vosotros]: 'podríais',
+  [P.Ellos]: 'podrían',
+};
+const PODER_SUBJ = {
+  [P.Yo]: 'pueda',
+  [P.Tu]: 'puedas',
+  [P.El]: 'pueda',
+  [P.Nosotros]: 'podamos',
+  [P.Vosotros]: 'podáis',
+  [P.Ellos]: 'puedan',
+};
+const PODER_SUBJ_RA = {
+  [P.Yo]: 'pudiera',
+  [P.Tu]: 'pudieras',
+  [P.El]: 'pudiera',
+  [P.Nosotros]: 'pudiéramos',
+  [P.Vosotros]: 'pudierais',
+  [P.Ellos]: 'pudieran',
+};
+const PODER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'puede',
+  [P.El]: 'pueda',
+  [P.Nosotros]: 'podamos',
+  [P.Vosotros]: 'poded',
+  [P.Ellos]: 'puedan',
+};
+
+/*──────────────────── querer ────────────────────*/
+const QUERER_PRES = {
+  [P.Yo]: 'quiero',
+  [P.Tu]: 'quieres',
+  [P.El]: 'quiere',
+  [P.Nosotros]: 'queremos',
+  [P.Vosotros]: 'queréis',
+  [P.Ellos]: 'quieren',
+};
+const QUERER_INDEF = {
+  [P.Yo]: 'quise',
+  [P.Tu]: 'quisiste',
+  [P.El]: 'quiso',
+  [P.Nosotros]: 'quisimos',
+  [P.Vosotros]: 'quisisteis',
+  [P.Ellos]: 'quisieron',
+};
+const QUERER_IMPERF = {
+  [P.Yo]: 'quería',
+  [P.Tu]: 'querías',
+  [P.El]: 'quería',
+  [P.Nosotros]: 'queríamos',
+  [P.Vosotros]: 'queríais',
+  [P.Ellos]: 'querían',
+};
+const QUERER_FUT = {
+  [P.Yo]: 'querré',
+  [P.Tu]: 'querrás',
+  [P.El]: 'querrá',
+  [P.Nosotros]: 'querremos',
+  [P.Vosotros]: 'querréis',
+  [P.Ellos]: 'querrán',
+};
+const QUERER_COND = {
+  [P.Yo]: 'querría',
+  [P.Tu]: 'querrías',
+  [P.El]: 'querría',
+  [P.Nosotros]: 'querríamos',
+  [P.Vosotros]: 'querríais',
+  [P.Ellos]: 'querrían',
+};
+const QUERER_SUBJ = {
+  [P.Yo]: 'quiera',
+  [P.Tu]: 'quieras',
+  [P.El]: 'quiera',
+  [P.Nosotros]: 'queramos',
+  [P.Vosotros]: 'queráis',
+  [P.Ellos]: 'quieran',
+};
+const QUERER_SUBJ_RA = {
+  [P.Yo]: 'quisiera',
+  [P.Tu]: 'quisieras',
+  [P.El]: 'quisiera',
+  [P.Nosotros]: 'quisiéramos',
+  [P.Vosotros]: 'quisierais',
+  [P.Ellos]: 'quisieran',
+};
+const QUERER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'quiere',
+  [P.El]: 'quiera',
+  [P.Nosotros]: 'queramos',
+  [P.Vosotros]: 'quered',
+  [P.Ellos]: 'quieran',
+};
+
+/*──────────────────── saber ────────────────────*/
+const SABER_PRES = {
+  [P.Yo]: 'sé',
+  [P.Tu]: 'sabes',
+  [P.El]: 'sabe',
+  [P.Nosotros]: 'sabemos',
+  [P.Vosotros]: 'sabéis',
+  [P.Ellos]: 'saben',
+};
+const SABER_INDEF = {
+  [P.Yo]: 'supe',
+  [P.Tu]: 'supiste',
+  [P.El]: 'supo',
+  [P.Nosotros]: 'supimos',
+  [P.Vosotros]: 'supisteis',
+  [P.Ellos]: 'supieron',
+};
+const SABER_IMPERF = {
+  [P.Yo]: 'sabía',
+  [P.Tu]: 'sabías',
+  [P.El]: 'sabía',
+  [P.Nosotros]: 'sabíamos',
+  [P.Vosotros]: 'sabíais',
+  [P.Ellos]: 'sabían',
+};
+const SABER_FUT = {
+  [P.Yo]: 'sabré',
+  [P.Tu]: 'sabrás',
+  [P.El]: 'sabrá',
+  [P.Nosotros]: 'sabremos',
+  [P.Vosotros]: 'sabréis',
+  [P.Ellos]: 'sabrán',
+};
+const SABER_COND = {
+  [P.Yo]: 'sabría',
+  [P.Tu]: 'sabrías',
+  [P.El]: 'sabría',
+  [P.Nosotros]: 'sabríamos',
+  [P.Vosotros]: 'sabríais',
+  [P.Ellos]: 'sabrían',
+};
+const SABER_SUBJ = {
+  [P.Yo]: 'sepa',
+  [P.Tu]: 'sepas',
+  [P.El]: 'sepa',
+  [P.Nosotros]: 'sepamos',
+  [P.Vosotros]: 'sepáis',
+  [P.Ellos]: 'sepan',
+};
+const SABER_SUBJ_RA = {
+  [P.Yo]: 'supiera',
+  [P.Tu]: 'supieras',
+  [P.El]: 'supiera',
+  [P.Nosotros]: 'supiéramos',
+  [P.Vosotros]: 'supierais',
+  [P.Ellos]: 'supieran',
+};
+const SABER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'sabe',
+  [P.El]: 'sepa',
+  [P.Nosotros]: 'sepamos',
+  [P.Vosotros]: 'sed',
+  [P.Ellos]: 'sepan',
+};
+
+/*──────────────────── poner ────────────────────*/
+const PONER_PRES = {
+  [P.Yo]: 'pongo',
+  [P.Tu]: 'pones',
+  [P.El]: 'pone',
+  [P.Nosotros]: 'ponemos',
+  [P.Vosotros]: 'ponéis',
+  [P.Ellos]: 'ponen',
+};
+const PONER_INDEF = {
+  [P.Yo]: 'puse',
+  [P.Tu]: 'pusiste',
+  [P.El]: 'puso',
+  [P.Nosotros]: 'pusimos',
+  [P.Vosotros]: 'pusisteis',
+  [P.Ellos]: 'pusieron',
+};
+const PONER_IMPERF = {
+  [P.Yo]: 'ponía',
+  [P.Tu]: 'ponías',
+  [P.El]: 'ponía',
+  [P.Nosotros]: 'poníamos',
+  [P.Vosotros]: 'poníais',
+  [P.Ellos]: 'ponían',
+};
+const PONER_FUT = {
+  [P.Yo]: 'pondré',
+  [P.Tu]: 'pondrás',
+  [P.El]: 'pondrá',
+  [P.Nosotros]: 'pondremos',
+  [P.Vosotros]: 'pondréis',
+  [P.Ellos]: 'pondrán',
+};
+const PONER_COND = {
+  [P.Yo]: 'pondría',
+  [P.Tu]: 'pondrías',
+  [P.El]: 'pondría',
+  [P.Nosotros]: 'pondríamos',
+  [P.Vosotros]: 'pondríais',
+  [P.Ellos]: 'pondrían',
+};
+const PONER_SUBJ = {
+  [P.Yo]: 'ponga',
+  [P.Tu]: 'pongas',
+  [P.El]: 'ponga',
+  [P.Nosotros]: 'pongamos',
+  [P.Vosotros]: 'pongáis',
+  [P.Ellos]: 'pongan',
+};
+const PONER_SUBJ_RA = {
+  [P.Yo]: 'pusiera',
+  [P.Tu]: 'pusieras',
+  [P.El]: 'pusiera',
+  [P.Nosotros]: 'pusiéramos',
+  [P.Vosotros]: 'pusierais',
+  [P.Ellos]: 'pusieran',
+};
+const PONER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'pon',
+  [P.El]: 'ponga',
+  [P.Nosotros]: 'pongamos',
+  [P.Vosotros]: 'poned',
+  [P.Ellos]: 'pongan',
+};
+
+/*──────────────────── salir ────────────────────*/
+const SALIR_PRES = {
+  [P.Yo]: 'salgo',
+  [P.Tu]: 'sales',
+  [P.El]: 'sale',
+  [P.Nosotros]: 'salimos',
+  [P.Vosotros]: 'salís',
+  [P.Ellos]: 'salen',
+};
+const SALIR_INDEF = {
+  [P.Yo]: 'salí',
+  [P.Tu]: 'saliste',
+  [P.El]: 'salió',
+  [P.Nosotros]: 'salimos',
+  [P.Vosotros]: 'salisteis',
+  [P.Ellos]: 'salieron',
+};
+const SALIR_IMPERF = {
+  [P.Yo]: 'salía',
+  [P.Tu]: 'salías',
+  [P.El]: 'salía',
+  [P.Nosotros]: 'salíamos',
+  [P.Vosotros]: 'salíais',
+  [P.Ellos]: 'salían',
+};
+const SALIR_FUT = {
+  [P.Yo]: 'saldré',
+  [P.Tu]: 'saldrás',
+  [P.El]: 'saldrá',
+  [P.Nosotros]: 'saldremos',
+  [P.Vosotros]: 'saldréis',
+  [P.Ellos]: 'saldrán',
+};
+const SALIR_COND = {
+  [P.Yo]: 'saldría',
+  [P.Tu]: 'saldrías',
+  [P.El]: 'saldría',
+  [P.Nosotros]: 'saldríamos',
+  [P.Vosotros]: 'saldríais',
+  [P.Ellos]: 'saldrían',
+};
+const SALIR_SUBJ = {
+  [P.Yo]: 'salga',
+  [P.Tu]: 'salgas',
+  [P.El]: 'salga',
+  [P.Nosotros]: 'salgamos',
+  [P.Vosotros]: 'salgáis',
+  [P.Ellos]: 'salgan',
+};
+const SALIR_SUBJ_RA = {
+  [P.Yo]: 'saliera',
+  [P.Tu]: 'salieras',
+  [P.El]: 'saliera',
+  [P.Nosotros]: 'saliéramos',
+  [P.Vosotros]: 'salierais',
+  [P.Ellos]: 'salieran',
+};
+const SALIR_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'sal',
+  [P.El]: 'salga',
+  [P.Nosotros]: 'salgamos',
+  [P.Vosotros]: 'salid',
+  [P.Ellos]: 'salgan',
+};
+
+/*──────────────────── traer ────────────────────*/
+const TRAER_PRES = {
+  [P.Yo]: 'traigo',
+  [P.Tu]: 'traes',
+  [P.El]: 'trae',
+  [P.Nosotros]: 'traemos',
+  [P.Vosotros]: 'traéis',
+  [P.Ellos]: 'traen',
+};
+const TRAER_INDEF = {
+  [P.Yo]: 'traje',
+  [P.Tu]: 'trajiste',
+  [P.El]: 'trajo',
+  [P.Nosotros]: 'trajimos',
+  [P.Vosotros]: 'trajisteis',
+  [P.Ellos]: 'trajeron',
+};
+const TRAER_IMPERF = {
+  [P.Yo]: 'traía',
+  [P.Tu]: 'traías',
+  [P.El]: 'traía',
+  [P.Nosotros]: 'traíamos',
+  [P.Vosotros]: 'traíais',
+  [P.Ellos]: 'traían',
+};
+const TRAER_FUT = {
+  [P.Yo]: 'traeré',
+  [P.Tu]: 'traerás',
+  [P.El]: 'traerá',
+  [P.Nosotros]: 'traeremos',
+  [P.Vosotros]: 'traeréis',
+  [P.Ellos]: 'traerán',
+};
+const TRAER_COND = {
+  [P.Yo]: 'traería',
+  [P.Tu]: 'traerías',
+  [P.El]: 'traería',
+  [P.Nosotros]: 'traeríamos',
+  [P.Vosotros]: 'traeríais',
+  [P.Ellos]: 'traerían',
+};
+const TRAER_SUBJ = {
+  [P.Yo]: 'traiga',
+  [P.Tu]: 'traigas',
+  [P.El]: 'traiga',
+  [P.Nosotros]: 'traigamos',
+  [P.Vosotros]: 'traigáis',
+  [P.Ellos]: 'traigan',
+};
+const TRAER_SUBJ_RA = {
+  [P.Yo]: 'trajera',
+  [P.Tu]: 'trajieras',
+  [P.El]: 'trajera',
+  [P.Nosotros]: 'trajéramos',
+  [P.Vosotros]: 'trajerais',
+  [P.Ellos]: 'trajeran',
+};
+const TRAER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'trae',
+  [P.El]: 'traiga',
+  [P.Nosotros]: 'traigamos',
+  [P.Vosotros]: 'traed',
+  [P.Ellos]: 'traigan',
+};
+
+/*──────────────────── ver ────────────────────*/
+const VER_PRES = {
+  [P.Yo]: 'veo',
+  [P.Tu]: 'ves',
+  [P.El]: 've',
+  [P.Nosotros]: 'vemos',
+  [P.Vosotros]: 'veis',
+  [P.Ellos]: 'ven',
+};
+const VER_INDEF = {
+  [P.Yo]: 'vi',
+  [P.Tu]: 'viste',
+  [P.El]: 'vio',
+  [P.Nosotros]: 'vimos',
+  [P.Vosotros]: 'visteis',
+  [P.Ellos]: 'vieron',
+};
+const VER_IMPERF = {
+  [P.Yo]: 'veía',
+  [P.Tu]: 'veías',
+  [P.El]: 'veía',
+  [P.Nosotros]: 'veíamos',
+  [P.Vosotros]: 'veíais',
+  [P.Ellos]: 'veían',
+};
+const VER_FUT = {
+  [P.Yo]: 'veré',
+  [P.Tu]: 'verás',
+  [P.El]: 'verá',
+  [P.Nosotros]: 'veremos',
+  [P.Vosotros]: 'veréis',
+  [P.Ellos]: 'verán',
+};
+const VER_COND = {
+  [P.Yo]: 'vería',
+  [P.Tu]: 'verías',
+  [P.El]: 'vería',
+  [P.Nosotros]: 'veríamos',
+  [P.Vosotros]: 'veríais',
+  [P.Ellos]: 'verían',
+};
+const VER_SUBJ = {
+  [P.Yo]: 'vea',
+  [P.Tu]: 'veas',
+  [P.El]: 'vea',
+  [P.Nosotros]: 'veamos',
+  [P.Vosotros]: 'veáis',
+  [P.Ellos]: 'vean',
+};
+const VER_SUBJ_RA = {
+  [P.Yo]: 'viera',
+  [P.Tu]: 'vieras',
+  [P.El]: 'viera',
+  [P.Nosotros]: 'viéramos',
+  [P.Vosotros]: 'vierais',
+  [P.Ellos]: 'vieran',
+};
+const VER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 've',
+  [P.El]: 'vea',
+  [P.Nosotros]: 'veamos',
+  [P.Vosotros]: 'ved',
+  [P.Ellos]: 'vean',
+};
+
+/*──────────────────── oír ────────────────────*/
+const OIR_PRES = {
+  [P.Yo]: 'oigo',
+  [P.Tu]: 'oyes',
+  [P.El]: 'oye',
+  [P.Nosotros]: 'oímos',
+  [P.Vosotros]: 'oís',
+  [P.Ellos]: 'oyen',
+};
+const OIR_INDEF = {
+  [P.Yo]: 'oí',
+  [P.Tu]: 'oíste',
+  [P.El]: 'oyó',
+  [P.Nosotros]: 'oímos',
+  [P.Vosotros]: 'oísteis',
+  [P.Ellos]: 'oyeron',
+};
+const OIR_IMPERF = {
+  [P.Yo]: 'oía',
+  [P.Tu]: 'oías',
+  [P.El]: 'oía',
+  [P.Nosotros]: 'oíamos',
+  [P.Vosotros]: 'oíais',
+  [P.Ellos]: 'oían',
+};
+const OIR_FUT = {
+  [P.Yo]: 'oiré',
+  [P.Tu]: 'oirás',
+  [P.El]: 'oirá',
+  [P.Nosotros]: 'oiremos',
+  [P.Vosotros]: 'oiréis',
+  [P.Ellos]: 'oirán',
+};
+const OIR_COND = {
+  [P.Yo]: 'oiría',
+  [P.Tu]: 'oirías',
+  [P.El]: 'oiría',
+  [P.Nosotros]: 'oiríamos',
+  [P.Vosotros]: 'oiríais',
+  [P.Ellos]: 'oirían',
+};
+const OIR_SUBJ = {
+  [P.Yo]: 'oiga',
+  [P.Tu]: 'oigas',
+  [P.El]: 'oiga',
+  [P.Nosotros]: 'oigamos',
+  [P.Vosotros]: 'oigáis',
+  [P.Ellos]: 'oigan',
+};
+const OIR_SUBJ_RA = {
+  [P.Yo]: 'oyera',
+  [P.Tu]: 'oyeras',
+  [P.El]: 'oyera',
+  [P.Nosotros]: 'oyéramos',
+  [P.Vosotros]: 'oyerais',
+  [P.Ellos]: 'oyeran',
+};
+const OIR_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'oye',
+  [P.El]: 'oiga',
+  [P.Nosotros]: 'oigamos',
+  [P.Vosotros]: 'oíd',
+  [P.Ellos]: 'oigan',
+};
+
+/*──────────────────── leer ────────────────────*/
+const LEER_PRES = {
+  [P.Yo]: 'leo',
+  [P.Tu]: 'lees',
+  [P.El]: 'lee',
+  [P.Nosotros]: 'leemos',
+  [P.Vosotros]: 'leéis',
+  [P.Ellos]: 'leen',
+};
+const LEER_INDEF = {
+  [P.Yo]: 'leí',
+  [P.Tu]: 'leíste',
+  [P.El]: 'leyó',
+  [P.Nosotros]: 'leímos',
+  [P.Vosotros]: 'leísteis',
+  [P.Ellos]: 'leyeron',
+};
+const LEER_IMPERF = {
+  [P.Yo]: 'leía',
+  [P.Tu]: 'leías',
+  [P.El]: 'leía',
+  [P.Nosotros]: 'leíamos',
+  [P.Vosotros]: 'leíais',
+  [P.Ellos]: 'leían',
+};
+const LEER_FUT = {
+  [P.Yo]: 'leeré',
+  [P.Tu]: 'leerás',
+  [P.El]: 'leerá',
+  [P.Nosotros]: 'learemos',
+  [P.Vosotros]: 'leeréis',
+  [P.Ellos]: 'leerán',
+};
+const LEER_COND = {
+  [P.Yo]: 'leería',
+  [P.Tu]: 'leerías',
+  [P.El]: 'leería',
+  [P.Nosotros]: 'leeríamos',
+  [P.Vosotros]: 'leeríais',
+  [P.Ellos]: 'leerían',
+};
+const LEER_SUBJ = {
+  [P.Yo]: 'lea',
+  [P.Tu]: 'leas',
+  [P.El]: 'lea',
+  [P.Nosotros]: 'leamos',
+  [P.Vosotros]: 'leáis',
+  [P.Ellos]: 'lean',
+};
+const LEER_SUBJ_RA = {
+  [P.Yo]: 'leyera',
+  [P.Tu]: 'leyeras',
+  [P.El]: 'leyera',
+  [P.Nosotros]: 'leyéramos',
+  [P.Vosotros]: 'leyerais',
+  [P.Ellos]: 'leyeran',
+};
+const LEER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'lee',
+  [P.El]: 'lea',
+  [P.Nosotros]: 'leamos',
+  [P.Vosotros]: 'leed',
+  [P.Ellos]: 'lean',
+};
+
+/*──────────────────── Tabellen ────────────────────*/
 const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, string>>>>> = {
   ser: {
     indicativo_presente: SER_PRES,
@@ -304,13 +1024,153 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
     subjuntivo_preterito_imperfecto_ra: HABER_SUBJ_RA,
     imperativo_afirmativo: HABER_IMP,
   },
+  hacer: {
+    indicativo_presente: HACER_PRES,
+    indicativo_preterito_indefinido: HACER_INDEF,
+    indicativo_preterito_imperfecto: HACER_IMPERF,
+    indicativo_futuro_simple: HACER_FUT,
+    indicativo_condicional_simple: HACER_COND,
+    subjuntivo_presente: HACER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: HACER_SUBJ_RA,
+    imperativo_afirmativo: HACER_IMP,
+  },
+  decir: {
+    indicativo_presente: DECIR_PRES,
+    indicativo_preterito_indefinido: DECIR_INDEF,
+    indicativo_preterito_imperfecto: DECIR_IMPERF,
+    indicativo_futuro_simple: DECIR_FUT,
+    indicativo_condicional_simple: DECIR_COND,
+    subjuntivo_presente: DECIR_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: DECIR_SUBJ_RA,
+    imperativo_afirmativo: DECIR_IMP,
+  },
+  poder: {
+    indicativo_presente: PODER_PRES,
+    indicativo_preterito_indefinido: PODER_INDEF,
+    indicativo_preterito_imperfecto: PODER_IMPERF,
+    indicativo_futuro_simple: PODER_FUT,
+    indicativo_condicional_simple: PODER_COND,
+    subjuntivo_presente: PODER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: PODER_SUBJ_RA,
+    imperativo_afirmativo: PODER_IMP,
+  },
+  querer: {
+    indicativo_presente: QUERER_PRES,
+    indicativo_preterito_indefinido: QUERER_INDEF,
+    indicativo_preterito_imperfecto: QUERER_IMPERF,
+    indicativo_futuro_simple: QUERER_FUT,
+    indicativo_condicional_simple: QUERER_COND,
+    subjuntivo_presente: QUERER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: QUERER_SUBJ_RA,
+    imperativo_afirmativo: QUERER_IMP,
+  },
+  saber: {
+    indicativo_presente: SABER_PRES,
+    indicativo_preterito_indefinido: SABER_INDEF,
+    indicativo_preterito_imperfecto: SABER_IMPERF,
+    indicativo_futuro_simple: SABER_FUT,
+    indicativo_condicional_simple: SABER_COND,
+    subjuntivo_presente: SABER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: SABER_SUBJ_RA,
+    imperativo_afirmativo: SABER_IMP,
+  },
+  poner: {
+    indicativo_presente: PONER_PRES,
+    indicativo_preterito_indefinido: PONER_INDEF,
+    indicativo_preterito_imperfecto: PONER_IMPERF,
+    indicativo_futuro_simple: PONER_FUT,
+    indicativo_condicional_simple: PONER_COND,
+    subjuntivo_presente: PONER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: PONER_SUBJ_RA,
+    imperativo_afirmativo: PONER_IMP,
+  },
+  salir: {
+    indicativo_presente: SALIR_PRES,
+    indicativo_preterito_indefinido: SALIR_INDEF,
+    indicativo_preterito_imperfecto: SALIR_IMPERF,
+    indicativo_futuro_simple: SALIR_FUT,
+    indicativo_condicional_simple: SALIR_COND,
+    subjuntivo_presente: SALIR_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: SALIR_SUBJ_RA,
+    imperativo_afirmativo: SALIR_IMP,
+  },
+  traer: {
+    indicativo_presente: TRAER_PRES,
+    indicativo_preterito_indefinido: TRAER_INDEF,
+    indicativo_preterito_imperfecto: TRAER_IMPERF,
+    indicativo_futuro_simple: TRAER_FUT,
+    indicativo_condicional_simple: TRAER_COND,
+    subjuntivo_presente: TRAER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: TRAER_SUBJ_RA,
+    imperativo_afirmativo: TRAER_IMP,
+  },
+  ver: {
+    indicativo_presente: VER_PRES,
+    indicativo_preterito_indefinido: VER_INDEF,
+    indicativo_preterito_imperfecto: VER_IMPERF,
+    indicativo_futuro_simple: VER_FUT,
+    indicativo_condicional_simple: VER_COND,
+    subjuntivo_presente: VER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: VER_SUBJ_RA,
+    imperativo_afirmativo: VER_IMP,
+  },
+  oír: {
+    indicativo_presente: OIR_PRES,
+    indicativo_preterito_indefinido: OIR_INDEF,
+    indicativo_preterito_imperfecto: OIR_IMPERF,
+    indicativo_futuro_simple: OIR_FUT,
+    indicativo_condicional_simple: OIR_COND,
+    subjuntivo_presente: OIR_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: OIR_SUBJ_RA,
+    imperativo_afirmativo: OIR_IMP,
+  },
+  leer: {
+    indicativo_presente: LEER_PRES,
+    indicativo_preterito_indefinido: LEER_INDEF,
+    indicativo_preterito_imperfecto: LEER_IMPERF,
+    indicativo_futuro_simple: LEER_FUT,
+    indicativo_condicional_simple: LEER_COND,
+    subjuntivo_presente: LEER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: LEER_SUBJ_RA,
+    imperativo_afirmativo: LEER_IMP,
+  },
 };
 
 const EXPLANATIONS: Record<string, string> = {
-  ser: `${'ser'} is volledig onregelmatig — leer de vormen uit je hoofd.`,
+  ser: 'ser is volledig onregelmatig — leer de vormen uit je hoofd.',
   estar: 'estar is volledig onregelmatig — leer de vormen uit je hoofd.',
   ir: 'ir is volledig onregelmatig — leer de vormen uit je hoofd.',
   haber: 'haber is volledig onregelmatig (hulpwerkwoord voor perfecto-tijden).',
+  hacer: 'hacer is volledig onregelmatig (hago, hice, hecho).',
+  decir: 'decir is volledig onregelmatig (digo, dije, dicho).',
+  poder: 'poder is volledig onregelmatig (puedo, pude, podido).',
+  querer: 'querer is volledig onregelmatig (quiero, quise, querido).',
+  saber: 'saber is volledig onregelmatig (sé, supe, sabido).',
+  poner: 'poner is volledig onregelmatig (pongo, puse, puesto).',
+  salir: 'salir is volledig onregelmatig (salgo, salí, salido).',
+  traer: 'traer is volledig onregelmatig (traigo, traje, traído).',
+  ver: 'ver is volledig onregelmatig (veo, vi, visto).',
+  oír: 'oír is volledig onregelmatig (oigo, oí, oído).',
+  leer: 'leer is volledig onregelmatig (leo, leí, leído).',
+};
+
+/** Onregelmatige participia die niet uit de stam + ado/ido komen. */
+const PARTICIPLES: Record<string, string> = {
+  ser: 'sido',
+  ir: 'ido',
+  estar: 'estado',
+  haber: 'habido',
+  hacer: 'hecho',
+  decir: 'dicho',
+  poder: 'podido',
+  querer: 'querido',
+  saber: 'sabido',
+  poner: 'puesto',
+  salir: 'salido',
+  traer: 'traído',
+  ver: 'visto',
+  oír: 'oído',
+  leer: 'leído',
 };
 
 export function lookupIrregular(
@@ -335,3 +1195,7 @@ export function hasIrregularTable(infinitive: string): boolean {
 }
 
 export const IRREGULAR_VERBS = Object.keys(TABLES);
+
+export function getIrregularParticiple(infinitive: string): string | null {
+  return PARTICIPLES[infinitive] ?? null;
+}

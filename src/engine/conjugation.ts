@@ -1,5 +1,5 @@
 import { Person, Verb } from '../types';
-import { lookupIrregular } from './irregular';
+import { lookupIrregular, getIrregularParticiple } from './irregular';
 
 export type StemChangeType = 'e_ie' | 'o_ue' | 'e_i' | 'u_ue' | 'o_u' | 'go' | 'zc' | 'gu_g';
 
@@ -256,8 +256,9 @@ export class ConjugationEngine {
     // 0. Samengestelde tijden: haber + participio
     const haberTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (haberTenseKey) {
-      const participle = getParticiple(verb.infinitive);
-      if (!participle) return null; // onregelmatig werkwoord zonder participio-berekening
+      let participle = getIrregularParticiple(verb.infinitive);
+      if (!participle) participle = getParticiple(verb.infinitive);
+      if (!participle) return null;
       const haberLookup = lookupIrregular('haber', haberTenseKey, person);
       if (!haberLookup) return null;
       return {
