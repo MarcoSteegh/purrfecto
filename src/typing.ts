@@ -1,0 +1,54 @@
+import { state } from './state';
+import { Grade } from './types';
+import { gradeCurrent } from './queue';
+import { render } from './renderer';
+
+/** Vergelijk getypt antwoord met correcte vorm (accent-ongevoelig optie). */
+export function normalize(s: string): string {
+  return s
+    .trim()
+    .toLowerCase()
+    .replace(/[áa]/g, 'a')
+    .replace(/[éè]/g, 'e')
+    .replace(/[íì]/g, 'i')
+    .replace(/[óò]/g, 'o')
+    .replace(/[úüù]/g, 'u')
+    .replace(/\s+/g, ' ');
+}
+
+/** Levenshtein-afstand voor "bijna goed"-feedback. */
+export function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  const m = a.length,
+    n = b.length;
+  if (!m || !n) return Math.max(m, n);
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+export function submitTyped(): void {
+  if (!state.current) return;
+  const input = state.app.querySelector<HTMLInputElement>('#type-input');
+  state.typedAnswer = input?.value ?? state.typedAnswer;
+  if (!state.typedAnswer.trim()) return;
+
+  const got = normalize(state.typedAnswer);
+  const want = normalize(state.current.form);
+  if (got === want) {
+    state.typingFeedback = 'correct';
+    state.revealed = true;
+    gradeCurrent(Grade.Good, true);
+    return;
+  }
+  const dist = levenshtein(got, want);
+  state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
+  state.revealed = true; // toon correcte vorm + gradatie-knoppen
+  render();
+}

@@ -1,0 +1,30 @@
+import { Card, UserSettings, Verb } from './types';
+import * as storage from './storage';
+
+export type View = 'practice' | 'settings' | 'stats';
+
+export interface SessionStats {
+  answered: number;
+  correct: number;
+  again: number;
+  hard: number;
+  good: number;
+  easy: number;
+  startedAt: number;
+}
+
+export const state = {
+  app: document.getElementById('app')!,
+  settings: storage.loadSettings() as UserSettings,
+  verbs: [] as Verb[],
+  cards: new Map<string, Card>(),
+  queue: [] as Card[],
+  current: null as Card | null,
+  revealed: false,
+  typedAnswer: '',
+  typingFeedback: 'none' as 'none' | 'correct' | 'wrong' | 'close',
+  view: 'practice' as View,
+  feedbackAnim: '' as '' | 'flash-ok' | 'shake',
+  session: null as SessionStats | null,
+  showSummaryView: false,
+};

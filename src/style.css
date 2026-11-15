@@ -1,0 +1,250 @@
+:root {
+  --bg: #f9fafb;
+  --panel: #ffffff;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+  --danger: #dc2626;
+  --ok: #059669;
+}
+[data-theme="dark"] {
+  --bg: #111827;
+  --panel: #1f2937;
+  --text: #f9fafb;
+  --muted: #9ca3af;
+  --border: #374151;
+  --accent: #3b82f6;
+  --accent-text: #ffffff;
+  --danger: #ef4444;
+  --ok: #34d399;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  min-height: 100vh;
+}
+
+.topbar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.navbtns button {
+  margin-left: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.navbtns button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+}
+.tense {
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+.prompt {
+  font-size: 1.6rem;
+  margin: 0.5rem 0;
+}
+.person {
+  color: var(--muted);
+  font-weight: normal;
+}
+.translation {
+  margin-top: 0.25rem;
+}
+
+.reveal {
+  margin-top: 1.5rem;
+  padding: 0.7rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.answer {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--ok);
+  margin-top: 1.25rem;
+}
+.explanation {
+  color: var(--muted);
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.grades {
+  margin-top: 1.5rem;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.grades button {
+  padding: 0.6rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.grades button:hover {
+  border-color: var(--accent);
+}
+
+.empty,
+.queueinfo {
+  text-align: center;
+  margin-top: 1rem;
+}
+.muted {
+  color: var(--muted);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+.panel h2 {
+  margin-top: 0;
+}
+.panel label {
+  display: block;
+  margin: 0.4rem 0;
+}
+.panel h3 {
+  margin: 1.25rem 0 0.5rem;
+}
+.panel button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  margin-right: 0.5rem;
+}
+.panel button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.spacer {
+  height: 1.25rem;
+}
+
+.statgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.75rem;
+}
+.stat {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+}
+.stat b {
+  font-size: 1.75rem;
+  display: block;
+}
+.stat span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+input,
+select {
+  font: inherit;
+}
+
+/* Audio-knop */
+.audio-btn {
+  border: none; background: transparent; cursor: pointer; font-size: 1.1rem;
+  margin-left: 0.35rem; opacity: 0.7; vertical-align: middle; padding: 0.15rem;
+}
+.audio-btn:hover { opacity: 1; transform: scale(1.15); }
+
+/* Typ-modus */
+.typebox { display: flex; gap: 0.5rem; margin-top: 1.5rem; justify-content: center; }
+.typebox input {
+  padding: 0.7rem 1rem; font-size: 1.2rem; border: 2px solid var(--border);
+  border-radius: 8px; background: var(--bg); color: var(--text); min-width: 14rem; text-align: center;
+}
+.typebox input:focus { outline: none; border-color: var(--accent); }
+.typebox button {
+  padding: 0.7rem 1.2rem; border: none; border-radius: 8px;
+  background: var(--accent); color: var(--accent-text); cursor: pointer; font-size: 1rem;
+}
+.reveal.subtle { background: transparent; color: var(--muted); border: 1px dashed var(--border); font-size: 0.9rem; }
+
+.feedback { margin-top: 1rem; font-weight: 600; }
+.feedback.wrong { color: var(--danger); }
+.feedback.close { color: #d97706; }
+
+/* Grade-knoppen met betekenisvolle kleuren */
+.g-again:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+.g-hard:hover { background: #d97706; color: #fff; border-color: #d97706; }
+.g-good:hover { background: var(--ok); color: #fff; border-color: var(--ok); }
+.g-easy:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Sessie-samenvatting */
+.summary h2 { margin-top: 0; }
+.summary .grades { margin-top: 0.5rem; }
+
+/* Feedback-animaties bij graderen */
+@keyframes flashOk {
+  0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+  40% { box-shadow: 0 0 0 6px rgba(5, 150, 105, 0.45); }
+  100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-7px); }
+  75% { transform: translateX(7px); }
+}
+.card.flash-ok { animation: flashOk 0.3s ease-out; border-color: var(--ok); }
+.card.shake { animation: shake 0.22s ease-in-out; border-color: var(--danger); }

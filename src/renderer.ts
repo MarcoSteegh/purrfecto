@@ -1,0 +1,174 @@
+import { state, type View } from './state';
+import { TENSES } from './data';
+import { Person, Grade } from './types';
+import { isDue } from './engine/spacedRepetition';
+import { bindEvents } from './events';
+
+export function personEs(p: Person): string {
+  return {
+    [Person.Yo]: 'yo',
+    [Person.Tu]: 'tú',
+    [Person.El]: 'él/ella',
+    [Person.Nosotros]: 'nosotros',
+    [Person.Vosotros]: 'vosotros',
+    [Person.Ellos]: 'ellos/ellas',
+  }[p];
+}
+
+export function escapeHtml(s: string): string {
+  return s.replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!
+  );
+}
+
+function btn(label: string, v: View): string {
+  return `<button data-view="${v}" class="${state.view === v ? 'active' : ''}">${label}</button>`;
+}
+
+function renderNav(): string {
+  return `
+    <nav class="topbar">
+      <h1>ConjuGato</h1>
+      <div class="navbtns">
+        ${btn('Oefenen', 'practice')}
+        ${btn('Instellingen', 'settings')}
+        ${btn('Statistieken', 'stats')}
+      </div>
+    </nav>`;
+}
+
+export function render(): void {
+  document.documentElement.dataset.theme =
+    state.settings.theme === 'system'
+      ? matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : state.settings.theme;
+
+  const nav = renderNav();
+  let body = '';
+  if (state.view === 'practice') body = renderPractice();
+  else if (state.view === 'settings') body = renderSettings();
+  else body = renderStats();
+
+  state.app.innerHTML = `${nav}<main>${body}</main>`;
+  bindEvents();
+}
+
+function renderPractice(): string {
+  // Sessie-samenvatting
+  if (state.showSummaryView && state.session) {
+    const s = state.session;
+    const pct = s.answered ? Math.round((s.correct / s.answered) * 100) : 0;
+    const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
+    const stars = pct >= 90 ? '🌟🌟🌟' : pct >= 70 ? '🌟🌟' : pct >= 50 ? '🌟' : '💪';
+    return `<div class="card summary">
+      <h2>Sessie klaar! ${stars}</h2>
+      <p class="muted">Je dagdoel van ${state.settings.dailyGoal} kaarten is gehaald.</p>
+      <div class="statgrid">
+        <div class="stat"><b>${s.answered}</b><span>geoefend</span></div>
+        <div class="stat"><b>${pct}%</b><span>vlot juist</span></div>
+        <div class="stat"><b>${mins}</b><span>minuten</span></div>
+        <div class="stat"><b>${s.again}</b><span>× opnieuw</span></div>
+      </div>
+      <div class="grades">
+        <button id="btn-continue" class="reveal">Verder oefenen</button>
+      </div>
+    </div>`;
+  }
+  if (!state.current) {
+    return `<div class="empty">
+      <p>Geen kaarten meer te doen! 🎉</p>
+      <p class="muted">Kom later terug of voeg meer tijden toe in de instellingen.</p>
+    </div>`;
+  }
+  const c = state.current;
+  const typing = state.settings.typingMode && !state.revealed;
+
+  let answerHtml = '';
+  if (typing) {
+    answerHtml = `
+      <form id="type-form" class="typebox">
+        <input id="type-input" type="text" autocomplete="off" autocapitalize="off"
+               spellcheck="false" placeholder="Typ de vorm…" value="" />
+        <button type="submit">Controleer (↵)</button>
+      </form>
+      <button id="reveal" class="reveal subtle">Weet ik niet — toon antwoord</button>`;
+  } else if (state.revealed) {
+    const fb =
+      state.typingFeedback === 'wrong'
+        ? `<div class="feedback wrong">✗ Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
+        : state.typingFeedback === 'close'
+          ? `<div class="feedback close">≈ Bijna! Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
+          : '';
+    answerHtml = `${fb}
+      <div class="answer ok">${c.form}</div>
+      <div class="explanation">${c.explanation}</div>
+      <div class="grades">
+        <button data-grade="${Grade.Again}" class="g-again">1 Opnieuw</button>
+        <button data-grade="${Grade.Hard}" class="g-hard">2 Moeilijk</button>
+        <button data-grade="${Grade.Good}" class="g-good">3 Goed</button>
+        <button data-grade="${Grade.Easy}" class="g-easy">4 Makkelijk</button>
+      </div>`;
+  } else {
+    answerHtml = `<button id="reveal" class="reveal">Toon antwoord (Spatie)</button>`;
+  }
+
+  return `<div class="card">
+    <div class="tense">${c.tense.name_es} <span class="muted">· ${c.tense.name_nl}</span></div>
+    <div class="prompt"><span class="person">${personEs(c.person)}</span> <b>${c.verb.infinitive}</b>
+      <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">🔊</button>
+    </div>
+    <div class="translation muted">${c.verb.translation_nl}</div>
+    ${answerHtml}
+  </div>
+  <div class="queueinfo muted">${state.queue.length} kaarten in de wachtrij</div>`;
+}
+
+function renderSettings(): string {
+  return `<div class="panel">
+    <h2>Instellingen</h2>
+    <h3>Tijden</h3>
+    ${TENSES.map(
+      (t) => `
+      <label><input type="checkbox" data-tense="${t.id}" ${state.settings.enabledTenseIds.includes(t.id) ? 'checked' : ''}/>
+      ${t.name_es} <span class="muted">(${t.name_nl})</span></label>`
+    ).join('')}
+    <h3>Overig</h3>
+    <label><input type="checkbox" id="set-reflexive" ${state.settings.includeReflexive ? 'checked' : ''}/> Reflexieve werkwoorden meenemen</label>
+    <label><input type="checkbox" id="set-pro" ${state.settings.proOnly ? 'checked' : ''}/> Pro-werkwoorden meenemen</label>
+    <label><input type="checkbox" id="set-typing" ${state.settings.typingMode ? 'checked' : ''}/> Antwoorden door te typen</label>
+    <label><input type="checkbox" id="set-audio" ${state.settings.audioEnabled ? 'checked' : ''}/> Uitspraak inschakelen (toets A)</label>
+    <label>Daily goal: <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"/></label>
+    <label>Thema:
+      <select id="set-theme">
+        <option value="system" ${state.settings.theme === 'system' ? 'selected' : ''}>Systeem</option>
+        <option value="light" ${state.settings.theme === 'light' ? 'selected' : ''}>Licht</option>
+        <option value="dark" ${state.settings.theme === 'dark' ? 'selected' : ''}>Donker</option>
+      </select>
+    </label>
+    <div class="spacer"></div>
+    <button id="btn-export">Exporteer voortgang (JSON)</button>
+    <button id="btn-reset" class="danger">Reset voortgang</button>
+  </div>`;
+}
+
+function renderStats(): string {
+  const all = [...state.cards.values()];
+  const reviewed = all.filter((c) => c.lastReviewed !== null);
+  const due = all.filter((c) => isDue(c));
+  const correct = reviewed.reduce((s, c) => s + c.totalCorrect, 0);
+  const incorrect = reviewed.reduce((s, c) => s + c.totalIncorrect, 0);
+  const streaks = reviewed.map((c) => c.streakCorrect);
+  return `<div class="panel">
+    <h2>Statistieken</h2>
+    <div class="statgrid">
+      <div class="stat"><b>${all.length}</b><span>totaal kaarten</span></div>
+      <div class="stat"><b>${due.length}</b><span>nog te doen</span></div>
+      <div class="stat"><b>${correct}</b><span>juist</span></div>
+      <div class="stat"><b>${incorrect}</b><span>fout</span></div>
+      <div class="stat"><b>${streaks.length ? Math.max(...streaks) : 0}</b><span>beste streak</span></div>
+    </div>
+  </div>`;
+}

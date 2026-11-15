@@ -1,0 +1,362 @@
+import { Person, Verb } from '../types';
+import { lookupIrregular } from './irregular';
+
+export type StemChangeType = 'e_ie' | 'o_ue' | 'e_i' | 'u_ue' | 'o_u' | 'go' | 'zc' | 'gu_g';
+
+interface Endings {
+  [person: number]: string;
+}
+
+const P = Person;
+
+const PRESENT_ENDINGS: Record<'ar' | 'er' | 'ir', Endings> = {
+  ar: {
+    [P.Yo]: 'o',
+    [P.Tu]: 'as',
+    [P.El]: 'a',
+    [P.Nosotros]: 'amos',
+    [P.Vosotros]: 'áis',
+    [P.Ellos]: 'an',
+  },
+  er: {
+    [P.Yo]: 'o',
+    [P.Tu]: 'es',
+    [P.El]: 'e',
+    [P.Nosotros]: 'emos',
+    [P.Vosotros]: 'éis',
+    [P.Ellos]: 'en',
+  },
+  ir: {
+    [P.Yo]: 'o',
+    [P.Tu]: 'es',
+    [P.El]: 'e',
+    [P.Nosotros]: 'imos',
+    [P.Vosotros]: 'ís',
+    [P.Ellos]: 'en',
+  },
+};
+const SUBJ_PRES: Record<'ar' | 'er' | 'ir', Endings> = {
+  ar: {
+    [P.Yo]: 'e',
+    [P.Tu]: 'es',
+    [P.El]: 'e',
+    [P.Nosotros]: 'emos',
+    [P.Vosotros]: 'éis',
+    [P.Ellos]: 'en',
+  },
+  er: {
+    [P.Yo]: 'a',
+    [P.Tu]: 'as',
+    [P.El]: 'a',
+    [P.Nosotros]: 'amos',
+    [P.Vosotros]: 'áis',
+    [P.Ellos]: 'an',
+  },
+  ir: {
+    [P.Yo]: 'a',
+    [P.Tu]: 'as',
+    [P.El]: 'a',
+    [P.Nosotros]: 'amos',
+    [P.Vosotros]: 'áis',
+    [P.Ellos]: 'an',
+  },
+};
+const SUBJ_IMP_RA: Record<'ar' | 'er' | 'ir', Endings> = {
+  ar: {
+    [P.Yo]: 'ara',
+    [P.Tu]: 'aras',
+    [P.El]: 'ara',
+    [P.Nosotros]: 'áramos',
+    [P.Vosotros]: 'arais',
+    [P.Ellos]: 'aran',
+  },
+  er: {
+    [P.Yo]: 'iera',
+    [P.Tu]: 'ieras',
+    [P.El]: 'iera',
+    [P.Nosotros]: 'iéramos',
+    [P.Vosotros]: 'ierais',
+    [P.Ellos]: 'ieran',
+  },
+  ir: {
+    [P.Yo]: 'iera',
+    [P.Tu]: 'ieras',
+    [P.El]: 'iera',
+    [P.Nosotros]: 'iéramos',
+    [P.Vosotros]: 'ierais',
+    [P.Ellos]: 'ieran',
+  },
+};
+const IMPERATIVO: Record<'ar' | 'er' | 'ir', Endings> = {
+  ar: { [P.Tu]: 'a', [P.El]: 'e', [P.Nosotros]: 'emos', [P.Vosotros]: 'ad', [P.Ellos]: 'en' },
+  er: { [P.Tu]: 'e', [P.El]: 'a', [P.Nosotros]: 'amos', [P.Vosotros]: 'id', [P.Ellos]: 'an' },
+  ir: { [P.Tu]: 'e', [P.El]: 'a', [P.Nosotros]: 'amos', [P.Vosotros]: 'id', [P.Ellos]: 'an' },
+};
+const FUTURO: Endings = {
+  [P.Yo]: 'é',
+  [P.Tu]: 'ás',
+  [P.El]: 'á',
+  [P.Nosotros]: 'emos',
+  [P.Vosotros]: 'éis',
+  [P.Ellos]: 'án',
+};
+const CONDICIONAL: Endings = {
+  [P.Yo]: 'ía',
+  [P.Tu]: 'ías',
+  [P.El]: 'ía',
+  [P.Nosotros]: 'íamos',
+  [P.Vosotros]: 'íais',
+  [P.Ellos]: 'ían',
+};
+const INDEF_AR: Endings = {
+  [P.Yo]: 'é',
+  [P.Tu]: 'aste',
+  [P.El]: 'ó',
+  [P.Nosotros]: 'amos',
+  [P.Vosotros]: 'asteis',
+  [P.Ellos]: 'aron',
+};
+const INDEF_ERIR: Endings = {
+  [P.Yo]: 'í',
+  [P.Tu]: 'iste',
+  [P.El]: 'ió',
+  [P.Nosotros]: 'imos',
+  [P.Vosotros]: 'isteis',
+  [P.Ellos]: 'ieron',
+};
+const IMPERF_AR: Endings = {
+  [P.Yo]: 'aba',
+  [P.Tu]: 'abas',
+  [P.El]: 'aba',
+  [P.Nosotros]: 'ábamos',
+  [P.Vosotros]: 'abais',
+  [P.Ellos]: 'aban',
+};
+const IMPERF_ERIR: Endings = {
+  [P.Yo]: 'ía',
+  [P.Tu]: 'ías',
+  [P.El]: 'ía',
+  [P.Nosotros]: 'íamos',
+  [P.Vosotros]: 'íais',
+  [P.Ellos]: 'ían',
+};
+
+const ENDINGS_FOR: Record<string, Record<'ar' | 'er' | 'ir', Endings>> = {
+  indicativo_presente: PRESENT_ENDINGS,
+  indicativo_preterito_indefinido: { ar: INDEF_AR, er: INDEF_ERIR, ir: INDEF_ERIR },
+  indicativo_preterito_imperfecto: { ar: IMPERF_AR, er: IMPERF_ERIR, ir: IMPERF_ERIR },
+  indicativo_futuro_simple: { ar: FUTURO, er: FUTURO, ir: FUTURO },
+  indicativo_condicional_simple: { ar: CONDICIONAL, er: CONDICIONAL, ir: CONDICIONAL },
+  subjuntivo_presente: SUBJ_PRES,
+  subjuntivo_preterito_imperfecto_ra: SUBJ_IMP_RA,
+  imperativo_afirmativo: IMPERATIVO,
+};
+
+/** Welke stamverandering hoort bij irregularity_type + tijd. */
+function changeFor(
+  irr: string | null,
+  tenseKey: string,
+  verbGroup: number
+): StemChangeType | undefined {
+  if (!irr) return undefined;
+  const isPresentLike =
+    tenseKey === 'indicativo_presente' ||
+    tenseKey === 'subjuntivo_presente' ||
+    tenseKey === 'subjuntivo_preterito_imperfecto_ra' ||
+    tenseKey === 'imperativo_afirmativo';
+  const isIndef = tenseKey === 'indicativo_preterito_indefinido';
+
+  // genieksleutel: welk soort stamverandering
+  // (gu_g alleen bij echte gu-verben zoals seguir/conseguir — type bevat 'gu'
+  //  als onderdeel van 'stem_change_e_i_gu'; 'go' matcht anders ook in 'go_verb'!)
+  let base: StemChangeType | undefined;
+  if (irr.includes('e_i_gu')) base = 'gu_g';
+  else if (irr.includes('e_ie')) base = 'e_ie';
+  else if (irr.includes('u_ue')) base = 'u_ue';
+  else if (irr.includes('o_ue')) base = 'o_ue';
+  else if (irr.includes('e_i')) base = 'e_i';
+  else if (irr.includes('zc')) base = 'zc';
+  else if (irr.includes('go_verb')) base = 'go';
+
+  if (isIndef) {
+    if (verbGroup !== 3 && !(base === 'o_ue' || base === 'e_i')) return undefined;
+    // dormir/morir → o→u ; pedir/... → e→i (alleen 3s/3p)
+    if (base === 'o_ue') return 'o_u';
+    if (base === 'e_i') return 'e_i';
+    if (base === 'gu_g') return 'e_i';
+    return undefined;
+  }
+  if (!isPresentLike) return undefined;
+  return base;
+}
+
+const KIND_BY_VERB_GROUP: Record<number, 'ar' | 'er' | 'ir'> = { 1: 'ar', 2: 'er', 3: 'ir' };
+
+/** Go-verben die óók een e→ie stamverandering hebben (tener → tienes). */
+const GO_WITH_E_IE = new Set([
+  'tener',
+  'venir',
+  'contener',
+  'mantener',
+  'obtener',
+  'detener',
+  'convenir',
+  'entretener',
+  'preterver',
+  'prever',
+]);
+
+export function tenseKey(mood: string, nameEs: string): string {
+  return `${mood}_${nameEs
+    .toLowerCase()
+    .replace(/ /g, '_')
+    .replace('é', 'e')
+    .replace('í', 'i')
+    .replace('ó', 'o')
+    .replace('ú', 'u')}`;
+}
+
+export class ConjugationEngine {
+  /** irregularity_type → extra 1s-vervoeging (go/zc) of stamverandering */
+  conjugate(
+    verb: Verb,
+    tenseKey: string,
+    person: Person
+  ): { form: string; explanation: string } | null {
+    // 1. Volledig onregelmatige werkwoorden (ser/estar/ir/haber) uit tabellen
+    const irrLookup = lookupIrregular(verb.infinitive, tenseKey, person);
+    if (irrLookup) return irrLookup;
+    if (verb.irregularity_type === 'fully_irregular') return null; // geen tabel → overslaan
+
+    // reflexieven van ser/estar/ir (serse bestaat niet, maar evt. toekomst)
+    const baseInf = verb.infinitive.replace(/se$/, '');
+    if (baseInf !== verb.infinitive) {
+      const reflLookup = lookupIrregular(baseInf, tenseKey, person);
+      if (reflLookup) return { ...reflLookup, form: reflLookup.form }; // pronomen vangt UI op
+    }
+    // Groep bepalen op basis van de werkelijke uitgang (CSV-groep is soms fout,
+    // bijv. empezar staat op groep 2 maar eindigt op -ar).
+    const inf = verb.infinitive;
+    let group = verb.group;
+    if (group !== 4) {
+      if (inf.endsWith('ar')) group = 1;
+      else if (inf.endsWith('er')) group = 2;
+      else if (inf.endsWith('ir')) group = 3;
+    }
+    const kind = KIND_BY_VERB_GROUP[group];
+    if (!kind) return null;
+
+    const endings = ENDINGS_FOR[tenseKey]?.[kind];
+    if (!endings) return null;
+    const suffix = endings[person];
+    if (suffix === undefined) return null; // bv. imperativo yo
+
+    const change = changeFor(verb.irregularity_type, tenseKey, verb.group);
+    const irr = verb.irregularity_type ?? '';
+    let stem = inf.slice(0, -2);
+
+    const isYo = person === Person.Yo;
+    const noChangePerson = person === Person.Nosotros || person === Person.Vosotros;
+
+    // 1. Stamverandering (e_ie/o_ue/e_i/u_ue/o_u) — niet in nosotros/vosotros
+    const vowelChange =
+      change && ['e_ie', 'o_ue', 'e_i', 'u_ue', 'o_u'].includes(change) ? change : undefined;
+    if (vowelChange && !noChangePerson) {
+      stem = applyStemChange(stem, vowelChange, person);
+    }
+
+    // go-verben met stem change (tener→tienes, venir→vienes): e_ie in 2s/3s/3p
+    if (change === 'go' && GO_WITH_E_IE.has(inf) && !noChangePerson && !isYo) {
+      stem = applyStemChange(stem, 'e_ie', person);
+    }
+
+    // 2. 1s-afwijkingen: go / zc (combinatie met stamverandering mogelijk)
+    let finalSuffix = suffix;
+    let explanation = '';
+    if (change === 'go' && isYo && tenseKey === 'indicativo_presente') {
+      finalSuffix = 'go';
+      explanation = `Onregelmatige -go vervoeging in 1e persoon (${verb.infinitive} → ${stem}go).`;
+    } else if (
+      irr.includes('zc') &&
+      isYo &&
+      tenseKey === 'indicativo_presente' &&
+      /c[eé]r$|cir$/.test(inf)
+    ) {
+      // z→c: conocer → conozco (stam 'conoc' + z + c)
+      stem = stem.endsWith('z') ? stem.slice(0, -1) + 'c' : stem.slice(0, -1) + 'zc';
+      explanation = `z → c voor 1e persoon (${verb.infinitive} → ${stem}o).`;
+    } else if (change === 'gu_g' && isYo && tenseKey === 'indicativo_presente') {
+      // seguir → sigo: gu→g en e→i (stam is al 'sig' door vowelChange e_i? nee:
+      // changeFor geeft gu_g, dus vowelChange was undefined — doe beide hier)
+      const s = stem.replace(/gu$/, 'g');
+      const idx = s.lastIndexOf('e');
+      stem = idx === -1 ? s : s.slice(0, idx) + 'i' + s.slice(idx + 1);
+      explanation = `gu → g en e → i voor 1e persoon (${inf} → ${stem}o).`;
+    } else {
+      explanation = explanationFor(
+        verb,
+        tenseKey,
+        person,
+        vowelChange ?? change,
+        finalSuffix,
+        stem
+      );
+    }
+
+    return { form: stem + finalSuffix, explanation };
+  }
+}
+
+function explanationFor(
+  verb: Verb,
+  _tense: string,
+  person: Person,
+  change: StemChangeType | undefined,
+  suffix: string,
+  stem: string
+): string {
+  if (change && person !== Person.Nosotros && person !== Person.Vosotros) {
+    const map: Record<string, string> = {
+      e_ie: `Stamverandering e → ie (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
+      o_ue: `Stamverandering o → ue (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
+      e_i: `Stamverandering e → i (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
+      u_ue: `Stamverandering u → ue (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
+      o_u: `Stamverandering o → u in 3s/3p van de indefinido (${verb.infinitive}).`,
+    };
+    return map[change] ?? `${verb.infinitive}: stam + ${suffix}.`;
+  }
+  return `${verb.infinitive}: stam "${stem}" + ${suffix}.`;
+}
+
+export function applyStemChange(
+  stem: string,
+  change: StemChangeType | string,
+  _person?: Person
+): string {
+  // Vervang de LAATSTE klinker in de stam (pensar → piens-o, poder → pued-o, pedir → pid-o)
+  const swapVowel = (vowel: string, to: string) => {
+    const idx = stem.lastIndexOf(vowel);
+    if (idx === -1) return stem;
+    return stem.slice(0, idx) + to + stem.slice(idx + 1);
+  };
+  const swapLast = (from: string, to: string) =>
+    stem.endsWith(from) ? stem.slice(0, -from.length) + to : stem;
+  switch (change) {
+    case 'e_ie':
+      return swapVowel('e', 'ie');
+    case 'e_i':
+      return swapVowel('e', 'i');
+    case 'o_ue':
+      return swapVowel('o', 'ue');
+    case 'u_ue':
+      return swapVowel('u', 'ue');
+    case 'o_u':
+      return swapVowel('o', 'u');
+    case 'go':
+      return stem;
+    case 'zc':
+      return swapLast('z', 'c');
+    default:
+      return stem;
+  }
+}

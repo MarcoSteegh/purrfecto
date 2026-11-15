@@ -1,0 +1,107 @@
+// Domain types — ported from conjugato-rs core/src/domain/types.rs
+
+/** Person IDs: 1=yo, 2=tú, 3=él/ella, 4=nosotros, 5=vosotros, 6=ellos/ellas */
+export enum Person {
+  Yo = 1,
+  Tu = 2,
+  El = 3,
+  Nosotros = 4,
+  Vosotros = 5,
+  Ellos = 6,
+}
+
+export const ALL_PERSONS: Person[] = [
+  Person.Yo,
+  Person.Tu,
+  Person.El,
+  Person.Nosotros,
+  Person.Vosotros,
+  Person.Ellos,
+];
+
+export const PERSON_LABEL_NL: Record<Person, string> = {
+  [Person.Yo]: 'ik',
+  [Person.Tu]: 'jij',
+  [Person.El]: 'hij/zij',
+  [Person.Nosotros]: 'wij',
+  [Person.Vosotros]: 'jullie',
+  [Person.Ellos]: 'zij',
+};
+
+export const PERSON_LABEL_ES: Record<Person, string> = {
+  [Person.Yo]: 'yo',
+  [Person.Tu]: 'tú',
+  [Person.El]: 'él/ella',
+  [Person.Nosotros]: 'nosotros',
+  [Person.Vosotros]: 'vosotros',
+  [Person.Ellos]: 'ellos/ellas',
+};
+
+/** 1=-ar, 2=-er, 3=-ir, 4=irregular/reflexive */
+export interface Verb {
+  id: number;
+  infinitive: string;
+  translation_nl: string;
+  group: number;
+  irregularity_type: string | null;
+  frequency_rank: number;
+  is_pro: boolean;
+}
+
+export interface Tense {
+  id: number;
+  mood: string;
+  name_es: string;
+  name_nl: string;
+  sort_order: number;
+  is_pro_only: boolean;
+}
+
+/** A concrete verb×tense×person form with its spaced-repetition state */
+export interface Card {
+  key: string; // `${verbId}:${tenseId}:${person}`
+  verb: Verb;
+  tense: Tense;
+  person: Person;
+  form: string; // correct answer
+  explanation: string;
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  lastReviewed: number | null; // epoch ms
+  nextReview: number; // epoch ms
+  totalCorrect: number;
+  totalIncorrect: number;
+  streakCorrect: number;
+}
+
+export enum Grade {
+  Again = 0,
+  Hard = 1,
+  Good = 2,
+  Easy = 3,
+}
+
+export type Theme = 'light' | 'dark' | 'system';
+
+export interface UserSettings {
+  enabledTenseIds: number[];
+  includeReflexive: boolean;
+  proOnly: boolean;
+  dailyGoal: number;
+  theme: Theme;
+  autoAdvance: boolean;
+  typingMode: boolean;
+  audioEnabled: boolean;
+}
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  enabledTenseIds: [1, 2], // Presente, Pretérito indefinido
+  includeReflexive: true,
+  proOnly: false,
+  dailyGoal: 10,
+  theme: 'system',
+  autoAdvance: false,
+  typingMode: true,
+  audioEnabled: true,
+};
