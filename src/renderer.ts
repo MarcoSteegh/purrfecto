@@ -44,12 +44,7 @@ function btn(label: string, v: View): string {
 function renderNav(): string {
   return `
     <nav class="topbar">
-      <div class="logo">
-        <svg viewBox="0 0 32 32" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <circle cx="16" cy="16" r="15" fill="var(--accent)" />
-          <text x="16" y="21" text-anchor="middle" font-size="16" font-weight="700" fill="var(--accent-text)">P</text>
-        </svg>
-      </div>
+      <img class="logo" src="/Vrolijke Spaanse Kat met Waaier.ico" alt="${APP_NAME} logo" width="32" height="32" />
       <h1>${APP_NAME}</h1>
       <div class="navbtns">
         ${btn('Oefenen', 'practice')}
