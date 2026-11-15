@@ -110,6 +110,12 @@ export function bindEvents(): void {
     state.settings.audioEnabled = audioCb.checked;
     storage.saveSettings(state.settings);
   });
+  const sentencesCb = state.app.querySelector('#set-sentences') as HTMLInputElement | null;
+  sentencesCb?.addEventListener('change', () => {
+    state.settings.showSentences = sentencesCb.checked;
+    storage.saveSettings(state.settings);
+    render();
+  });
   const theme = state.app.querySelector('#set-theme') as HTMLSelectElement | null;
   theme?.addEventListener('change', () => {
     state.settings.theme = theme.value as typeof state.settings.theme;

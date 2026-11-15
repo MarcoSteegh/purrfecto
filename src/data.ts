@@ -1,5 +1,14 @@
 import { Verb, Tense } from './types';
 
+export interface ExampleSentence {
+  verb_id: number;
+  infinitive: string;
+  sentence_es: string;
+  sentence_nl: string;
+  tense_id?: number;
+  is_cloze: boolean;
+}
+
 /** Eenvoudige CSV-parser met quote-ondersteuning ("..." met komma's erin). */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -182,3 +191,25 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
   },
 ];
+
+/** Parse example sentences CSV into a map: verb_id -> ExampleSentence[]. */
+export function parseSentences(text: string): Map<number, ExampleSentence[]> {
+  const rows = parseCsv(text);
+  const byVerb: Map<number, ExampleSentence[]> = new Map();
+  for (const r of rows.slice(1)) {
+    if (r.length < 6 || !r[0]) continue;
+    const verb_id = parseInt(r[0], 10);
+    const sentence: ExampleSentence = {
+      verb_id,
+      infinitive: r[1]?.trim() || '',
+      sentence_es: r[2]?.trim() || '',
+      sentence_nl: r[3]?.trim() || '',
+      tense_id: r[4]?.trim() ? parseInt(r[4], 10) : undefined,
+      is_cloze: r[5]?.trim() === 'true',
+    };
+    const existing = byVerb.get(verb_id) ?? [];
+    existing.push(sentence);
+    byVerb.set(verb_id, existing);
+  }
+  return byVerb;
+}

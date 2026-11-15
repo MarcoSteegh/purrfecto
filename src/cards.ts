@@ -1,6 +1,6 @@
 import { Person, ALL_PERSONS } from './types';
 import { ConjugationEngine, tenseKey as tenseKeyOf } from './engine/conjugation';
-import { parseVerbs, TENSES } from './data';
+import { ExampleSentence, parseSentences, parseVerbs, TENSES } from './data';
 import * as storage from './storage';
 import { state } from './state';
 
@@ -10,6 +10,45 @@ export async function loadVerbs(): Promise<void> {
   const res = await fetch('/content/verbs_new.csv');
   const text = await res.text();
   state.verbs = parseVerbs(text);
+}
+
+export async function loadSentences(): Promise<void> {
+  try {
+    const res = await fetch('/content/example_sentences.csv');
+    const text = await res.text();
+    state.sentences = parseSentences(text);
+  } catch {
+    state.sentences = new Map();
+  }
+}
+
+/** Kies de beste passende zin voor een kaart (voorkeur exacte tense, anders eerste beschikbare). */
+function pickSentence(verbId: number, tenseId: number): ExampleSentence | undefined {
+  const sentences = state.sentences.get(verbId);
+  if (!sentences) return undefined;
+  // Probeer eerst een zin met exacte tense match
+  const exact = sentences.find((s) => s.tense_id === tenseId);
+  if (exact) return exact;
+  // Anders de eerste beschikbare zin voor dit werkwoord
+  return sentences[0];
+}
+
+/** Koppel voorbeeldzinnen aan een kaart (wordt bij nieuwe kaarten en bij herbuild gebruikt). */
+export function attachSentences(): void {
+  for (const card of state.cards.values()) {
+    const sentence = pickSentence(card.verb.id, card.tense.id);
+    if (sentence) {
+      card.sentence_es = sentence.sentence_es;
+      card.sentence_nl = sentence.sentence_nl;
+      card.is_cloze = sentence.is_cloze;
+      card.cloze_answer = sentence.is_cloze ? card.form : undefined;
+    } else {
+      delete card.sentence_es;
+      delete card.sentence_nl;
+      delete card.is_cloze;
+      delete card.cloze_answer;
+    }
+  }
 }
 
 /** Bouw kaarten voor alle verb×tense×person combinaties (met SR-state). */
@@ -52,8 +91,22 @@ export function buildCards(): void {
           card.verb = v;
           card.tense = t;
         }
+        // Koppel zin aan nieuwe of bestaande kaart
+        const sentence = pickSentence(v.id, t.id);
+        if (sentence) {
+          card.sentence_es = sentence.sentence_es;
+          card.sentence_nl = sentence.sentence_nl;
+          card.is_cloze = sentence.is_cloze;
+          card.cloze_answer = sentence.is_cloze ? card.form : undefined;
+        } else {
+          delete card.sentence_es;
+          delete card.sentence_nl;
+          delete card.is_cloze;
+          delete card.cloze_answer;
+        }
       }
     }
   }
+  attachSentences();
   storage.saveCards(state.cards);
 }

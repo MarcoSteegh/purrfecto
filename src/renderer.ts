@@ -15,6 +15,21 @@ export function personEs(p: Person): string {
   }[p];
 }
 
+/** Voor cloze-zinnen: vervang het werkwoord in de Spaanse zin door "____". */
+export function clozeSentence(sentence: string, answer: string): string {
+  if (!answer) return sentence;
+  // Probeer exacte match (gevoelig voor hoofdletters)
+  if (sentence.includes(answer)) {
+    return sentence.replace(answer, '____');
+  }
+  // Probeer match met hoofdletter aan het begin
+  const capitalized = answer.charAt(0).toUpperCase() + answer.slice(1);
+  if (sentence.includes(capitalized)) {
+    return sentence.replace(capitalized, '____');
+  }
+  return sentence;
+}
+
 export function escapeHtml(s: string): string {
   return s.replace(
     /[&<>"']/g,
@@ -122,6 +137,18 @@ function renderPractice(): string {
       <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">🔊</button>
     </div>
     <div class="translation muted">${c.verb.translation_nl}</div>
+    ${
+      state.settings.showSentences && c.sentence_es
+        ? `<div class="sentence">
+             <div class="sentence-es">${escapeHtml(
+               c.is_cloze
+                 ? clozeSentence(c.sentence_es ?? '', c.cloze_answer ?? c.form)
+                 : c.sentence_es
+             )}</div>
+             <div class="sentence-nl muted">${escapeHtml(c.sentence_nl ?? '')}</div>
+           </div>`
+        : ''
+    }
     ${answerHtml}
   </div>
   <div class="queueinfo muted">${state.queue.length} kaarten in de wachtrij</div>`;
@@ -159,6 +186,11 @@ function renderSettings(): string {
       <input type="checkbox" id="set-audio" ${state.settings.audioEnabled ? 'checked' : ''}
         aria-label="Uitspraak inschakelen (toets A)"/>
       Uitspraak inschakelen (toets A)
+    </label>
+    <label>
+      <input type="checkbox" id="set-sentences" ${state.settings.showSentences ? 'checked' : ''}
+        aria-label="Toon voorbeeldzinnen"/>
+      Toon voorbeeldzinnen
     </label>
     <label for="set-goal">Daily goal:</label>
     <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"

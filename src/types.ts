@@ -65,6 +65,10 @@ export interface Card {
   person: Person;
   form: string; // correct answer
   explanation: string;
+  sentence_es?: string; // example sentence in Spanish
+  sentence_nl?: string; // Dutch translation of the example sentence
+  is_cloze?: boolean; // true if the verb form is blanked out in the sentence
+  cloze_answer?: string; // the correct verb form to fill in
   easeFactor: number;
   intervalDays: number;
   repetitions: number;
@@ -100,6 +104,7 @@ export interface UserSettings {
   autoAdvance: boolean;
   typingMode: boolean;
   audioEnabled: boolean;
+  showSentences: boolean;
   storageVersion: number;
 }
 
@@ -112,5 +117,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
   autoAdvance: false,
   typingMode: true,
   audioEnabled: true,
+  showSentences: true,
   storageVersion: STORAGE_VERSION,
 };

@@ -1,4 +1,5 @@
 import { Card, UserSettings, Verb } from './types';
+import { ExampleSentence } from './data';
 import * as storage from './storage';
 
 export type View = 'practice' | 'settings' | 'stats';
@@ -17,6 +18,7 @@ export const state = {
   app: document.getElementById('app')!,
   settings: storage.loadSettings() as UserSettings,
   verbs: [] as Verb[],
+  sentences: new Map<number, ExampleSentence[]>(),
   cards: new Map<string, Card>(),
   queue: [] as Card[],
   current: null as Card | null,

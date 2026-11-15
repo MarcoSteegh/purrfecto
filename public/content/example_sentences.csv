@@ -1,0 +1,58 @@
+verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
+1,hablar,Hablo español todos los días.,Ik spreek elke dag Spaans.,1,false
+1,hablar,¿Hablas inglés?,Spreek jij Engels?,1,false
+1,hablar,Hablamos mucho en clase.,We spreken veel in de les.,1,false
+2,comer,Como manzanas.,Ik eet appels.,1,false
+2,comer,¿Comes carne?,Eet jij vlees?,1,false
+2,comer,Comemos pizza los viernes.,We eten pizza op vrijdag.,1,false
+3,vivir,Vivo en Madrid.,Ik woon in Madrid.,1,false
+3,vivir,¿Vives en un piso?,Woon jij in een appartement?,1,false
+3,vivir,Viven en un pueblo grande.,Ze wonen in een grote stad.,1,false
+4,ser,Soy español.,Ik ben Spaans.,1,false
+4,ser,¿Eres estudiante?,Ben jij student?,1,false
+4,ser,Son mis amigos.,Ze zijn mijn vrienden.,1,false
+5,estar,Estoy en casa.,Ik ben thuis.,1,false
+5,estar,¿Estás bien?,Gaat het goed met je?,1,false
+5,estar,Estamos en el parque.,We zijn in het park.,1,false
+6,tener,Tengo dos perros.,Ik heb twee honden.,1,false
+6,tener,¿Tienes libro?,Heb jij een boek?,1,false
+6,tener,Tienen mucho trabajo.,Ze hebben veel werk.,1,false
+7,hacer,Hago mi tarea.,Ik maak mijn huiswerk.,1,false
+7,hacer,¿Haces deporte?,Doe jij aan sport?,1,false
+7,hacer,Hacemos ejercicio.,We doen oefeningen.,1,false
+8,decir,Digo la verdad.,Ik zeg de waarheid.,1,false
+8,decir,¿Dices algo?,Zeg jij iets?,1,false
+8,decir,Dicen que llueve.,Ze zeggen dat het regent.,1,false
+9,poder,Puedo ayudar.,Ik kan helpen.,1,false
+9,poder,¿Puedes venir?,Kun jij komen?,1,false
+9,poder,Pueden hablar español.,Ze kunnen Spaans spreken.,1,false
+10,querer,Quiero café.,Ik wil koffie.,1,false
+10,querer,¿Quieres ayuda?,Wil jij hulp?,1,false
+10,querer,Quieren viajar.,Ze willen reizen.,1,false
+11,saber,Sé la respuesta.,Ik weet het antwoord.,1,false
+11,saber,¿Sabes nadar?,Kun jij zwemmen?,1,false
+11,saber,Saben mucho.,Ze weten veel.,1,false
+12,venir,Vengo de México.,Ik kom uit Mexico.,1,false
+12,venir,¿Vienes a la fiesta?,Kom jij naar het feest?,1,false
+12,venir,Vienen mañana.,Ze komen morgen.,1,false
+13,salir,Salgo con amigos.,Ik ga uit met vrienden.,1,false
+13,salir,¿Sales esta noche?,Ga jij vanavond uit?,1,false
+13,salir,Salimos a las ocho.,We gaan om acht uur.,1,false
+14,poner,Pongo la mesa.,Ik dek de tafel.,1,false
+14,poner,¿Pones la lavadora?,Zet jij de wasmachine aan?,1,false
+14,poner,Ponen la mesa en el comedor.,Ze dekken de tafel in de eetkamer.,1,false
+15,jugar,Juego al fútbol.,Ik speel voetbal.,1,false
+15,jugar,¿Juegas al tenis?,Speel jij tennis?,1,false
+15,jugar,Juegan en el parque.,Ze spelen in het park.,1,false
+16,pedir,Pido un café.,Ik vraag om koffie.,1,false
+16,pedir,¿Pides permiso?,Vraag jij om toestemming?,1,false
+16,pedir,Piden ayuda.,Ze vragen om hulp.,1,false
+17,dormir,Dumo ocho horas.,Ik slaap acht uur.,1,false
+17,dormir,¿Duermes bien?,Slaap jij goed?,1,false
+17,dormir,Duerme mucho.,Hij slaapt veel.,1,false
+18,empezar,Empiezo el curso.,Ik begin de cursus.,1,false
+18,empezar,¿Empiezas a estudiar?,Begin jij te studeren?,1,false
+18,empezar,Empiezan a las nueve.,Ze beginnen om negen uur.,1,false
+19,seguir,Sigo tus consejos.,Ik volg jouw advies.,1,false
+19,seguir,¿Sigues el mapa?,Volg jij de kaart?,1,false
+19,seguir,Siguen al profesor.,Ze volgen de leraar.,1,false
