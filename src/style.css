@@ -1,24 +1,25 @@
 :root {
-  --bg: #f9fafb;
+  --bg: #faf7f3;
   --panel: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --border: #e5e7eb;
-  --accent: #2563eb;
+  --text: #3d2b1f;
+  --muted: #8a6d5b;
+  --border: #e7dccf;
+  --accent: #c45525;
   --accent-text: #ffffff;
-  --danger: #dc2626;
-  --ok: #059669;
+  --danger: #b3402e;
+  --ok: #2e7d4f;
+  --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Ubuntu', sans-serif;
 }
 [data-theme="dark"] {
-  --bg: #111827;
-  --panel: #1f2937;
-  --text: #f9fafb;
-  --muted: #9ca3af;
-  --border: #374151;
-  --accent: #3b82f6;
+  --bg: #2a1f18;
+  --panel: #3a2d24;
+  --text: #f3e8e0;
+  --muted: #b89b88;
+  --border: #5d4a3f;
+  --accent: #e87448;
   --accent-text: #ffffff;
-  --danger: #ef4444;
-  --ok: #34d399;
+  --danger: #d66c59;
+  --ok: #52b788;
 }
 
 * {
@@ -28,11 +29,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-family);
   min-height: 100vh;
 }
 
@@ -43,10 +40,25 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
+}
+.topbar .logo {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 .topbar h1 {
   margin: 0;
   font-size: 1.25rem;
+  flex: 1;
 }
 .navbtns button {
   margin-left: 0.5rem;

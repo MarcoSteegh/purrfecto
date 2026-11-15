@@ -1,6 +1,6 @@
 import { state, type View } from './state';
 import { TENSES } from './data';
-import { Person, Grade } from './types';
+import { Person, Grade, APP_NAME } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
 
@@ -29,7 +29,8 @@ function btn(label: string, v: View): string {
 function renderNav(): string {
   return `
     <nav class="topbar">
-      <h1>ConjuGato</h1>
+      <div class="logo">${APP_NAME.charAt(0)}</div>
+      <h1>${APP_NAME}</h1>
       <div class="navbtns">
         ${btn('Oefenen', 'practice')}
         ${btn('Instellingen', 'settings')}
