@@ -44,7 +44,7 @@ function btn(label: string, v: View): string {
 function renderNav(): string {
   return `
     <nav class="topbar">
-      <div class="logo">${APP_NAME.charAt(0)}</div>
+      <img class="logo" src="/favicon.svg" alt="${APP_NAME} logo" width="32" height="32" />
       <h1>${APP_NAME}</h1>
       <div class="navbtns">
         ${btn('Oefenen', 'practice')}
