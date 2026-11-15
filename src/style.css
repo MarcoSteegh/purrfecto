@@ -243,6 +243,24 @@ select {
   top: 0;
 }
 
+/* Error boundary */
+.error-boundary {
+  text-align: center;
+  padding: 2rem;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+.error-boundary h2 {
+  color: var(--danger);
+  margin-bottom: 1rem;
+}
+.error-boundary p {
+  margin: 0.5rem 0;
+}
+.error-boundary .reveal {
+  margin-top: 1.5rem;
+}
+
 /* Voorbeeldzinnen */
 .sentence {
   margin-top: 1rem;

@@ -3,7 +3,7 @@ import { Grade } from './types';
 import { state } from './state';
 import { recordGrade } from './session';
 import { showSummary } from './session';
-import { render } from './renderer';
+import { renderSafe } from './renderer';
 import { updateSr } from './engine/spacedRepetition';
 import * as storage from './storage';
 
@@ -34,7 +34,7 @@ export function nextCard(): void {
     showSummary();
     return;
   }
-  render();
+  renderSafe();
   if (state.settings.typingMode && state.current) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
   }

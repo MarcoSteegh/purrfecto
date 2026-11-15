@@ -69,7 +69,31 @@ export function render(): void {
   else body = renderStats();
 
   state.app.innerHTML = `${nav}<main id="main-content">${body}</main>`;
-  bindEvents();
+  try {
+    bindEvents();
+  } catch (err) {
+    console.error('[Purrfecto] Fout bij het binden van events:', err);
+  }
+}
+
+/** Veilige wrapper rond render() — toont een nette foutmelding bij onverwachte fouten. */
+export function renderSafe(): void {
+  try {
+    render();
+  } catch (err) {
+    console.error('[Purrfecto] Onverwachte fout bij renderen:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    state.app.innerHTML = `
+      <nav class="topbar"><h1>${APP_NAME}</h1></nav>
+      <main id="main-content">
+        <div class="error-boundary">
+          <h2>Er ging iets mis</h2>
+          <p>De app kon niet correct worden weergegeven.</p>
+          <p class="muted">${escapeHtml(message)}</p>
+          <button id="btn-reload" class="reveal" onclick="location.reload()">Opnieuw laden</button>
+        </div>
+      </main>`;
+  }
 }
 
 function renderPractice(): string {

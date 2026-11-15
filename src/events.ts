@@ -1,7 +1,7 @@
 import { state, type View } from './state';
 import { Grade } from './types';
 import * as storage from './storage';
-import { render } from './renderer';
+import { renderSafe } from './renderer';
 import { nextCard, gradeCurrent } from './queue';
 import { continueSession } from './session';
 import { submitTyped } from './typing';
@@ -21,7 +21,7 @@ export function bindEvents(): void {
   state.app.querySelectorAll('[data-view]').forEach((b) =>
     (b as HTMLElement).addEventListener('click', () => {
       state.view = b.getAttribute('data-view') as View;
-      render();
+      renderSafe();
       focusFirstInteractive();
     })
   );
@@ -30,7 +30,7 @@ export function bindEvents(): void {
   reveal?.addEventListener('click', () => {
     state.revealed = true;
     state.typingFeedback = 'none';
-    render();
+    renderSafe();
   });
 
   const audioBtn = state.app.querySelector('#btn-audio');
@@ -115,13 +115,13 @@ export function bindEvents(): void {
   sentencesCb?.addEventListener('change', () => {
     state.settings.showSentences = sentencesCb.checked;
     storage.saveSettings(state.settings);
-    render();
+    renderSafe();
   });
   const theme = state.app.querySelector('#set-theme') as HTMLSelectElement | null;
   theme?.addEventListener('change', () => {
     state.settings.theme = theme.value as typeof state.settings.theme;
     storage.saveSettings(state.settings);
-    render();
+    renderSafe();
   });
 
   state.app.querySelector('#btn-export')?.addEventListener('click', () => {
@@ -138,7 +138,7 @@ export function bindEvents(): void {
       state.cards = new Map();
       storage.saveCards(state.cards);
       buildCards();
-      render();
+      renderSafe();
     }
   });
 }
@@ -150,7 +150,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       state.revealed = true;
       state.typingFeedback = 'none';
-      render();
+      renderSafe();
     }
     return;
   }
@@ -159,7 +159,7 @@ document.addEventListener('keydown', (e) => {
     if (!state.revealed) {
       state.revealed = true;
       state.typingFeedback = 'none';
-      render();
+      renderSafe();
     }
     return;
   }

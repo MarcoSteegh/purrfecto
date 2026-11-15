@@ -1,7 +1,7 @@
 import { state } from './state';
 import { Grade } from './types';
 import { nextCard } from './queue';
-import { render } from './renderer';
+import { renderSafe } from './renderer';
 
 export function startSession(): void {
   state.session = {
@@ -38,7 +38,7 @@ export function recordGrade(grade: Grade, wasTypedCorrect: boolean): void {
 
 export function showSummary(): void {
   state.showSummaryView = true;
-  render();
+  renderSafe();
 }
 
 export function continueSession(): void {

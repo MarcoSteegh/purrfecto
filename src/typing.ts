@@ -1,7 +1,7 @@
 import { state } from './state';
 import { Grade } from './types';
 import { gradeCurrent } from './queue';
-import { render } from './renderer';
+import { renderSafe } from './renderer';
 
 /** Vergelijk getypt antwoord met correcte vorm (accent-ongevoelig optie). */
 export function normalize(s: string): string {
@@ -50,5 +50,5 @@ export function submitTyped(): void {
   const dist = levenshtein(got, want);
   state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
   state.revealed = true; // toon correcte vorm + gradatie-knoppen
-  render();
+  renderSafe();
 }
