@@ -29,4 +29,5 @@ export const state = {
   feedbackAnim: '' as '' | 'flash-ok' | 'shake',
   session: null as SessionStats | null,
   showSummaryView: false,
+  isOnline: navigator.onLine,
 };

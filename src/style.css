@@ -271,6 +271,26 @@ main {
   animation: fadeIn 0.25s ease-out;
 }
 
+/* ── Offline indicator ── */
+.offline-banner {
+  background: #b3402e;
+  color: #ffffff;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: none;
+}
+
+.offline-banner.visible {
+  display: block;
+}
+
+[data-theme="dark"] .offline-banner {
+  background: #d66c59;
+  color: #1f1f1f;
+}
+
 /* Error boundary */
 .error-boundary {
   text-align: center;

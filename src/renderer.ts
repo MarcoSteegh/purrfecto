@@ -68,7 +68,11 @@ export function render(): void {
   else if (state.view === 'settings') body = renderSettings();
   else body = renderStats();
 
-  state.app.innerHTML = `${nav}<main id="main-content">${body}</main>`;
+  const offlineBanner = `<div class="offline-banner ${state.isOnline ? '' : 'visible'}" role="alert" aria-live="assertive">
+    Je bent offline — de app werkt nog, maar nieuwe zinnen worden niet geladen.
+  </div>`;
+
+  state.app.innerHTML = `${offlineBanner}${nav}<main id="main-content">${body}</main>`;
   try {
     bindEvents();
   } catch (err) {

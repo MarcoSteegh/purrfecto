@@ -17,6 +17,19 @@ function focusFirstInteractive(): void {
   if (first) first.focus();
 }
 
+function updateOnlineStatus(): void {
+  state.isOnline = navigator.onLine;
+  const banner = state.app.querySelector('.offline-banner');
+  if (banner) {
+    banner.classList.toggle('visible', !state.isOnline);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+}
+
 export function bindEvents(): void {
   state.app.querySelectorAll('[data-view]').forEach((b) =>
     (b as HTMLElement).addEventListener('click', () => {
