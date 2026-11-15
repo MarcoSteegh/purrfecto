@@ -52,7 +52,7 @@ export function render(): void {
   else if (state.view === 'settings') body = renderSettings();
   else body = renderStats();
 
-  state.app.innerHTML = `${nav}<main>${body}</main>`;
+  state.app.innerHTML = `${nav}<main id="main-content">${body}</main>`;
   bindEvents();
 }
 
@@ -132,22 +132,42 @@ function renderSettings(): string {
     <h3>Tijden</h3>
     ${TENSES.map(
       (t) => `
-      <label><input type="checkbox" data-tense="${t.id}" ${state.settings.enabledTenseIds.includes(t.id) ? 'checked' : ''}/>
-      ${t.name_es} <span class="muted">(${t.name_nl})</span></label>`
+      <label for="set-tense-${t.id}">
+        <input type="checkbox" id="set-tense-${t.id}" data-tense="${t.id}" ${state.settings.enabledTenseIds.includes(t.id) ? 'checked' : ''}
+          aria-label="${t.name_es} (${t.name_nl})"/>
+        ${t.name_es} <span class="muted">(${t.name_nl})</span>
+      </label>`
     ).join('')}
     <h3>Overig</h3>
-    <label><input type="checkbox" id="set-reflexive" ${state.settings.includeReflexive ? 'checked' : ''}/> Reflexieve werkwoorden meenemen</label>
-    <label><input type="checkbox" id="set-pro" ${state.settings.proOnly ? 'checked' : ''}/> Pro-werkwoorden meenemen</label>
-    <label><input type="checkbox" id="set-typing" ${state.settings.typingMode ? 'checked' : ''}/> Antwoorden door te typen</label>
-    <label><input type="checkbox" id="set-audio" ${state.settings.audioEnabled ? 'checked' : ''}/> Uitspraak inschakelen (toets A)</label>
-    <label>Daily goal: <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"/></label>
-    <label>Thema:
-      <select id="set-theme">
-        <option value="system" ${state.settings.theme === 'system' ? 'selected' : ''}>Systeem</option>
-        <option value="light" ${state.settings.theme === 'light' ? 'selected' : ''}>Licht</option>
-        <option value="dark" ${state.settings.theme === 'dark' ? 'selected' : ''}>Donker</option>
-      </select>
+    <label>
+      <input type="checkbox" id="set-reflexive" ${state.settings.includeReflexive ? 'checked' : ''}
+        aria-label="Reflexieve werkwoorden meenemen"/>
+      Reflexieve werkwoorden meenemen
     </label>
+    <label>
+      <input type="checkbox" id="set-pro" ${state.settings.proOnly ? 'checked' : ''}
+        aria-label="Pro-werkwoorden meenemen"/>
+      Pro-werkwoorden meenemen
+    </label>
+    <label>
+      <input type="checkbox" id="set-typing" ${state.settings.typingMode ? 'checked' : ''}
+        aria-label="Antwoorden door te typen"/>
+      Antwoorden door te typen
+    </label>
+    <label>
+      <input type="checkbox" id="set-audio" ${state.settings.audioEnabled ? 'checked' : ''}
+        aria-label="Uitspraak inschakelen (toets A)"/>
+      Uitspraak inschakelen (toets A)
+    </label>
+    <label for="set-goal">Daily goal:</label>
+    <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"
+      aria-label="Daily goal, ${state.settings.dailyGoal}"/>
+    <label for="set-theme">Thema:</label>
+    <select id="set-theme" aria-label="Thema selecteren">
+      <option value="system" ${state.settings.theme === 'system' ? 'selected' : ''}>Systeem</option>
+      <option value="light" ${state.settings.theme === 'light' ? 'selected' : ''}>Licht</option>
+      <option value="dark" ${state.settings.theme === 'dark' ? 'selected' : ''}>Donker</option>
+    </select>
     <div class="spacer"></div>
     <button id="btn-export">Exporteer voortgang (JSON)</button>
     <button id="btn-reset" class="danger">Reset voortgang</button>

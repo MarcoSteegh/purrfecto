@@ -9,11 +9,20 @@ import { speakEs } from './audio';
 import { buildCards } from './cards';
 import { personEs } from './renderer';
 
+/** Zet focus op het eerste interactieve element na een view-wisseling. */
+function focusFirstInteractive(): void {
+  const first = state.app.querySelector<HTMLElement>(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+  );
+  if (first) first.focus();
+}
+
 export function bindEvents(): void {
   state.app.querySelectorAll('[data-view]').forEach((b) =>
     (b as HTMLElement).addEventListener('click', () => {
       state.view = b.getAttribute('data-view') as View;
       render();
+      focusFirstInteractive();
     })
   );
 
