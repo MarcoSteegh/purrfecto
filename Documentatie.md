@@ -1,0 +1,406 @@
+# Purrfecto — Technische documentatie
+
+Dit document beschrijft de architectuur, code-structuur en technische beslissingen van Purrfecto. Bedoeld voor ontwikkelaars die aan het project willen bijdragen.
+
+---
+
+## Inhoudsopgave
+
+1. [Architectuur](#architectuur)
+2. [Code-structuur](#code-structuur)
+3. [Domein-types](#domein-types)
+4. [Conjugatie-engine](#conjugatie-engine)
+5. [Spaced repetition](#spaced-repetition)
+6. [State management](#state-management)
+7. [Opslag & migratie](#opslag--migratie)
+8. [Rendering & events](#rendering--events)
+9. [Toegankelijkheid](#toegankelijkheid)
+10. [Tests](#tests)
+11. [CI/CD](#cicd)
+12. [Extensie-gids](#extensie-gids)
+
+---
+
+## 1. Architectuur
+
+Purrfecto is een **standalone SPA** (Single Page Application) gebouwd met Vite + TypeScript. Er is geen backend, geen database-server, geen accounts.
+
+```
+┌─────────────────────────────────────────────────────┐
+│                   Browser (SPA)                      │
+│  ┌──────────┐  ┌──────────┐  ┌──────────────────┐   │
+│  │  Vite     │  │  TS      │  │  localStorage    │   │
+│  │  dev/build│  │  strict  │  │  (settings+cards)│   │
+│  └──────────┘  └──────────┘  └──────────────────┘   │
+│  ┌──────────┐  ┌──────────┐  ┌──────────────────┐   │
+│  │  Web     │  │  SM-2    │  │  CSV data        │   │
+│  │  Speech  │  │  per card│  │  (verbs, sents)  │   │
+│  └──────────┘  └──────────┘  └──────────────────┘   │
+└─────────────────────────────────────────────────────┘
+```
+
+### Belangrijkste ontwerpbeslissingen
+
+1. **Geen backend** — privacy-by-design, lage TCO, offline-capable
+2. **SM-2 per kaart** (verb × tijd × persoon), niet per werkwoord — granulaire moeilijkheid
+3. **Build-time content** — CSV → runtime parsing, geen runtime conjugatie-generatie
+4. **Pure Rust-origin** — de TS-engine is afgeleid van een eerder Rust-prototype (gearchiveerd)
+
+---
+
+## 2. Code-structuur
+
+```
+src/
+├── types.ts           # Domein-types, UserSettings, DEFAULT_SETTINGS, APP_NAME, STORAGE_VERSION
+├── state.ts           # Gedeelde mutable state (state-object)
+├── storage.ts         # localStorage opslag + schema-migratie
+├── data.ts            # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
+├── audio.ts           # Web Speech API (es-ES)
+├── cards.ts           # Werkwoorden laden, kaarten bouwen, zinnen koppelen
+├── queue.ts           # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
+├── session.ts         # Sessie-statistieken
+├── typing.ts          # Typ-logica, normalisatie, Levenshtein
+├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats
+├── events.ts          # Event listeners, keyboard handlers, offline-status
+├── main.ts            # Init: loadVerbs → loadSentences → buildCards → nextCard
+├── style.css          # Styling (thema, responsive, toegankelijkheid)
+├── setupTests.ts      # DOM + localStorage mock voor Vitest
+├── test-engine.ts     # Standalone conjugatie-test (71 gevallen)
+└── engine/
+    ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld)
+    ├── irregular.ts           # Volledig onregelmatige werkwoorden (15)
+    ├── spacedRepetition.ts   # SM-2 algoritme
+    ├── spacedRepetition.test.ts  # Unit tests (16)
+    └── typing.test.ts        # Unit tests (8)
+```
+
+### Module-verantwoordelijkheden
+
+| Module | Verantwoordelijkheid | Afhankelijkheden |
+|--------|---------------------|------------------|
+| `types.ts` | Types, enums, constanten | — |
+| `state.ts` | Gedeelde mutable state | `types.ts`, `storage.ts` |
+| `storage.ts` | localStorage read/write/migratie | `types.ts` |
+| `data.ts` | CSV parsing, TENSES, ExampleSentence | `types.ts` |
+| `audio.ts` | Web Speech API wrapper | — |
+| `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
+| `queue.ts` | Wachtrij, grading, SR-opslag | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts` |
+| `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
+| `typing.ts` | Typ-logica, normalisatie, Levenshtein | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
+| `renderer.ts` | HTML-generatie | `types.ts`, `data.ts`, `engine/spacedRepetition.ts`, `state.ts`, `events.ts` |
+| `events.ts` | Event listeners, keyboard handlers | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts` |
+| `main.ts` | Init-orchestration | `cards.ts`, `queue.ts` |
+
+---
+
+## 3. Domein-types
+
+### Verb
+```typescript
+interface Verb {
+  id: number;
+  infinitive: string;        // bijv. "hablar"
+  translation_nl: string;     // bijv. "spreken"
+  group: number;             // 1=-ar, 2=-er, 3=-ir, 4=irregular/reflexive
+  irregularity_type: string | null;  // regular, go_verb, stem_change_e_ie, etc.
+  frequency_rank: number;    // 1 = meest frequent
+  is_pro: boolean;          // pro-only werkwoord
+}
+```
+
+### Tense
+```typescript
+interface Tense {
+  id: number;
+  mood: string;              // indicativo, subjuntivo, imperativo
+  name_es: string;           // Spaanse naam
+  name_nl: string;           // Nederlandse naam
+  sort_order: number;
+  is_pro_only: boolean;
+}
+```
+
+### Card
+```typescript
+interface Card {
+  key: string;               // `${verbId}:${tenseId}:${person}`
+  verb: Verb;
+  tense: Tense;
+  person: Person;            // 1=yo, 2=tú, 3=él, 4=nosotros, 5=vosotros, 6=ellos
+  form: string;              // correct antwoord
+  explanation: string;       // Nederlandse uitleg
+  sentence_es?: string;      // voorbeeldzin in Spaans
+  sentence_nl?: string;      // Nederlandse vertaling
+  is_cloze?: boolean;        // cloze-modus actief
+  cloze_answer?: string;     // correcte vorm voor cloze
+  easeFactor: number;        // SM-2: 1.3–2.5+
+  intervalDays: number;      // SM-2: dagen tot volgende review
+  repetitions: number;      // SM-2: aantal correcte herhalingen
+  lastReviewed: number | null; // epoch ms
+  nextReview: number;       // epoch ms
+  totalCorrect: number;
+  totalIncorrect: number;
+  streakCorrect: number;
+}
+```
+
+### UserSettings
+```typescript
+interface UserSettings {
+  enabledTenseIds: number[];  // ingeschakelde tijden
+  includeReflexive: boolean;
+  proOnly: boolean;          // pro-werkwoorden tonen
+  dailyGoal: number;         // kaarten per dag
+  theme: 'light' | 'dark' | 'system';
+  autoAdvance: boolean;
+  typingMode: boolean;       // typen i.p.v. multiple choice
+  audioEnabled: boolean;
+  showSentences: boolean;    // voorbeeldzinnen tonen
+  storageVersion: number;    // schema-versie voor migratie
+}
+```
+
+---
+
+## 4. Conjugatie-engine
+
+### Bestand: `src/engine/conjugation.ts`
+
+De engine genereert vervoegingen voor alle 16 tijden. De flow:
+
+1. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
+2. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
+3. **Imperativo negativo** → "no" + subjuntivo presente
+4. **Subjuntivo futuro** → eindingen op de volledige infinitive
+5. **Regelmatige werkwoorden** → stam + eindingen per groep (-ar, -er, -ir)
+
+### Stamveranderingen
+
+| Type | Voorbeeld | Beschrijving |
+|------|-----------|-------------|
+| e→ie | pensar → pienso | e → ie in de stam (niet nosotros/vosotros) |
+| o→ue | poder → puedo | o → ue in de stam (niet nosotros/vosotros) |
+| e→i | pedir → pido | e → i in de stam (niet nosotros/vosotros) |
+| u→ue | jugar → juego | u → ue in de stam (niet nosotros/vosotros) |
+| o→u | dormir → durmió | o → u in 3s/3p van de indefinido |
+| go | tener → tengo | -go vervoeging in 1e persoon presente |
+| zc | conocer → conozco | z → c voor 1e persoon presente |
+| gu→g | seguir → sigo | gu → g en e → i voor 1e persoon presente |
+
+### Samengestelde tijden
+
+Samengestelde tijden (perfecto, pluscuamperfecto, futuro perfecto, condicional perfecto) worden gegenereerd als `haber` + participio:
+
+- `COMPOUND_TENSE_MAP` koppelt de tenseKey aan de juiste `haber`-tijd
+- `getIrregularParticiple()` geeft onregelmatige participia terug (hecho, dicho, sido, enz.)
+- `getParticiple()` berekent regelmatige participia (-ado, -ido), met ondersteuning voor reflexieve werkwoorden (lavarse → lavado)
+
+### Onregelmatige werkwoorden (15)
+
+| Werkwoord | Participio | Bijzonderheden |
+|-----------|-----------|----------------|
+| ser | sido | Volledig onregelmatig |
+| estar | estado | Volledig onregelmatig |
+| ir | ido | Volledig onregelmatig |
+| haber | habido | Hulpwerkwoord voor perfecto-tijden |
+| hacer | hecho | hago, hice, haré, haga |
+| decir | dicho | digo, dije, diré, diga |
+| poder | podido | puedo, pude, podré, pueda |
+| querer | querido | quiero, quise, querré, quiera |
+| saber | sabido | sé, supe, sabré, sepa |
+| poner | puesto | pongo, puse, pondré, ponga |
+| salir | salido | salgo, salí, saldré, salga |
+| traer | traído | traigo, traje, traeré, traiga |
+| ver | visto | veo, vi, veré, vea |
+| oír | oído | oigo, oí, oiré, oiga |
+| leer | leído | leo, leí, leeré, lea |
+
+---
+
+## 5. Spaced repetition
+
+### Bestand: `src/engine/spacedRepetition.ts`
+
+SM-2 algoritme per kaart. Parameters:
+
+| Parameter | Beschrijving |
+|-----------|-------------|
+| `easeFactor` | 1.3–2.5+, start 2.5 |
+| `intervalDays` | Dagen tot volgende review (0, 1, 3, 7, 14, ...) |
+| `repetitions` | Aantal correcte herhalingen |
+| `streakCorrect` | Huidige streak van correcte antwoorden |
+| `totalCorrect` / `totalIncorrect` | Totaal juist/fout |
+| `lastReviewed` | Epoch ms van laatste review |
+| `nextReview` | Epoch ms van volgende review |
+
+### Grading
+
+| Grade | Waarde | Effect |
+|-------|--------|--------|
+| Again | 0 | Reset repetitions, interval 0, nextReview = now |
+| Hard | 1 | interval × 1.2, repetitions++, streak reset |
+| Good | 2 | interval × easeFactor, repetitions++, streak++ |
+| Easy | 3 | interval × easeFactor × 1.3, repetitions++, streak++ |
+
+### Ease factor update
+```
+easeFactor = max(1.3, easeFactor + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
+```
+
+---
+
+## 6. State management
+
+### Bestand: `src/state.ts`
+
+Centrale mutable state in één object:
+
+```typescript
+export const state = {
+  app: document.getElementById('app')!,
+  settings: storage.loadSettings(),
+  verbs: [] as Verb[],
+  sentences: new Map<number, ExampleSentence[]>(),
+  cards: new Map<string, Card>(),
+  queue: [] as Card[],
+  current: null as Card | null,
+  revealed: false,
+  typedAnswer: '',
+  typingFeedback: 'none' | 'correct' | 'wrong' | 'close',
+  view: 'practice' | 'settings' | 'stats',
+  feedbackAnim: '' | 'flash-ok' | 'shake',
+  session: SessionStats | null,
+  showSummaryView: false,
+  isOnline: navigator.onLine,
+  queueFilter: 'due' | 'all' | 'hard',
+};
+```
+
+Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een simpele aanpak die werkt voor de huidige schaal.
+
+---
+
+## 7. Opslag & migratie
+
+### Bestand: `src/storage.ts`
+
+| Key | Inhoud |
+|-----|--------|
+| `conjugato.settings` | JSON van `UserSettings` |
+| `conjugato.cards` | JSON array van `Card[]` |
+
+### Schema-migratie
+
+- `STORAGE_VERSION` in `types.ts` (momenteel 1)
+- `migrateSettings(raw)` converteert oude settings naar de huidige versie
+- `migrateCards(rawCards)` converteert oude cards naar de huidige structuur
+- `loadSettings()` en `loadCards()` voeren migratie uit en slaan gemigreerde data op
+- Bij elke `saveSettings()` wordt `storageVersion = STORAGE_VERSION` gezet
+
+### Export/Import
+
+- `exportData()` genereert een JSON-bestand met version, settings en cards
+- Import wordt ondersteund via de instellingen (bestand selecteren → importeren)
+
+---
+
+## 8. Rendering & events
+
+### Rendering (`src/renderer.ts`)
+
+- `render()` genereert HTML via template strings en zet `app.innerHTML`
+- `renderPractice()` — oefenkaart, summary, empty state
+- `renderSettings()` — instellingen panel met labels, checkboxes, selects
+- `renderStats()` — statistieken + moeilijkste kaarten tabellen
+- `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI
+
+### Events (`src/events.ts`)
+
+- `bindEvents()` bindt event listeners na elke render
+- Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
+- View-wisseling: focus springt naar eerste interactieve element
+- Offline-status: `online`/`offline` event listeners updaten de banner
+
+---
+
+## 9. Toegankelijkheid
+
+- `:focus-visible` outline (3px accentkleur) — WCAG 2.4.7
+- Skip-to-content link — WCAG 2.4.1
+- `aria-label` op alle interactieve elementen — WCAG 4.1.2
+- `for`/`id` koppeling op labels — WCAG 1.3.1
+- Focus management bij view-wisseling — WCAG 2.4.3
+- Offline-indicatie met `aria-live="assertive"` — WCAG 4.1.3
+- Responsive breakpoints (640px, 480px) — WCAG 1.4.10
+- Touch-targets: nav-knoppen en checkboxen hebben voldoende grootte
+
+---
+
+## 10. Tests
+
+### Vitest (unit tests)
+- `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme)
+- `src/typing.test.ts` — 8 tests (normalisatie, Levenshtein)
+- `src/storage.test.ts` — 9 tests (opslag, migratie, localStorage mock)
+
+### Standalone test script
+- `src/test-engine.ts` — 71 conjugatie-tests (via `npx tsx`)
+- Testt: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo negativo, subjuntivo futuro, reflexieve participia
+
+### CI/CD
+GitHub Actions draait bij elke push/PR:
+1. Type-check (`tsc --noEmit`)
+2. Lint (`eslint`)
+3. Format check (`prettier --check`)
+4. Unit tests (`vitest run`)
+5. Production build (`vite build`)
+
+---
+
+## 11. CI/CD
+
+### Bestand: `.github/workflows/ci.yml`
+
+- Trigger: push en pull_request naar `main`
+- Runner: `ubuntu-latest`
+- Node.js 20 met npm-cache
+- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, vitest, vite build
+
+---
+
+## 12. Extensie-gids
+
+### Nieuwe tijd toevoegen
+
+1. Voeg de tijd toe aan `TENSES` in `src/data.ts`
+2. Voeg de tenseKey toe aan `ENDINGS_FOR` in `src/engine/conjugation.ts` (of een speciaal geval)
+3. Voeg eventueel stamveranderingen toe in `changeFor()`
+4. Draai `npm run test` en `npx tsx test-engine.ts` om te valideren
+
+### Nieuwe onregelmatige werkwoord toevoegen
+
+1. Voeg de tabellen toe in `src/engine/irregular.ts` (PRES, INDEF, IMPERF, FUT, COND, SUBJ, SUBJ_RA, IMP)
+2. Voeg het werkwoord toe aan `TABLES`, `EXPLANATIONS` en `PARTICIPLES`
+3. Voeg het werkwoord toe aan `verbs_new.csv` met `irregularity_type: fully_irregular`
+4. Voeg testcases toe aan `test-engine.ts`
+
+### Nieuwe voorbeeldzin toevoegen
+
+1. Voeg een regel toe aan `public/content/example_sentences.csv`
+2. Format: `verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze`
+3. De zin wordt automatisch gekoppeld aan kaarten via `verb_id`
+
+### Nieuwe instelling toevoegen
+
+1. Voeg het veld toe aan `UserSettings` in `src/types.ts`
+2. Voeg de standaardwaarde toe aan `DEFAULT_SETTINGS`
+3. Verhoog `STORAGE_VERSION` als de structuur verandert
+4. Voeg migratie toe in `storage.ts`
+5. Voeg UI toe in `renderSettings()` en event listener in `bindEvents()`
+
+---
+
+## Licentie
+
+MIT — Vrij te gebruiken voor persoonlijk leren of als basis voor je eigen projecten.
