@@ -140,15 +140,7 @@ const IMPERF_ERIR: Endings = {
   [P.Vosotros]: 'íais',
   [P.Ellos]: 'ían',
 };
-// Subjuntivo futuro: -re, -res, -re, -remos, -reis, -ren (zelfde voor alle groepen)
-const SUBJ_FUT: Endings = {
-  [P.Yo]: 're',
-  [P.Tu]: 'res',
-  [P.El]: 're',
-  [P.Nosotros]: 'remos',
-  [P.Vosotros]: 'reis',
-  [P.Ellos]: 'ren',
-};
+// Subjuntivo futuro wordt inline afgehandeld (zie conjugate methode).
 
 const ENDINGS_FOR: Record<string, Record<'ar' | 'er' | 'ir', Endings>> = {
   indicativo_presente: PRESENT_ENDINGS,
@@ -159,7 +151,6 @@ const ENDINGS_FOR: Record<string, Record<'ar' | 'er' | 'ir', Endings>> = {
   subjuntivo_presente: SUBJ_PRES,
   subjuntivo_preterito_imperfecto_ra: SUBJ_IMP_RA,
   imperativo_afirmativo: IMPERATIVO,
-  subjuntivo_futuro: { ar: SUBJ_FUT, er: SUBJ_FUT, ir: SUBJ_FUT },
 };
 
 /** Welke stamverandering hoort bij irregularity_type + tijd. */
@@ -229,8 +220,10 @@ const COMPOUND_TENSE_MAP: Record<string, string> = {
 
 /** Bereken het participio van een regelmatig werkwoord. */
 function getParticiple(infinitive: string): string | null {
-  const stem = infinitive.slice(0, -2);
-  const ending = infinitive.slice(-2);
+  // Strip optionele reflexieve 'se' voor participio-berekening (lavarse → lavar → lavado)
+  const base = infinitive.endsWith('se') ? infinitive.slice(0, -2) : infinitive;
+  const stem = base.slice(0, -2);
+  const ending = base.slice(-2);
   if (ending === 'ar') return stem + 'ado';
   if (ending === 'er' || ending === 'ir') return stem + 'ido';
   return null;
@@ -412,8 +405,6 @@ export function applyStemChange(
     if (idx === -1) return stem;
     return stem.slice(0, idx) + to + stem.slice(idx + 1);
   };
-  const swapLast = (from: string, to: string) =>
-    stem.endsWith(from) ? stem.slice(0, -from.length) + to : stem;
   switch (change) {
     case 'e_ie':
       return swapVowel('e', 'ie');
@@ -425,10 +416,6 @@ export function applyStemChange(
       return swapVowel('u', 'ue');
     case 'o_u':
       return swapVowel('o', 'u');
-    case 'go':
-      return stem;
-    case 'zc':
-      return swapLast('z', 'c');
     default:
       return stem;
   }

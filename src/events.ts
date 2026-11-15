@@ -98,6 +98,7 @@ export function bindEvents(): void {
   goal?.addEventListener('change', () => {
     state.settings.dailyGoal = Math.max(5, Math.min(100, Number(goal.value)));
     storage.saveSettings(state.settings);
+    goal.setAttribute('aria-label', `Daily goal, ${state.settings.dailyGoal}`);
   });
   const typingCb = state.app.querySelector('#set-typing') as HTMLInputElement | null;
   typingCb?.addEventListener('change', () => {

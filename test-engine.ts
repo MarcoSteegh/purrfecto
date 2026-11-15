@@ -1,4 +1,4 @@
-import { ConjugationEngine, tenseKey } from './src/engine/conjugation';
+import { ConjugationEngine, tenseKey } from './src/engine/conjugation.ts';
 import { parseVerbs } from './src/data';
 import { readFileSync } from 'fs';
 
@@ -124,6 +124,11 @@ const cases: [string, string | undefined, string][] = [
   ['querer condicional perfecto yo', g('querer', 1, KCP), 'habría querido'],
   ['salir subj presente perfecto yo', g('salir', 1, KSPP), 'haya salido'],
   ['traer subj pluscuamperfecto yo', g('traer', 1, KSMP), 'hubiera traído'],
+  // reflexieve werkwoorden in samengestelde tijden (se moet worden gestript)
+  ['lavarse presente perfecto yo', g('lavarse', 1, KP), 'he lavado'],
+  ['lavarse pluscuamperfecto yo', g('lavarse', 1, KPPC), 'había lavado'],
+  ['despertarse presente perfecto yo', g('despertarse', 1, KP), 'he despertado'],
+  ['acostarse presente perfecto tú', g('acostarse', 2, KP), 'has acostado'],
 ];
 
 let fail = 0;
