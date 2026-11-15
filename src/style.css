@@ -248,3 +248,114 @@ select {
 }
 .card.flash-ok { animation: flashOk 0.3s ease-out; border-color: var(--ok); }
 .card.shake { animation: shake 0.22s ease-in-out; border-color: var(--danger); }
+
+/* ── Responsive breakpoints ── */
+
+/* Tablet en kleiner */
+@media (max-width: 640px) {
+  main {
+    padding: 1rem 1rem;
+    max-width: 100%;
+  }
+
+  .topbar {
+    padding: 0.6rem 1rem;
+  }
+
+  .topbar h1 {
+    font-size: 1.1rem;
+  }
+
+  .card {
+    padding: 1.5rem;
+    border-radius: 10px;
+  }
+
+  .prompt {
+    font-size: 1.4rem;
+  }
+
+  .answer {
+    font-size: 1.6rem;
+  }
+
+  .typebox {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .typebox input {
+    min-width: auto;
+    width: 100%;
+    text-align: center;
+  }
+
+  .typebox button {
+    width: 100%;
+  }
+
+  .grades {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .grades button {
+    width: 100%;
+    padding: 0.8rem;
+  }
+
+  .statgrid {
+    grid-template-columns: 1fr;
+  }
+
+  .navbtns button {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Klein mobiel */
+@media (max-width: 480px) {
+  main {
+    padding: 0.75rem 0.75rem;
+  }
+
+  .card {
+    padding: 1.2rem;
+  }
+
+  .prompt {
+    font-size: 1.25rem;
+  }
+
+  .answer {
+    font-size: 1.4rem;
+  }
+
+  .tense {
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .explanation {
+    font-size: 0.85rem;
+  }
+
+  .topbar h1 {
+    font-size: 1rem;
+  }
+
+  .panel {
+    padding: 1rem;
+  }
+
+  .panel label {
+    margin: 0.3rem 0;
+    font-size: 0.9rem;
+  }
+
+  .stat b {
+    font-size: 1.5rem;
+  }
+}
+
