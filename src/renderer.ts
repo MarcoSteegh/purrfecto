@@ -222,7 +222,7 @@ function renderSettings(): string {
     </label>
     <label for="set-filter">Queue-filter:</label>
     <select id="set-filter" aria-label="Queue filter selecteren">
-      <option value="due" ${state.queueFilter === 'due' ? 'selected' : ''}>Alleen rijpe kaarten (standaard)</option>
+      <option value="due" ${state.queueFilter === 'due' ? 'selected' : ''}>Alleen kaarten die aan de beurt zijn (standaard)</option>
       <option value="all" ${state.queueFilter === 'all' ? 'selected' : ''}>Alle kaarten (review all)</option>
       <option value="hard" ${state.queueFilter === 'hard' ? 'selected' : ''}>Alleen moeilijke kaarten (veel fouten)</option>
     </select>
