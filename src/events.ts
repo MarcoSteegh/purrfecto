@@ -2,7 +2,7 @@ import { state, type View } from './state';
 import { Grade } from './types';
 import * as storage from './storage';
 import { renderSafe } from './renderer';
-import { nextCard, gradeCurrent } from './queue';
+import { nextCard, gradeCurrent, refillQueue } from './queue';
 import { continueSession } from './session';
 import { submitTyped } from './typing';
 import { speakEs } from './audio';
@@ -129,6 +129,12 @@ export function bindEvents(): void {
     state.settings.showSentences = sentencesCb.checked;
     storage.saveSettings(state.settings);
     renderSafe();
+  });
+  const filterSelect = state.app.querySelector('#set-filter') as HTMLSelectElement | null;
+  filterSelect?.addEventListener('change', () => {
+    state.queueFilter = filterSelect.value as 'due' | 'all' | 'hard';
+    refillQueue();
+    nextCard();
   });
   const theme = state.app.querySelector('#set-theme') as HTMLSelectElement | null;
   theme?.addEventListener('change', () => {

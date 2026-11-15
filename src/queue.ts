@@ -9,14 +9,20 @@ import * as storage from './storage';
 
 export function refillQueue(): void {
   const now = Date.now();
-  const due = [...state.cards.values()].filter((c) => isDue(c, now));
-  due.sort((a, b) => {
+  let candidates = [...state.cards.values()];
+  if (state.queueFilter === 'due') {
+    candidates = candidates.filter((c) => isDue(c, now));
+  } else if (state.queueFilter === 'hard') {
+    candidates = candidates.filter((c) => c.totalIncorrect > 0);
+  }
+  // 'all' gebruikt alle kaarten zonder filter
+  candidates.sort((a, b) => {
     // laagste frequentie-rank = vaker gebruikt = eerst
     const fr = a.verb.frequency_rank - b.verb.frequency_rank;
     if (fr !== 0) return fr;
     return a.nextReview - b.nextReview;
   });
-  state.queue = due.slice(0, state.settings.dailyGoal * 3);
+  state.queue = candidates.slice(0, state.settings.dailyGoal * 3);
 }
 
 export function nextCard(): void {

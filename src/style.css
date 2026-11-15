@@ -200,6 +200,35 @@ main {
   font-size: 0.85rem;
 }
 
+/* Stats tables */
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.stats-table th {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.stats-table tbody tr:hover {
+  background: var(--bg);
+}
+
+.stats-table .muted {
+  text-align: center;
+  color: var(--muted);
+}
+
 input,
 select {
   font: inherit;

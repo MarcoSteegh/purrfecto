@@ -220,6 +220,12 @@ function renderSettings(): string {
         aria-label="Toon voorbeeldzinnen"/>
       Toon voorbeeldzinnen
     </label>
+    <label for="set-filter">Queue-filter:</label>
+    <select id="set-filter" aria-label="Queue filter selecteren">
+      <option value="due" ${state.queueFilter === 'due' ? 'selected' : ''}>Alleen rijpe kaarten (standaard)</option>
+      <option value="all" ${state.queueFilter === 'all' ? 'selected' : ''}>Alle kaarten (review all)</option>
+      <option value="hard" ${state.queueFilter === 'hard' ? 'selected' : ''}>Alleen moeilijke kaarten (veel fouten)</option>
+    </select>
     <label for="set-goal">Daily goal:</label>
     <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"
       aria-label="Daily goal, ${state.settings.dailyGoal}"/>
@@ -242,6 +248,65 @@ function renderStats(): string {
   const correct = reviewed.reduce((s, c) => s + c.totalCorrect, 0);
   const incorrect = reviewed.reduce((s, c) => s + c.totalIncorrect, 0);
   const streaks = reviewed.map((c) => c.streakCorrect);
+
+  // Top 10 moeilijkste kaarten (op basis van totalIncorrect, dan laagste accuracy)
+  const hardest = all
+    .filter((c) => c.totalIncorrect > 0)
+    .sort((a, b) => {
+      const accA =
+        a.totalCorrect + a.totalIncorrect > 0
+          ? a.totalCorrect / (a.totalCorrect + a.totalIncorrect)
+          : 1;
+      const accB =
+        b.totalCorrect + b.totalIncorrect > 0
+          ? b.totalCorrect / (b.totalCorrect + b.totalIncorrect)
+          : 1;
+      if (accA !== accB) return accA - accB;
+      return b.totalIncorrect - a.totalIncorrect;
+    })
+    .slice(0, 10);
+
+  // Per-werkwoord aggregatie
+  const byVerb: Map<string, { verb: string; correct: number; incorrect: number }> = new Map();
+  for (const c of reviewed) {
+    const name = c.verb.infinitive;
+    const entry = byVerb.get(name) ?? { verb: name, correct: 0, incorrect: 0 };
+    entry.correct += c.totalCorrect;
+    entry.incorrect += c.totalIncorrect;
+    byVerb.set(name, entry);
+  }
+  const verbStats = [...byVerb.values()]
+    .filter((v) => v.incorrect > 0)
+    .sort((a, b) => {
+      const accA = a.correct + a.incorrect > 0 ? a.correct / (a.correct + a.incorrect) : 1;
+      const accB = b.correct + b.incorrect > 0 ? b.correct / (b.correct + b.incorrect) : 1;
+      return accA - accB;
+    })
+    .slice(0, 10);
+
+  const hardestRows =
+    hardest.length > 0
+      ? hardest
+          .map(
+            (c) =>
+              `<tr><td>${escapeHtml(c.verb.infinitive)}</td><td>${escapeHtml(c.tense.name_es)}</td><td>${personEs(c.person)}</td><td>${c.totalCorrect}/${c.totalCorrect + c.totalIncorrect}</td><td>${c.totalIncorrect}</td></tr>`
+          )
+          .join('')
+      : '<tr><td colspan="5" class="muted">Nog geen fouten — goed bezig!</td></tr>';
+
+  const verbRows =
+    verbStats.length > 0
+      ? verbStats
+          .map((v) => {
+            const acc =
+              v.correct + v.incorrect > 0
+                ? Math.round((v.correct / (v.correct + v.incorrect)) * 100)
+                : 100;
+            return `<tr><td>${escapeHtml(v.verb)}</td><td>${v.correct}</td><td>${v.incorrect}</td><td>${acc}%</td></tr>`;
+          })
+          .join('')
+      : '<tr><td colspan="4" class="muted">Nog geen fouten — goed bezig!</td></tr>';
+
   return `<div class="panel">
     <h2>Statistieken</h2>
     <div class="statgrid">
@@ -251,5 +316,17 @@ function renderStats(): string {
       <div class="stat"><b>${incorrect}</b><span>fout</span></div>
       <div class="stat"><b>${streaks.length ? Math.max(...streaks) : 0}</b><span>beste streak</span></div>
     </div>
+
+    <h3>Moeilijkste kaarten</h3>
+    <table class="stats-table">
+      <thead><tr><th>Werkwoord</th><th>Tijd</th><th>Persoon</th><th>Juist/Totaal</th><th>Fouten</th></tr></thead>
+      <tbody>${hardestRows}</tbody>
+    </table>
+
+    <h3>Moeilijkste werkwoorden</h3>
+    <table class="stats-table">
+      <thead><tr><th>Werkwoord</th><th>Juist</th><th>Fouten</th><th>Accuracy</th></tr></thead>
+      <tbody>${verbRows}</tbody>
+    </table>
   </div>`;
 }

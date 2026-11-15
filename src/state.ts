@@ -30,4 +30,5 @@ export const state = {
   session: null as SessionStats | null,
   showSummaryView: false,
   isOnline: navigator.onLine,
+  queueFilter: 'due' as 'due' | 'all' | 'hard',
 };
