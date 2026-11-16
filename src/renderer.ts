@@ -547,15 +547,37 @@ function renderTables(): string {
       'Pretérito imperfecto progresivo (-ra) (subjuntivo)',
     ],
     imperativo: ['Imperativo afirmativo', 'Imperativo negativo'],
+    participia: [],
   };
 
   const tabLabels: Record<string, string> = {
     indicativo: 'Indicativo',
     subjuntivo: 'Subjuntivo',
     imperativo: 'Imperativo',
+    participia: 'Voltooid deelwoorden',
   };
 
   const activeTab = state.tablesTab;
+
+  const tabsHtml = Object.keys(tabLabels)
+    .map(
+      (key) =>
+        `<button data-table-tab="${key}" class="table-tab ${state.tablesTab === key ? 'active' : ''}">${tabLabels[key]}</button>`
+    )
+    .join('');
+
+  // Participia-tab: toon de onregelmatige participia tabel
+  if (activeTab === 'participia') {
+    return `<div class="panel">
+      <h2>Onregelmatige voltooid deelwoorden</h2>
+      <p class="muted">Werkwoorden met een onregelmatig voltooid deelwoord (participio). Deze worden gebruikt in samengestelde tijden (he hablado, había comido, enz.).</p>
+      <div class="table-tabs">${tabsHtml}</div>
+      <table class="stats-table participle-table">
+        <thead><tr><th>Werkwoord</th><th>Voltooid deelwoord</th><th>Voorbeeld</th></tr></thead>
+        <tbody>${IRREGULAR_PARTICIPLE_TABLE.map((p) => `<tr><td>${escapeHtml(p.infinitive)}</td><td><b>${escapeHtml(p.participle)}</b></td><td class="muted">he ${escapeHtml(p.participle)}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  }
 
   // Filter tabellen op actieve tab
   const filteredTables = EXAMPLE_CONJUGATION_TABLES.filter(
@@ -611,13 +633,6 @@ function renderTables(): string {
     )
     .join('');
 
-  const tabsHtml = Object.keys(tabLabels)
-    .map(
-      (key) =>
-        `<button data-table-tab="${key}" class="table-tab ${state.tablesTab === key ? 'active' : ''}">${tabLabels[key]}</button>`
-    )
-    .join('');
-
   return `<div class="panel">
     <h2>Vervoegingstabellen</h2>
     <p class="muted">Overzicht van regelmatige vervoegingen per tijd en groep.</p>
@@ -627,12 +642,6 @@ function renderTables(): string {
       <button id="btn-expand-all" class="reveal subtle">Alles uitklappen</button>
       <button id="btn-collapse-all" class="reveal subtle">Alles inklappen</button>
     </div>
-    <h3>Onregelmatige voltooid deelwoorden</h3>
-    <p class="muted">Werkwoorden met een onregelmatig voltooid deelwoord (participio). Deze worden gebruikt in samengestelde tijden (he hablado, había comido, enz.).</p>
-    <table class="stats-table participle-table">
-      <thead><tr><th>Werkwoord</th><th>Voltooid deelwoord</th><th>Voorbeeld</th></tr></thead>
-      <tbody>${IRREGULAR_PARTICIPLE_TABLE.map((p) => `<tr><td>${escapeHtml(p.infinitive)}</td><td><b>${escapeHtml(p.participle)}</b></td><td class="muted">he ${escapeHtml(p.participle)}</td></tr>`).join('')}</tbody>
-    </table>
   </div>`;
 }
 
