@@ -36,6 +36,10 @@ Purrfecto is een **standalone SPA** (Single Page Application) gebouwd met Vite +
 │  │  Web     │  │  SM-2    │  │  CSV data        │   │
 │  │  Speech  │  │  per card│  │  (verbs, sents)  │   │
 │  └──────────┘  └──────────┘  └──────────────────┘   │
+│  ┌──────────┐  ┌──────────┐  ┌──────────────────┐   │
+│  │  espeak  │  │  Error   │  │  Kat-mascotte     │   │
+│  │  WASM    │  │  boundary│  │  SVG illustraties │   │
+│  └──────────┘  └──────────┘  └──────────────────┘   │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -45,6 +49,9 @@ Purrfecto is een **standalone SPA** (Single Page Application) gebouwd met Vite +
 2. **SM-2 per kaart** (verb × tijd × persoon), niet per werkwoord — granulaire moeilijkheid
 3. **Build-time content** — CSV → runtime parsing, geen runtime conjugatie-generatie
 4. **Pure Rust-origin** — de TS-engine is afgeleid van een eerder Rust-prototype (gearchiveerd)
+5. **Event delegation** — één click/change listener op de container, geen per-element listeners
+6. **SR-state only opslag** — alleen SR-state velden in localStorage (v2), rest on-demand gereconstrueerd
+7. **Hybrid audio** — Web Speech API (primary) + espeak-ng (fallback) voor betrouwbare, consistente uitspraak
 
 ---
 
@@ -52,24 +59,25 @@ Purrfecto is een **standalone SPA** (Single Page Application) gebouwd met Vite +
 
 ```
 src/
-├── types.ts           # Domein-types, UserSettings, DEFAULT_SETTINGS, APP_NAME, STORAGE_VERSION
+├── types.ts           # Domein-types, UserSettings, DEFAULT_SETTINGS, APP_NAME, APP_VERSION, STORAGE_VERSION
 ├── state.ts           # Gedeelde mutable state (state-object)
-├── storage.ts         # localStorage opslag + schema-migratie
+├── storage.ts         # localStorage opslag + schema-migratie (v1→v2)
 ├── data.ts            # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
-├── audio.ts           # Web Speech API (es-ES)
+├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
+├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
 ├── cards.ts           # Werkwoorden laden, kaarten bouwen, zinnen koppelen
 ├── queue.ts           # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
 ├── session.ts         # Sessie-statistieken
-├── typing.ts          # Typ-logica, normalisatie, Levenshtein
-├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats
-├── events.ts          # Event listeners, keyboard handlers, offline-status
+├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
+├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
+├── events.ts          # Event delegation, keyboard handlers, offline-status
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → nextCard
-├── style.css          # Styling (thema, responsive, toegankelijkheid)
+├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
-├── test-engine.ts     # Standalone conjugatie-test (71 gevallen)
+├── test-engine.ts     # Standalone conjugatie-test (83 gevallen)
 └── engine/
-    ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld)
-    ├── irregular.ts           # Volledig onregelmatige werkwoorden (15)
+    ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
+    ├── irregular.ts           # Volledig onregelmatige werkwoorden (15) + 44 onregelmatige participia
     ├── spacedRepetition.ts   # SM-2 algoritme
     ├── spacedRepetition.test.ts  # Unit tests (16)
     └── typing.test.ts        # Unit tests (8)
@@ -83,13 +91,14 @@ src/
 | `state.ts` | Gedeelde mutable state | `types.ts`, `storage.ts` |
 | `storage.ts` | localStorage read/write/migratie | `types.ts` |
 | `data.ts` | CSV parsing, TENSES, ExampleSentence | `types.ts` |
-| `audio.ts` | Web Speech API wrapper | — |
+| `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
+| `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
 | `queue.ts` | Wachtrij, grading, SR-opslag | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts` |
 | `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
-| `typing.ts` | Typ-logica, normalisatie, Levenshtein | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
-| `renderer.ts` | HTML-generatie | `types.ts`, `data.ts`, `engine/spacedRepetition.ts`, `state.ts`, `events.ts` |
-| `events.ts` | Event listeners, keyboard handlers | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts` |
+| `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
+| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `state.ts`, `events.ts` |
+| `events.ts` | Event delegation, keyboard handlers, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts` |
 | `main.ts` | Init-orchestration | `cards.ts`, `queue.ts` |
 
 ---
@@ -130,6 +139,7 @@ interface Card {
   person: Person;            // 1=yo, 2=tú, 3=él, 4=nosotros, 5=vosotros, 6=ellos
   form: string;              // correct antwoord
   explanation: string;       // Nederlandse uitleg
+  formalExplanation?: string; // formele grammaticale uitleg
   sentence_es?: string;      // voorbeeldzin in Spaans
   sentence_nl?: string;      // Nederlandse vertaling
   is_cloze?: boolean;        // cloze-modus actief
@@ -157,8 +167,17 @@ interface UserSettings {
   typingMode: boolean;       // typen i.p.v. multiple choice
   audioEnabled: boolean;
   showSentences: boolean;    // voorbeeldzinnen tonen
+  clozeMode: boolean;        // cloze-modus (invuloefening)
+  queueFilter: 'due' | 'all' | 'hard' | 'hardest';
   storageVersion: number;    // schema-versie voor migratie
 }
+```
+
+### Constanten
+```typescript
+export const APP_NAME = 'Purrfecto';
+export const APP_VERSION = '0.1.0';
+export const STORAGE_VERSION = 2;
 ```
 
 ---
@@ -216,6 +235,18 @@ Samengestelde tijden (perfecto, pluscuamperfecto, futuro perfecto, condicional p
 | oír | oído | oigo, oí, oiré, oiga |
 | leer | leído | leo, leí, leeré, lea |
 
+### Onregelmatige participia (44)
+
+abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, descubierto, deshecho, deshecho, devuelto, dispuesto, encubierto, envuelto, escrito, estado, expuesto, frito, habido, hecho, dicho, ido, impreso, impuesto, leído, maldito, muerto, oído, opuesto, podido, predicho, propuesto, puesto, querido, resuelto, revuelto, roto, sabido, salido, satisfecho, sido, supuesto, traído, visto, vuelto
+
+### Formele grammaticale regels
+
+`src/formalRules.ts` bevat:
+- **`TENSE_RULES`** — formele beschrijving van 16 tijden
+- **`STEM_CHANGE_RULES`** — formele beschrijving van 8 stamveranderingstypes
+- **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 44 onregelmatige participia
+- **`EXAMPLE_CONJUGATION_TABLES`** — 7 statische conjugation tables
+
 ---
 
 ## 5. Spaced repetition
@@ -268,12 +299,13 @@ export const state = {
   revealed: false,
   typedAnswer: '',
   typingFeedback: 'none' | 'correct' | 'wrong' | 'close',
-  view: 'practice' | 'settings' | 'stats',
+  view: 'practice' | 'settings' | 'stats' | 'tables' | 'about',
   feedbackAnim: '' | 'flash-ok' | 'shake',
   session: SessionStats | null,
   showSummaryView: false,
   isOnline: navigator.onLine,
-  queueFilter: 'due' | 'all' | 'hard',
+  queueFilter: 'due' | 'all' | 'hard' | 'hardest',
+  listenersBound: false,
 };
 ```
 
@@ -288,13 +320,14 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 | Key | Inhoud |
 |-----|--------|
 | `conjugato.settings` | JSON van `UserSettings` |
-| `conjugato.cards` | JSON array van `Card[]` |
+| `conjugato.cards` | JSON array van SR-state entries (key, easeFactor, intervalDays, repetitions, lastReviewed, nextReview, totalCorrect, totalIncorrect, streakCorrect) |
 
 ### Schema-migratie
 
-- `STORAGE_VERSION` in `types.ts` (momenteel 1)
-- `migrateSettings(raw)` converteert oude settings naar de huidige versie
-- `migrateCards(rawCards)` converteert oude cards naar de huidige structuur
+- `STORAGE_VERSION` in `types.ts` (momenteel 2)
+- v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update
+- `migrateSettings()` converteert oude settings naar de huidige versie
+- `migrateCards()` converteert v1-kaarten naar v2 SR-state entries
 - `loadSettings()` en `loadCards()` voeren migratie uit en slaan gemigreerde data op
 - Bij elke `saveSettings()` wordt `storageVersion = STORAGE_VERSION` gezet
 
@@ -310,14 +343,18 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Rendering (`src/renderer.ts`)
 
 - `render()` genereert HTML via template strings en zet `app.innerHTML`
-- `renderPractice()` — oefenkaart, summary, empty state
+- `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
 - `renderSettings()` — instellingen panel met labels, checkboxes, selects
-- `renderStats()` — statistieken + moeilijkste kaarten tabellen
+- `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie
+- `renderTables()` — vervoegingstabellen (7 tijden) + onregelmatige participia
+- `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI
 
 ### Events (`src/events.ts`)
 
-- `bindEvents()` bindt event listeners na elke render
+- `bindDelegatedEvents()` — één `click` en één `change` listener op `#app` (eenmalig)
+- `bindDirectEvents()` — directe bindings (submit, input) bij elke render
+- `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - View-wisseling: focus springt naar eerste interactieve element
 - Offline-status: `online`/`offline` event listeners updaten de banner
@@ -333,7 +370,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Focus management bij view-wisseling — WCAG 2.4.3
 - Offline-indicatie met `aria-live="assertive"` — WCAG 4.1.3
 - Responsive breakpoints (640px, 480px) — WCAG 1.4.10
-- Touch-targets: nav-knoppen en checkboxen hebben voldoende grootte
+- Error boundaries met fallback UI
+- Spaanse accent-knoppen met `aria-label`
 
 ---
 
@@ -345,8 +383,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storage.test.ts` — 9 tests (opslag, migratie, localStorage mock)
 
 ### Standalone test script
-- `src/test-engine.ts` — 71 conjugatie-tests (via `npx tsx`)
-- Testt: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo negativo, subjuntivo futuro, reflexieve participia
+- `src/test-engine.ts` — 83 conjugatie-tests (via `npx tsx`)
+- Testt: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo negativo, subjuntivo futuro, reflexieve participia, onregelmatige participia
 
 ### CI/CD
 GitHub Actions draait bij elke push/PR:
@@ -356,6 +394,8 @@ GitHub Actions draait bij elke push/PR:
 4. Unit tests (`vitest run`)
 5. Production build (`vite build`)
 
+Node.js 22 (voor `Map.groupBy` compatibiliteit).
+
 ---
 
 ## 11. CI/CD
@@ -364,7 +404,7 @@ GitHub Actions draait bij elke push/PR:
 
 - Trigger: push en pull_request naar `main`
 - Runner: `ubuntu-latest`
-- Node.js 20 met npm-cache
+- Node.js 22 met npm-cache
 - Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, vitest, vite build
 
 ---
@@ -399,8 +439,22 @@ GitHub Actions draait bij elke push/PR:
 4. Voeg migratie toe in `storage.ts`
 5. Voeg UI toe in `renderSettings()` en event listener in `bindEvents()`
 
+### Nieuwe onregelmatige participio toevoegen
+
+1. Voeg toe aan `PARTICIPLES` in `src/engine/irregular.ts`
+2. Voeg toe aan `IRREGULAR_PARTICIPLE_RULES` in `src/formalRules.ts`
+3. Voeg testcases toe aan `test-engine.ts`
+
 ---
 
 ## Licentie
 
 MIT — Vrij te gebruiken voor persoonlijk leren of als basis voor je eigen projecten.
+
+## Credits
+
+- Geïnspireerd door [ConjuGato](https://conjugato.com) van Iván & Irina (QotoQot)
+- Werkwoorddata: Wiktionary/RAE (CC-BY-SA)
+- Onregelmatige werkwoorden en voorbeeldzinnen: handmatig samengesteld
+- Audio: Web Speech API + espeak-ng (GPLv3) via @spelling-creator/spellophone (MIT)
+- Fonts: Nunito + Lora via Google Fonts (SIL Open Font License)
