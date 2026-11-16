@@ -22,10 +22,10 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🌙 **Donkere modus** — systeem/vaste lichte/donkere thema
 - 💾 **Offline-first** — lokaal localStorage, geen accounts, geen tracking
 - 📤 **Exporteren/Importeren** — JSON backup van je voortgang
-- 📊 **Statistieken** — moeilijkste kaarten, per-werkwoord breakdown, accuracy, foutanalyse per categorie
-- 🔍 **Queue-filter** — alle rijpe kaarten, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste accuracy)
+- 📊 **Statistieken** — moeilijkste kaarten, uitsplitsing per werkwoord, nauwkeurigheid, foutanalyse per categorie
+- 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
 - 📖 **Voorbeeldzinnen** — context-gebaseerd leren met cloze-modus (____)
-- 🐱 **Kat-mascotte** — visuele feedback bij leeg state, sessie klaar, fout/correct
+- 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
 - 🛡️ **Error boundaries** — nette foutmelding bij onverwachte fouten
 - 📶 **Offline-indicatie** — banner wanneer je offline bent
 - ℹ️ **Over-pagina** — versie, auteur, licentie, credits
@@ -133,7 +133,7 @@ loadVerbs() → loadSentences() → buildCards() → nextCard() → render() →
 1. **loadVerbs**: Haalt `verbs_new.csv` op en parseert naar `Verb[]`
 2. **loadSentences**: Haalt `example_sentences.csv` op en parseert naar `Map<number, ExampleSentence[]>`
 3. **buildCards**: Genereert alle verb × tense × persoon combinaties via `ConjugationEngine`, koppelt zinnen, en slaat SR-state op in `localStorage`
-4. **nextCard**: Haalt de volgende rijpe kaart uit de wachtrij (SR-gebaseerd)
+4. **nextCard**: Haalt de volgende kaart die aan de beurt is uit de wachtrij (SR-gebaseerd)
 5. **render**: Genereert HTML en bindt event listeners (event delegation)
 
 ### Conjugatie-engine
