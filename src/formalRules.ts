@@ -96,6 +96,271 @@ export const EXAMPLE_CONJUGATION_TABLES: {
     ],
   },
   {
+    tense: 'Pretérito perfecto (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'he hablado',
+          'has hablado',
+          'ha hablado',
+          'hemos hablado',
+          'habéis hablado',
+          'han hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito pluscuamperfecto (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'había hablado',
+          'habías hablado',
+          'había hablado',
+          'habíamos hablado',
+          'habíais hablado',
+          'habían hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Presente progresivo (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'estoy hablando',
+          'estás hablando',
+          'está hablando',
+          'estamos hablando',
+          'estáis hablando',
+          'están hablando',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito imperfecto progresivo (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'estaba hablando',
+          'estabas hablando',
+          'estaba hablando',
+          'estábamos hablando',
+          'estabais hablando',
+          'estaban hablando',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Futuro perfecto (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'habré hablado',
+          'habrás hablado',
+          'habrá hablado',
+          'habremos hablado',
+          'habréis hablado',
+          'habrán hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Condicional perfecto (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'habría hablado',
+          'habrías hablado',
+          'habría hablado',
+          'habríamos hablado',
+          'habríais hablado',
+          'habrían hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito anterior (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'hube hablado',
+          'hubiste hablado',
+          'hubo hablado',
+          'hubimos hablado',
+          'hubisteis hablado',
+          'hubieron hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Presente (subjuntivo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['hable', 'hables', 'hable', 'hablemos', 'habléis', 'hablen'],
+      },
+      {
+        label: '-er/-ir (comer/vivir)',
+        infinitive: 'comer',
+        forms: ['coma', 'comas', 'coma', 'comamos', 'comáis', 'coman'],
+      },
+    ],
+  },
+  {
+    tense: 'Presente perfecto (subjuntivo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'haya hablado',
+          'hayas hablado',
+          'haya hablado',
+          'hayamos hablado',
+          'hayáis hablado',
+          'hayan hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito imperfecto (-ra) (subjuntivo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['hablara', 'hablaras', 'hablara', 'habláramos', 'hablarais', 'hablaran'],
+      },
+      {
+        label: '-er/-ir (comer/vivir)',
+        infinitive: 'comer',
+        forms: ['comiera', 'comieras', 'comiera', 'comiéramos', 'comierais', 'comieran'],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito imperfecto (-se) (subjuntivo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['hablase', 'hablases', 'hablase', 'hablásemos', 'hablaseis', 'hablasen'],
+      },
+      {
+        label: '-er/-ir (comer/vivir)',
+        infinitive: 'comer',
+        forms: ['comiese', 'comieses', 'comiese', 'comiésemos', 'comieseis', 'comiesen'],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito pluscuamperfecto (-ra) (subjuntivo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'hubiera hablado',
+          'hubieras hablado',
+          'hubiera hablado',
+          'hubiéramos hablado',
+          'hubierais hablado',
+          'hubieran hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito pluscuamperfecto (-se) (subjuntivo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: [
+          'hubiese hablado',
+          'hubieses hablado',
+          'hubiese hablado',
+          'hubiésemos hablado',
+          'hubieseis hablado',
+          'hubiesen hablado',
+        ],
+      },
+    ],
+  },
+  {
+    tense: 'Subjuntivo futuro (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: ['hablare', 'hablares', 'hablare', 'habláremos', 'hablareis', 'hablaren'],
+      },
+    ],
+  },
+  {
+    tense: 'Imperativo afirmativo',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['—', 'habla', 'hable', 'hablemos', 'hablad', 'hablen'],
+      },
+      {
+        label: '-er (comer)',
+        infinitive: 'comer',
+        forms: ['—', 'come', 'coma', 'comamos', 'comed', 'coman'],
+      },
+      {
+        label: '-ir (vivir)',
+        infinitive: 'vivir',
+        forms: ['—', 'vive', 'viva', 'vivamos', 'vivid', 'vivan'],
+      },
+    ],
+  },
+  {
+    tense: 'Imperativo negativo',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['—', 'no hables', 'no hable', 'no hablemos', 'no habléis', 'no hablen'],
+      },
+      {
+        label: '-er (comer)',
+        infinitive: 'comer',
+        forms: ['—', 'no comas', 'no coma', 'no comamos', 'no comáis', 'no coman'],
+      },
+      {
+        label: '-ir (vivir)',
+        infinitive: 'vivir',
+        forms: ['—', 'no vivas', 'no viva', 'no vivamos', 'no viváis', 'no vivan'],
+      },
+    ],
+  },
+  {
     tense: 'Pretérito indefinido (indicativo)',
     groups: [
       {
