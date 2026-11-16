@@ -736,6 +736,7 @@ main {
 
   .typebox button {
     width: 100%;
+    min-height: 48px;
   }
 
   .grades {
@@ -746,6 +747,7 @@ main {
   .grades button {
     width: 100%;
     padding: 0.8rem;
+    min-height: 48px;
   }
 
   .statgrid {
@@ -753,8 +755,43 @@ main {
   }
 
   .navbtns button {
-    padding: 0.35rem 0.7rem;
+    padding: 0.5rem 0.75rem;
     font-size: 0.85rem;
+    min-height: 44px;
+  }
+
+  .table-tab {
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+  }
+
+  .table-toggle {
+    min-height: 48px;
+    padding: 0.75rem 1rem;
+  }
+
+  .accent-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .audio-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem;
+  }
+
+  .panel label {
+    padding: 0.5rem 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .panel input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
   }
 }
 
