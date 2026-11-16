@@ -1,7 +1,7 @@
 import { state, type View } from './state';
 import { TENSES } from './data';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_RULES } from './formalRules';
-import { Person, Grade, APP_NAME } from './types';
+import { Person, Grade, APP_NAME, APP_VERSION } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
 
@@ -58,8 +58,16 @@ const icons = {
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
 };
 
+const viewIcons: Record<View, string> = {
+  practice: icons.practice,
+  tables: icons.stats,
+  settings: icons.settings,
+  stats: icons.stats,
+  about: icons.star,
+};
+
 function btn(label: string, v: View): string {
-  return `<button data-view="${v}" class="${state.view === v ? 'active' : ''}">${icons[v === 'practice' ? 'practice' : v === 'settings' ? 'settings' : 'stats']} ${label}</button>`;
+  return `<button data-view="${v}" class="${state.view === v ? 'active' : ''}">${viewIcons[v]} ${label}</button>`;
 }
 
 function renderNav(): string {
@@ -72,6 +80,7 @@ function renderNav(): string {
         ${btn('Tabellen', 'tables')}
         ${btn('Instellingen', 'settings')}
         ${btn('Statistieken', 'stats')}
+        ${btn('Over', 'about')}
       </div>
     </nav>`;
 }
@@ -88,6 +97,7 @@ export function render(): void {
   let body = '';
   if (state.view === 'practice') body = renderPractice();
   else if (state.view === 'tables') body = renderTables();
+  else if (state.view === 'about') body = renderAbout();
   else if (state.view === 'settings') body = renderSettings();
   else body = renderStats();
 
@@ -407,5 +417,29 @@ function renderTables(): string {
     ${tablesHtml}
     <h3>Onregelmatige participia</h3>
     <p class="muted">${escapeHtml(IRREGULAR_PARTICIPLE_RULES)}</p>
+  </div>`;
+}
+
+function renderAbout(): string {
+  const year = new Date().getFullYear();
+  return `<div class="panel about-panel">
+    <h2>Over ${APP_NAME}</h2>
+    <div class="about-logo">
+      <img class="logo" src="/Vrolijke Spaanse Kat met Waaier.ico" alt="${APP_NAME} logo" width="64" height="64" />
+    </div>
+    <h3>Versie</h3>
+    <p>${APP_VERSION}</p>
+    <h3>Auteur</h3>
+    <p>mr. M.L.M.A. Steegh RB</p>
+    <h3>Licentie</h3>
+    <p>MIT — Vrij te gebruiken voor persoonlijk leren of als basis voor je eigen projecten.</p>
+    <h3>Copyright</h3>
+    <p>© ${year} mr. M.L.M.A. Steegh RB. Alle rechten voorbehouden.</p>
+    <h3>Credits</h3>
+    <p>Geïnspireerd door <a href="https://conjugato.com" target="_blank" rel="noopener noreferrer">ConjuGato</a> van Iván & Irina (QotoQot).</p>
+    <p>Werkwoorddata: Wiktionary/RAE (CC-BY-SA).</p>
+    <p>Onregelmatige werkwoorden en voorbeeldzinnen: handmatig samengesteld.</p>
+    <h3>Technologie</h3>
+    <p>TypeScript + Vite · Web Speech API · espeak-ng (WebAssembly) · Vitest · GitHub Actions</p>
   </div>`;
 }

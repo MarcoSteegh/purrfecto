@@ -2,7 +2,7 @@ import { Card, UserSettings, Verb } from './types';
 import { ExampleSentence } from './data';
 import * as storage from './storage';
 
-export type View = 'practice' | 'settings' | 'stats' | 'tables';
+export type View = 'practice' | 'settings' | 'stats' | 'tables' | 'about';
 
 export interface SessionStats {
   answered: number;

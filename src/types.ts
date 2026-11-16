@@ -92,6 +92,9 @@ export type Theme = 'light' | 'dark' | 'system';
 /** Naam van de app — gebruikt in de topbar, document-titel en metadata. */
 export const APP_NAME = 'Purrfecto';
 
+/** Versie-nummer van de app — wordt getoond op de "Over"-pagina. */
+export const APP_VERSION = '0.1.0';
+
 /** Verhoog dit telkens wanneer de structuur van UserSettings of Card verandert.
  *  Migratiefuncties in storage.ts converteren oude localStorage-data naar de nieuwe versie. */
 export const STORAGE_VERSION = 2;
