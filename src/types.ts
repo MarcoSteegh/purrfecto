@@ -109,6 +109,7 @@ export interface UserSettings {
   typingMode: boolean;
   audioEnabled: boolean;
   showSentences: boolean;
+  clozeMode: boolean;
   storageVersion: number;
 }
 
@@ -122,5 +123,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
   typingMode: true,
   audioEnabled: true,
   showSentences: true,
+  clozeMode: false,
   storageVersion: STORAGE_VERSION,
 };

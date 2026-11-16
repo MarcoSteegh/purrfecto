@@ -52,3 +52,24 @@ export function submitTyped(): void {
   state.revealed = true; // toon correcte vorm + gradatie-knoppen
   renderSafe();
 }
+
+export function submitCloze(): void {
+  if (!state.current) return;
+  const input = state.app.querySelector<HTMLInputElement>('#cloze-input');
+  const answer = input?.value ?? '';
+  if (!answer.trim()) return;
+
+  state.typedAnswer = answer;
+  const got = normalize(answer);
+  const want = normalize(state.current.cloze_answer ?? state.current.form);
+  if (got === want) {
+    state.typingFeedback = 'correct';
+    state.revealed = true;
+    gradeCurrent(Grade.Good, true);
+    return;
+  }
+  const dist = levenshtein(got, want);
+  state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
+  state.revealed = true;
+  renderSafe();
+}

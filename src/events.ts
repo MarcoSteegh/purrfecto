@@ -4,7 +4,7 @@ import * as storage from './storage';
 import { renderSafe } from './renderer';
 import { nextCard, gradeCurrent, refillQueue } from './queue';
 import { continueSession } from './session';
-import { submitTyped } from './typing';
+import { submitTyped, submitCloze } from './typing';
 import { speakEs } from './audio';
 import { buildCards } from './cards';
 import { personEs } from './renderer';
@@ -163,6 +163,15 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Cloze-modus
+    if (target.id === 'set-cloze') {
+      const cb = target as HTMLInputElement;
+      state.settings.clozeMode = cb.checked;
+      storage.saveSettings(state.settings);
+      renderSafe();
+      return;
+    }
+
     // Queue-filter
     if (target.id === 'set-filter') {
       const select = target as HTMLSelectElement;
@@ -194,11 +203,25 @@ function bindDirectEvents(): void {
     submitTyped();
   });
 
+  const clozeForm = state.app.querySelector('#cloze-form');
+  clozeForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitCloze();
+  });
+
   const typeInput = state.app.querySelector<HTMLInputElement>('#type-input');
   if (typeInput) {
     typeInput.focus();
     typeInput.addEventListener('input', () => {
       state.typedAnswer = typeInput.value;
+    });
+  }
+
+  const clozeInput = state.app.querySelector<HTMLInputElement>('#cloze-input');
+  if (clozeInput) {
+    clozeInput.focus();
+    clozeInput.addEventListener('input', () => {
+      state.typedAnswer = clozeInput.value;
     });
   }
 }

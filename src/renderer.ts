@@ -162,9 +162,22 @@ function renderPractice(): string {
   }
   const c = state.current;
   const typing = state.settings.typingMode && !state.revealed;
+  const cloze = state.settings.clozeMode && !state.revealed && !!c.sentence_es && !!c.cloze_answer;
 
   let answerHtml = '';
-  if (typing) {
+  if (cloze) {
+    answerHtml = `
+      <div class="sentence cloze-prompt">
+        <div class="sentence-es">${escapeHtml(clozeSentence(c.sentence_es ?? '', c.cloze_answer ?? c.form))}</div>
+        <div class="sentence-nl muted">${escapeHtml(c.sentence_nl ?? '')}</div>
+      </div>
+      <form id="cloze-form" class="typebox">
+        <input id="cloze-input" type="text" autocomplete="off" autocapitalize="off"
+               spellcheck="false" placeholder="Vul de ontbrekende vorm in…" value="" />
+        <button type="submit">Controleer (↵)</button>
+      </form>
+      <button id="reveal" class="reveal subtle">Weet ik niet — toon antwoord</button>`;
+  } else if (typing) {
     answerHtml = `
       <form id="type-form" class="typebox">
         <input id="type-input" type="text" autocomplete="off" autocapitalize="off"
@@ -207,7 +220,7 @@ function renderPractice(): string {
     </div>
     <div class="translation muted">${c.verb.translation_nl}</div>
     ${
-      state.settings.showSentences && c.sentence_es
+      state.settings.showSentences && c.sentence_es && !cloze
         ? `<div class="sentence">
              <div class="sentence-es">${escapeHtml(
                c.is_cloze
@@ -260,6 +273,11 @@ function renderSettings(): string {
       <input type="checkbox" id="set-sentences" ${state.settings.showSentences ? 'checked' : ''}
         aria-label="Toon voorbeeldzinnen"/>
       Toon voorbeeldzinnen
+    </label>
+    <label>
+      <input type="checkbox" id="set-cloze" ${state.settings.clozeMode ? 'checked' : ''}
+        aria-label="Cloze-modus (invuloefening)"/>
+      Cloze-modus (invuloefening met voorbeeldzinnen)
     </label>
     <label for="set-filter">Queue-filter:</label>
     <select id="set-filter" aria-label="Queue filter selecteren">
