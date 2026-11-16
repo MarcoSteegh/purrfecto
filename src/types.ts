@@ -94,7 +94,7 @@ export const APP_NAME = 'Purrfecto';
 
 /** Verhoog dit telkens wanneer de structuur van UserSettings of Card verandert.
  *  Migratiefuncties in storage.ts converteren oude localStorage-data naar de nieuwe versie. */
-export const STORAGE_VERSION = 1;
+export const STORAGE_VERSION = 2;
 
 export interface UserSettings {
   enabledTenseIds: number[];

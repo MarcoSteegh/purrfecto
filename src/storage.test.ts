@@ -119,7 +119,11 @@ describe('storage migration', () => {
 
       const cards = loadCards();
       expect(cards.size).toBe(1);
-      expect(cards.get('test:1:1')).toEqual(card);
+      const loaded = cards.get('test:1:1');
+      expect(loaded).toBeDefined();
+      expect(loaded!.easeFactor).toBe(card.easeFactor);
+      expect(loaded!.totalCorrect).toBe(card.totalCorrect);
+      expect(loaded!.verb.infinitive).toBe('');
     });
 
     it('returns empty map on invalid JSON', () => {
