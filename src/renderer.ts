@@ -58,6 +58,71 @@ const icons = {
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
 };
 
+// ── Kat-mascotte SVG's ──
+const mascots = {
+  sleeping: `<svg viewBox="0 0 120 120" width="120" height="120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="mascot">
+    <circle cx="60" cy="60" r="50" fill="var(--accent)" opacity="0.15"/>
+    <ellipse cx="60" cy="70" rx="30" ry="25" fill="var(--accent)"/>
+    <circle cx="45" cy="60" r="8" fill="var(--panel)"/>
+    <circle cx="75" cy="60" r="8" fill="var(--panel)"/>
+    <path d="M40 45 L45 35 L50 45" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M70 45 L75 35 L80 45" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M55 75 Q60 80 65 75" fill="none" stroke="var(--panel)" stroke-width="2" stroke-linecap="round"/>
+    <text x="90" y="40" font-size="20" fill="var(--accent)">z</text>
+    <text x="100" y="30" font-size="14" fill="var(--accent)">z</text>
+  </svg>`,
+  celebrating: `<svg viewBox="0 0 120 120" width="120" height="120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="mascot">
+    <circle cx="60" cy="60" r="50" fill="var(--accent)" opacity="0.15"/>
+    <ellipse cx="60" cy="70" rx="30" ry="25" fill="var(--accent)"/>
+    <circle cx="45" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="75" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="45" cy="58" r="4" fill="var(--text)"/>
+    <circle cx="75" cy="58" r="4" fill="var(--text)"/>
+    <path d="M40 43 L45 33 L50 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M70 43 L75 33 L80 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M50 78 Q60 88 70 78" fill="none" stroke="var(--panel)" stroke-width="2" stroke-linecap="round"/>
+    <text x="20" y="30" font-size="18" fill="var(--accent)">★</text>
+    <text x="95" y="30" font-size="18" fill="var(--accent)">★</text>
+    <text x="15" y="95" font-size="14" fill="var(--accent)">★</text>
+    <text x="95" y="95" font-size="14" fill="var(--accent)">★</text>
+  </svg>`,
+  sad: `<svg viewBox="0 0 120 120" width="120" height="120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="mascot">
+    <circle cx="60" cy="60" r="50" fill="var(--danger)" opacity="0.1"/>
+    <ellipse cx="60" cy="70" rx="30" ry="25" fill="var(--accent)"/>
+    <circle cx="45" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="75" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="45" cy="60" r="4" fill="var(--text)"/>
+    <circle cx="75" cy="60" r="4" fill="var(--text)"/>
+    <path d="M40 43 L45 33 L50 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M70 43 L75 33 L80 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M50 82 Q60 75 70 82" fill="none" stroke="var(--panel)" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+  happy: `<svg viewBox="0 0 120 120" width="120" height="120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="mascot">
+    <circle cx="60" cy="60" r="50" fill="var(--ok)" opacity="0.1"/>
+    <ellipse cx="60" cy="70" rx="30" ry="25" fill="var(--accent)"/>
+    <circle cx="45" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="75" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="45" cy="56" r="4" fill="var(--text)"/>
+    <circle cx="75" cy="56" r="4" fill="var(--text)"/>
+    <path d="M40 43 L45 33 L50 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M70 43 L75 33 L80 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M50 76 Q60 86 70 76" fill="none" stroke="var(--panel)" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+  offline: `<svg viewBox="0 0 120 120" width="120" height="120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="mascot">
+    <circle cx="60" cy="60" r="50" fill="var(--muted)" opacity="0.1"/>
+    <ellipse cx="60" cy="70" rx="30" ry="25" fill="var(--accent)"/>
+    <circle cx="45" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="75" cy="58" r="8" fill="var(--panel)"/>
+    <circle cx="45" cy="60" r="4" fill="var(--text)"/>
+    <circle cx="75" cy="60" r="4" fill="var(--text)"/>
+    <path d="M40 43 L45 33 L50 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M70 43 L75 33 L80 43" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+    <path d="M50 80 Q60 75 70 80" fill="none" stroke="var(--panel)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M95 30 Q100 20 105 30" fill="none" stroke="var(--muted)" stroke-width="2"/>
+    <line x1="100" y1="30" x2="100" y2="50" stroke="var(--muted)" stroke-width="2"/>
+  </svg>`,
+};
+
 const viewIcons: Record<View, string> = {
   practice: icons.practice,
   tables: icons.stats,
@@ -141,6 +206,7 @@ function renderPractice(): string {
     const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
     const stars = pct >= 90 ? '🌟🌟🌟' : pct >= 70 ? '🌟🌟' : pct >= 50 ? '🌟' : '💪';
     return `<div class="card summary">
+      ${mascots.celebrating}
       <h2>Sessie klaar! ${stars}</h2>
       <p class="muted">Je dagdoel van ${state.settings.dailyGoal} kaarten is gehaald.</p>
       <div class="statgrid">
@@ -156,6 +222,7 @@ function renderPractice(): string {
   }
   if (!state.current) {
     return `<div class="empty">
+      ${mascots.sleeping}
       <p>Geen kaarten meer te doen! 🎉</p>
       <p class="muted">Kom later terug of voeg meer tijden toe in de instellingen.</p>
     </div>`;
@@ -188,10 +255,12 @@ function renderPractice(): string {
   } else if (state.revealed) {
     const fb =
       state.typingFeedback === 'wrong'
-        ? `<div class="feedback wrong">✗ Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
+        ? `<div class="feedback wrong">${mascots.sad} ✗ Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
         : state.typingFeedback === 'close'
-          ? `<div class="feedback close">≈ Bijna! Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
-          : '';
+          ? `<div class="feedback close">${mascots.sad} ≈ Bijna! Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
+          : state.typingFeedback === 'correct'
+            ? `<div class="feedback correct">${mascots.happy} ✓ Correct!</div>`
+            : '';
     answerHtml = `${fb}
       <div class="answer ok">${c.form}</div>
       <div class="explanation">${c.explanation}</div>

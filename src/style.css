@@ -457,6 +457,27 @@ main {
   border-radius: 8px;
   font-style: italic;
 }
+
+/* Mascotte */
+.mascot {
+  display: block;
+  margin: 0 auto 1rem;
+  max-width: 120px;
+  height: auto;
+}
+
+.empty .mascot {
+  margin-bottom: 1rem;
+}
+
+.feedback .mascot {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+  margin-right: 0.5rem;
+  margin-bottom: 0;
+}
 .sentence-es {
   font-family: var(--font-serif);
   font-weight: 500;
