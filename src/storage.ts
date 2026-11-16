@@ -9,7 +9,10 @@ function migrateSettings(raw: UserSettings): UserSettings {
 
   if (settings.storageVersion === STORAGE_VERSION) return settings;
 
-  // v0 → v1: nieuwe tense-ids (9–16) staan standaard uit voor bestaande gebruikers.
+  // v0 → v1: nieuwe tense-ids (9–26) staan standaard uit voor bestaande gebruikers.
+  if (settings.storageVersion < 1) {
+    settings.enabledTenseIds = settings.enabledTenseIds.filter((id) => id < 9);
+  }
   // v1 → v2: storageVersion wordt gezet op STORAGE_VERSION.
   settings.storageVersion = STORAGE_VERSION;
 
@@ -33,8 +36,12 @@ export function loadSettings(): UserSettings {
 }
 
 export function saveSettings(s: UserSettings): void {
-  s.storageVersion = STORAGE_VERSION;
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  try {
+    s.storageVersion = STORAGE_VERSION;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch (err) {
+    console.error('[Purrfecto] Instellingen opslaan mislukt (quota?):', err);
+  }
 }
 
 /** Maak een Card-object met alleen SR-state (verb/tense/form/explanation worden in buildCards ingevuld). */
@@ -94,7 +101,11 @@ export function loadCards(): Map<string, Card> {
     if (isV1) {
       // Migreer v1 → v2: converteer naar SR-state only en sla op
       const migrated = migrateCards(arr);
-      localStorage.setItem(CARDS_KEY, JSON.stringify(migrated));
+      try {
+        localStorage.setItem(CARDS_KEY, JSON.stringify(migrated));
+      } catch (err) {
+        console.error('[Purrfecto] Cards-migratie opslaan mislukt (quota?):', err);
+      }
       const cards = new Map<string, Card>();
       for (const entry of migrated) {
         cards.set(entry.key as string, makeSrCard(entry));
@@ -126,7 +137,11 @@ export function saveCards(cards: Map<string, Card>): void {
     totalIncorrect: c.totalIncorrect,
     streakCorrect: c.streakCorrect,
   }));
-  localStorage.setItem(CARDS_KEY, JSON.stringify(srEntries));
+  try {
+    localStorage.setItem(CARDS_KEY, JSON.stringify(srEntries));
+  } catch (err) {
+    console.error('[Purrfecto] Voortgang opslaan mislukt (quota?):', err);
+  }
 }
 
 export function exportData(cards: Map<string, Card>, settings: UserSettings): string {

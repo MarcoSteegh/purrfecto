@@ -272,10 +272,10 @@ export function tenseKey(mood: string, nameEs: string): string {
   return `${mood}_${nameEs
     .toLowerCase()
     .replace(/ /g, '_')
-    .replace('é', 'e')
-    .replace('í', 'i')
-    .replace('ó', 'o')
-    .replace('ú', 'u')}`;
+    .replace(/é/g, 'e')
+    .replace(/í/g, 'i')
+    .replace(/ó/g, 'o')
+    .replace(/ú/g, 'u')}`;
 }
 
 export class ConjugationEngine {
@@ -321,14 +321,16 @@ export class ConjugationEngine {
     // 0. Samengestelde tijden: haber + participio
     const haberTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (haberTenseKey) {
-      let participle = getIrregularParticiple(verb.infinitive);
-      if (!participle) participle = getParticiple(verb.infinitive);
+      const reflPronoun = verb.infinitive.endsWith('se') ? 'me ' : '';
+      const bareInf = verb.infinitive.replace(/se$/, '');
+      let participle = getIrregularParticiple(bareInf);
+      if (!participle) participle = getParticiple(bareInf);
       if (!participle) return null;
       const haberLookup = lookupIrregular('haber', haberTenseKey, person);
       if (!haberLookup) return null;
       return {
-        form: `${haberLookup.form} ${participle}`,
-        explanation: `Samengestelde tijd: "${haberLookup.form}" + participio "${participle}".`,
+        form: `${reflPronoun}${haberLookup.form} ${participle}`,
+        explanation: `Samengestelde tijd: "${reflPronoun}${haberLookup.form}" + participio "${participle}".`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }
@@ -373,7 +375,7 @@ export class ConjugationEngine {
     const baseInf = verb.infinitive.replace(/se$/, '');
     if (baseInf !== verb.infinitive) {
       const reflLookup = lookupIrregular(baseInf, tenseKey, person);
-      if (reflLookup) return { ...reflLookup, form: reflLookup.form }; // pronomen vangt UI op
+      if (reflLookup) return reflLookup; // pronomen vangt UI op
     }
     // Groep bepalen op basis van de werkelijke uitgang (CSV-groep is soms fout,
     // bijv. empezar staat op groep 2 maar eindigt op -ar).
@@ -392,7 +394,7 @@ export class ConjugationEngine {
     const suffix = endings[person];
     if (suffix === undefined) return null; // bv. imperativo yo
 
-    const change = changeFor(verb.irregularity_type, tenseKey, verb.group);
+    const change = changeFor(verb.irregularity_type, tenseKey, group);
     const irr = verb.irregularity_type ?? '';
     let stem = inf.slice(0, -2);
 
@@ -424,7 +426,7 @@ export class ConjugationEngine {
       /c[eé]r$|cir$/.test(inf)
     ) {
       // z→c: conocer → conozco (stam 'conoc' + z + c)
-      stem = stem.endsWith('z') ? stem.slice(0, -1) + 'c' : stem.slice(0, -1) + 'zc';
+      stem = stem.slice(0, -1) + 'zc';
       explanation = `z → c voor 1e persoon (${verb.infinitive} → ${stem}o).`;
     } else if (change === 'gu_g' && isYo && tenseKey === 'indicativo_presente') {
       // seguir → sigo: gu→g en e→i (stam is al 'sig' door vowelChange e_i? nee:

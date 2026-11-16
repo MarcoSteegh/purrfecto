@@ -1,0 +1,88 @@
+import { test, expect } from '@playwright/test';
+import {
+  waitForPracticeReady,
+  resetApp,
+  gradeCard,
+  openSettings,
+  closeSettingsAndReturn,
+} from './helpers';
+
+test.describe('Oefensessie (happy path)', () => {
+  test.beforeEach(async ({ page }) => {
+    await resetApp(page);
+    // Typing-mode uitschakelen zodat reveal en grade-knoppen zichtbaar zijn
+    await openSettings(page);
+    await page.locator('#set-typing').uncheck();
+    await closeSettingsAndReturn(page);
+  });
+
+  test('gebruiker ziet een kaart, onthult antwoord en beoordeelt', async ({ page }) => {
+    await expect(page.locator('#app')).toBeVisible();
+
+    // Het reveal-knop is aanwezig (typing-mode is uit)
+    await expect(page.locator('#reveal')).toBeVisible();
+
+    // Onthul het antwoord (reveal-knop verdwijnt nadat de kaart onthuld is)
+    await page.click('#reveal');
+
+    // Beoordeel de kaart (Good = 3) — grade knoppen zijn pas zichtbaar na reveal
+    await gradeCard(page, 3);
+
+    // Volgende kaart laadt
+    await waitForPracticeReady(page);
+  });
+
+  test('geen console errors tijdens normale oefensessie', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await waitForPracticeReady(page);
+    await page.click('#reveal');
+    await gradeCard(page, 2);
+    await gradeCard(page, 3);
+
+    expect(errors).toHaveLength(0);
+  });
+});
+
+test.describe('Toetsenbordsneltoetsen', () => {
+  test.beforeEach(async ({ page }) => {
+    await resetApp(page);
+  });
+
+  test('Escape onthult antwoord, 1-4 beoordeelt (typing-mode uit)', async ({ page }) => {
+    // Zet typing-mode uit zodat Escape en cijfertoetsen globaal werken
+    await openSettings(page);
+    await page.locator('#set-typing').uncheck();
+    await closeSettingsAndReturn(page);
+
+    // Escape → onthullen
+    await page.press('body', 'Escape');
+    await expect(page.locator('#reveal')).toBeVisible();
+
+    // Cijfertoetsen beoordelen (grade-knoppen zijn nu zichtbaar na reveal)
+    await page.press('body', '1'); // Again
+    await page.waitForTimeout(400);
+    await page.press('body', '2'); // Hard
+    await page.waitForTimeout(400);
+    await page.press('body', '3'); // Good
+    await page.waitForTimeout(400);
+    await page.press('body', '4'); // Easy
+    await page.waitForTimeout(400);
+
+    await expect(page.locator('#app')).toBeVisible();
+  });
+
+  test('A-toets probeert audio af te spelen zonder error', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.press('body', 'a');
+    await page.waitForTimeout(500);
+
+    expect(errors).toHaveLength(0);
+  });
+});

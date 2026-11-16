@@ -1,5 +1,5 @@
 import { state, type View } from './state';
-import { Grade } from './types';
+import { Grade, QueueFilter } from './types';
 import * as storage from './storage';
 import { renderSafe } from './renderer';
 import { nextCard, gradeCurrent, refillQueue } from './queue';
@@ -129,10 +129,13 @@ function bindDelegatedEvents(): void {
       const blob = new Blob([storage.exportData(state.cards, state.settings)], {
         type: 'application/json',
       });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = 'conjugato-backup.json';
       a.click();
+      // Geef de blob-URL weer vrij zodra de download is gestart
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
 
@@ -142,7 +145,13 @@ function bindDelegatedEvents(): void {
         state.cards = new Map();
         storage.saveCards(state.cards);
         buildCards();
-        renderSafe();
+        // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
+        state.session = null;
+        state.showSummaryView = false;
+        state.current = null;
+        state.queue = [];
+        state.revealed = false;
+        nextCard();
       }
       return;
     }
@@ -230,7 +239,9 @@ function bindDelegatedEvents(): void {
     // Queue-filter
     if (target.id === 'set-filter') {
       const select = target as HTMLSelectElement;
-      state.queueFilter = select.value as 'due' | 'all' | 'hard' | 'hardest';
+      state.queueFilter = select.value as QueueFilter;
+      state.settings.queueFilter = state.queueFilter;
+      storage.saveSettings(state.settings);
       refillQueue();
       nextCard();
       return;

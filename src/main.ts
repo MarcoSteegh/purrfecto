@@ -1,5 +1,6 @@
 import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
+import { escapeHtml } from './renderer';
 import { registerSW } from 'virtual:pwa-register';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
@@ -49,7 +50,7 @@ async function init(): Promise<void> {
           <div class="error-boundary">
             <h2>Er ging iets mis bij het laden</h2>
             <p>De app kon niet worden geladen.</p>
-            <p class="muted">${message}</p>
+            <p class="muted">${escapeHtml(message)}</p>
             <button id="btn-reload" class="reveal" onclick="location.reload()">Opnieuw laden</button>
           </div>
         </main>`;

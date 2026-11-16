@@ -39,13 +39,11 @@ function speakViaWebSpeech(text: string): void {
 // ── espeak-ng (fallback, altijd beschikbaar) ──
 
 let espeakInstance: Awaited<ReturnType<typeof createEspeak>> | null = null;
-let espeakLoading = false;
 let espeakLoadPromise: Promise<void> | null = null;
 
 async function loadEspeak(): Promise<void> {
   if (espeakInstance) return;
   if (espeakLoadPromise) return espeakLoadPromise;
-  espeakLoading = true;
   espeakLoadPromise = (async () => {
     try {
       const espeak = await createEspeak({ cdn: 'jsdelivr', languages: ['es'] });
@@ -53,8 +51,6 @@ async function loadEspeak(): Promise<void> {
       espeakInstance = espeak;
     } catch (err) {
       console.error('[Purrfecto] espeak-ng laden mislukt:', err);
-    } finally {
-      espeakLoading = false;
     }
   })();
   return espeakLoadPromise;
@@ -70,19 +66,27 @@ function speakViaEspeak(text: string): void {
   }
   try {
     const { samples, sampleRate } = espeakInstance.synthesize(text);
-    const audioContext = new AudioContext();
-    const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
+    const ctx = getAudioContext();
+    const buffer = ctx.createBuffer(1, samples.length, sampleRate);
     const channelData = buffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++) {
       channelData[i] = samples[i] / 32768; // 16-bit signed → float
     }
-    const source = audioContext.createBufferSource();
+    const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(audioContext.destination);
+    source.connect(ctx.destination);
     source.start();
   } catch (err) {
     console.error('[Purrfecto] espeak-ng uitspraak mislukt:', err);
   }
+}
+
+// Eén AudioContext voor de hele app (elke instantie kost een decoder-thread)
+let audioCtx: AudioContext | null = null;
+function getAudioContext(): AudioContext {
+  if (!audioCtx) audioCtx = new AudioContext();
+  if (audioCtx.state === 'suspended') void audioCtx.resume();
+  return audioCtx;
 }
 
 // ── Publieke API ──
@@ -93,14 +97,6 @@ export function speakEs(text: string): void {
   } else {
     speakViaEspeak(text);
   }
-}
-
-export function hasEsVoice(): boolean {
-  return true; // espeak-ng is altijd beschikbaar (na download)
-}
-
-export function isEspeakLoading(): boolean {
-  return espeakLoading;
 }
 
 export async function preloadEspeak(): Promise<void> {

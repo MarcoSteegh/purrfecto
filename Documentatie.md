@@ -75,12 +75,13 @@ src/
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
 ├── test-engine.ts     # Standalone conjugatie-test (83 gevallen)
-└── engine/
-    ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
-    ├── irregular.ts           # Volledig onregelmatige werkwoorden (15) + 44 onregelmatige participia
-    ├── spacedRepetition.ts   # SM-2 algoritme
-    ├── spacedRepetition.test.ts  # Unit tests (16)
-    └── typing.test.ts        # Unit tests (8)
+├── engine/
+│   ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
+│   ├── irregular.ts           # Volledig onregelmatige werkwoorden (15) + 44 onregelmatige participia
+│   ├── spacedRepetition.ts   # SM-2 algoritme
+│   └── spacedRepetition.test.ts  # Unit tests (16)
+├── typing.test.ts            # Unit tests (8)
+└── storage.test.ts           # Unit tests (9) (opslag + migratie)
 ```
 
 ### Module-verantwoordelijkheden
@@ -168,7 +169,6 @@ interface UserSettings {
   audioEnabled: boolean;
   showSentences: boolean;    // voorbeeldzinnen tonen
   clozeMode: boolean;        // cloze-modus (invuloefening)
-  queueFilter: 'due' | 'all' | 'hard' | 'hardest';
   storageVersion: number;    // schema-versie voor migratie
 }
 ```
@@ -186,7 +186,7 @@ export const STORAGE_VERSION = 2;
 
 ### Bestand: `src/engine/conjugation.ts`
 
-De engine genereert vervoegingen voor alle 16 tijden. De flow:
+De engine genereert vervoegingen voor alle 26 tijden (ids 1–26). De flow:
 
 1. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
 2. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
@@ -242,7 +242,7 @@ abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, desc
 ### Formele grammaticale regels
 
 `src/formalRules.ts` bevat:
-- **`TENSE_RULES`** — formele beschrijving van 16 tijden
+- **`TENSE_RULES`** — formele beschrijving van 26 tijden
 - **`STEM_CHANGE_RULES`** — formele beschrijving van 8 stamveranderingstypes
 - **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 44 onregelmatige participia
 - **`EXAMPLE_CONJUGATION_TABLES`** — 7 statische conjugation tables
@@ -304,8 +304,10 @@ export const state = {
   session: SessionStats | null,
   showSummaryView: false,
   isOnline: navigator.onLine,
-  queueFilter: 'due' | 'all' | 'hard' | 'hardest',
+  queueFilter: 'due' | 'all' | 'hard' | 'hardest',  // UI-state (niet in UserSettings/persisteerd)
   listenersBound: false,
+  tablesTab: 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
+  openTables: new Set<string>(),
 };
 ```
 
@@ -346,7 +348,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
 - `renderSettings()` — instellingen panel met labels, checkboxes, selects
 - `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie
-- `renderTables()` — vervoegingstabellen (7 tijden) + onregelmatige participia
+- `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI
 

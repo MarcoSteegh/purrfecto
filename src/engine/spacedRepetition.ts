@@ -2,7 +2,9 @@ import { Card, Grade } from '../types';
 
 /** SM-2 — directe port van core/src/engine/spaced_repetition.rs */
 export function updateSr(card: Card, grade: Grade, now = Date.now()): Card {
-  const q = grade as number;
+  // SM-2 gebruikt een 0-5 quality-schaal; onze grades zijn 0-3.
+  // Again=0→q=0, Hard=1→q=3, Good=2→q=4, Easy=3→q=5.
+  const q = [0, 3, 4, 5][grade as number] ?? 4;
   const c: Card = { ...card };
 
   switch (grade) {
@@ -45,7 +47,9 @@ export function updateSr(card: Card, grade: Grade, now = Date.now()): Card {
   c.nextReview = now + c.intervalDays * 24 * 3600 * 1000;
   c.lastReviewed = now;
 
-  if (grade === Grade.Good || grade === Grade.Easy) c.totalCorrect += 1;
+  // Hard telt als gedeeltelijk juist (SM-2 q=3 ≥ 3): geen fout, geen streak-schade afzienbaar.
+  // We tellen Hard mee als correct maar resetten de streak niet (hierboven gebeurt dat niet).
+  if (grade === Grade.Good || grade === Grade.Easy || grade === Grade.Hard) c.totalCorrect += 1;
   else c.totalIncorrect += 1;
 
   return c;

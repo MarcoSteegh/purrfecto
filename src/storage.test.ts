@@ -60,7 +60,6 @@ describe('storage migration', () => {
         proOnly: false,
         dailyGoal: 10,
         theme: 'system',
-        autoAdvance: false,
         typingMode: true,
         audioEnabled: true,
         // geen storageVersion

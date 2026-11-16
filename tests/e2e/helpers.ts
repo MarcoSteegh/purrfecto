@@ -1,0 +1,75 @@
+import { Page } from '@playwright/test';
+
+/**
+ * Wacht tot de app volledig geladen is en de eerste oefenkaart zichtbaar is.
+ * CSV's worden asynchroon geladen, daarom een ruime timeout.
+ */
+export async function waitForPracticeReady(page: Page): Promise<void> {
+  await page.waitForSelector('#app', { state: 'visible', timeout: 60_000 });
+  await page.waitForSelector('#type-input, #reveal, [data-grade]', {
+    state: 'visible',
+    timeout: 30_000,
+  });
+}
+
+/** Wis localStorage en reload de pagina voor een schone teststatus. */
+export async function resetApp(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.waitForSelector('#app', { state: 'visible', timeout: 60_000 });
+
+  await page.evaluate(() => {
+    localStorage.removeItem('conjugato.settings');
+    localStorage.removeItem('conjugato.cards');
+  });
+
+  await page.reload();
+  await waitForPracticeReady(page);
+}
+
+/** Navigeer naar een view via de data-view knoppen en wacht tot de view actief is. */
+export async function goToView(page: Page, view: string): Promise<void> {
+  await page.click(`[data-view="${view}"]`);
+  await page.waitForTimeout(300);
+}
+
+/** Open de instellingenpagina. */
+export async function openSettings(page: Page): Promise<void> {
+  await goToView(page, 'settings');
+}
+
+/** Keer terug naar de oefen-view en wacht tot deze klaar is. */
+export async function closeSettingsAndReturn(page: Page): Promise<void> {
+  await goToView(page, 'practice');
+  await page.waitForTimeout(500);
+  await waitForPracticeReady(page);
+}
+
+/**
+ * Beoordeel de huidige kaart met een grade (1=Again, 2=Hard, 3=Good, 4=Easy).
+ * De grade-knoppen zijn pas zichtbaar nadat het antwoord onthuld is.
+ */
+export async function gradeCard(page: Page, grade: 1 | 2 | 3 | 4): Promise<void> {
+  const reveal = page.locator('#reveal');
+  if ((await reveal.count()) > 0) {
+    await reveal.click();
+    await page.waitForTimeout(200);
+  }
+  // Wacht tot de grade-knoppen zichtbaar zijn (na reveal)
+  await page.waitForSelector(`[data-grade="${grade}"]`, { state: 'visible', timeout: 10_000 });
+  await page.click(`[data-grade="${grade}"]`);
+  await page.waitForTimeout(400);
+}
+
+/** Typ een antwoord in het typing-veld en dien het in. */
+export async function typeAnswer(page: Page, answer: string): Promise<void> {
+  const input = page.locator('#type-input');
+  if ((await input.count()) === 0) return;
+  await input.fill(answer);
+  await input.press('Enter');
+  await page.waitForTimeout(400);
+}
+
+/** Accepteer een confirm-dialoog (bijv. reset). */
+export async function acceptDialog(page: Page): Promise<void> {
+  page.on('dialog', (dialog) => dialog.accept());
+}

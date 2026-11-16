@@ -1219,6 +1219,15 @@ const PARTICIPLES: Record<string, string> = {
   disponer: 'dispuesto',
   exponer: 'expuesto',
   imponer: 'impuesto',
+  // Vowel+er/-ir werkwoorden: klemtoon-teken op de i
+  caer: 'caído',
+  creer: 'creído',
+  poseer: 'poseído',
+  proveer: 'proveído',
+  sobreseer: 'sobreseído',
+  // -uir werkwoorden (geen accent op de u)
+  huir: 'huido',
+  construir: 'construido',
 };
 
 export function lookupIrregular(
@@ -1239,12 +1248,6 @@ export function lookupIrregular(
       `${EXPLANATIONS[infinitive] ?? `${infinitive} is volledig onregelmatig.`} ${TENSE_RULES[tenseKey] ?? ''}`.trim(),
   };
 }
-
-export function hasIrregularTable(infinitive: string): boolean {
-  return infinitive in TABLES;
-}
-
-export const IRREGULAR_VERBS = Object.keys(TABLES);
 
 export function getIrregularParticiple(infinitive: string): string | null {
   return PARTICIPLES[infinitive] ?? null;

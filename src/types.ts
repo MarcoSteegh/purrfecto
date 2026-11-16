@@ -19,24 +19,6 @@ export const ALL_PERSONS: Person[] = [
   Person.Ellos,
 ];
 
-export const PERSON_LABEL_NL: Record<Person, string> = {
-  [Person.Yo]: 'ik',
-  [Person.Tu]: 'jij',
-  [Person.El]: 'hij/zij',
-  [Person.Nosotros]: 'wij',
-  [Person.Vosotros]: 'jullie',
-  [Person.Ellos]: 'zij',
-};
-
-export const PERSON_LABEL_ES: Record<Person, string> = {
-  [Person.Yo]: 'yo',
-  [Person.Tu]: 'tú',
-  [Person.El]: 'él/ella',
-  [Person.Nosotros]: 'nosotros',
-  [Person.Vosotros]: 'vosotros',
-  [Person.Ellos]: 'ellos/ellas',
-};
-
 /** 1=-ar, 2=-er, 3=-ir, 4=irregular/reflexive */
 export interface Verb {
   id: number;
@@ -105,13 +87,16 @@ export interface UserSettings {
   proOnly: boolean;
   dailyGoal: number;
   theme: Theme;
-  autoAdvance: boolean;
   typingMode: boolean;
   audioEnabled: boolean;
   showSentences: boolean;
   clozeMode: boolean;
+  /** Queue-filter; bewust meegenomen in settings zodat hij na herstart bewaard blijft. */
+  queueFilter: QueueFilter;
   storageVersion: number;
 }
+
+export type QueueFilter = 'due' | 'all' | 'hard' | 'hardest';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   enabledTenseIds: [1, 2], // Presente, Pretérito indefinido
@@ -119,10 +104,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
   proOnly: false,
   dailyGoal: 10,
   theme: 'system',
-  autoAdvance: false,
   typingMode: true,
   audioEnabled: true,
   showSentences: true,
   clozeMode: false,
+  queueFilter: 'due',
   storageVersion: STORAGE_VERSION,
 };

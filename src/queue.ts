@@ -41,41 +41,45 @@ export function refillQueue(): void {
 }
 
 export function nextCard(): void {
-  if (state.queue.length === 0) refillQueue();
-  state.current = state.queue.shift() ?? null;
-  state.revealed = false;
-  state.typedAnswer = '';
-  state.typingFeedback = 'none';
-  // Dagdoel gehaald? → toon samenvatting
+  // Dagdoel gehaald? → toon samenvatting (vóórdat een kaart uit de wachtrij wordt gepopt)
   if (
     state.session &&
     state.session.answered >= state.settings.dailyGoal &&
     state.view === 'practice'
   ) {
+    state.current = null;
     showSummary();
     return;
   }
+  if (state.queue.length === 0) refillQueue();
+  state.current = state.queue.shift() ?? null;
+  state.revealed = false;
+  state.typedAnswer = '';
+  state.typingFeedback = 'none';
   renderSafe();
   if (state.settings.typingMode && state.current) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
   }
 }
 
+let grading = false;
+
 export function gradeCurrent(grade: Grade, wasTypedCorrect = false): void {
-  if (!state.current) return;
+  if (!state.current || grading) return; // guard tegen dubbele klikken binnen de animatie-window
+  grading = true;
   recordGrade(grade, wasTypedCorrect);
   state.cards.set(state.current.key, updateSr(state.current, grade));
   storage.saveCards(state.cards);
   // feedback-animatie op de huidige kaart vóór de wissel
-  state.feedbackAnim = grade === Grade.Again ? 'shake' : 'flash-ok';
   const cardEl = state.app.querySelector('.card');
   if (cardEl) {
-    cardEl.classList.add(state.feedbackAnim);
+    cardEl.classList.add(grade === Grade.Again ? 'shake' : 'flash-ok');
     setTimeout(() => {
-      state.feedbackAnim = '';
+      grading = false;
       nextCard();
     }, 220);
     return;
   }
+  grading = false;
   nextCard();
 }

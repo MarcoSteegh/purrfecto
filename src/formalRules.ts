@@ -360,7 +360,7 @@ export const EXAMPLE_CONJUGATION_TABLES: {
     ],
   },
   {
-    tense: 'Subjuntivo futuro (indicativo)',
+    tense: 'Subjuntivo futuro (subjuntivo)',
     groups: [
       {
         label: 'Todos (hablar/comer/vivir)',
@@ -456,41 +456,6 @@ export const EXAMPLE_CONJUGATION_TABLES: {
         label: 'Todos (hablar/comer/vivir)',
         infinitive: 'hablar',
         forms: ['hablaría', 'hablarías', 'hablaría', 'hablaríamos', 'hablaríais', 'hablarían'],
-      },
-    ],
-  },
-  {
-    tense: 'Presente (subjuntivo)',
-    groups: [
-      {
-        label: '-ar (hablar)',
-        infinitive: 'hablar',
-        forms: ['hable', 'hables', 'hable', 'hablemos', 'habléis', 'hablen'],
-      },
-      {
-        label: '-er/-ir (comer/vivir)',
-        infinitive: 'comer',
-        forms: ['coma', 'comas', 'coma', 'comamos', 'comáis', 'coman'],
-      },
-    ],
-  },
-  {
-    tense: 'Imperativo afirmativo',
-    groups: [
-      {
-        label: '-ar (hablar)',
-        infinitive: 'hablar',
-        forms: ['—', 'habla', 'hable', 'hablemos', 'hablad', 'hablen'],
-      },
-      {
-        label: '-er (comer)',
-        infinitive: 'comer',
-        forms: ['—', 'come', 'coma', 'comamos', 'comed', 'coman'],
-      },
-      {
-        label: '-ir (vivir)',
-        infinitive: 'vivir',
-        forms: ['—', 'vive', 'viva', 'vivamos', 'vivid', 'vivan'],
       },
     ],
   },

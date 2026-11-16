@@ -1,5 +1,6 @@
 import { state, type View } from './state';
 import { TENSES } from './data';
+import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
 import { Person, Grade, APP_NAME, APP_VERSION } from './types';
 import { isDue } from './engine/spacedRepetition';
@@ -16,20 +17,7 @@ export function personEs(p: Person): string {
   }[p];
 }
 
-/** Voor cloze-zinnen: vervang het werkwoord in de Spaanse zin door "____". */
-export function clozeSentence(sentence: string, answer: string): string {
-  if (!answer) return sentence;
-  // Probeer exacte match (gevoelig voor hoofdletters)
-  if (sentence.includes(answer)) {
-    return sentence.replace(answer, '____');
-  }
-  // Probeer match met hoofdletter aan het begin
-  const capitalized = answer.charAt(0).toUpperCase() + answer.slice(1);
-  if (sentence.includes(capitalized)) {
-    return sentence.replace(capitalized, '____');
-  }
-  return sentence;
-}
+export { clozeSentence } from './cloze';
 
 export function escapeHtml(s: string): string {
   return s.replace(
@@ -268,8 +256,8 @@ function renderPractice(): string {
             ? `<div class="feedback correct">${mascots.happy} ✓ Correct!</div>`
             : '';
     answerHtml = `${fb}
-      <div class="answer ok">${c.form}</div>
-      <div class="explanation">${c.explanation}</div>
+      <div class="answer ok">${escapeHtml(c.form)}</div>
+      <div class="explanation">${escapeHtml(c.explanation)}</div>
       ${
         c.formalExplanation
           ? `<details class="formal-explanation">

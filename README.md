@@ -12,7 +12,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
 - 🇪🇸 **Peninsulair Spaans** — inclusief vosotros, geen vos/ustedes
-- 📚 **16 tijden** — Presente, Pretérito indefinido, Pretérito imperfecto, Futuro, Condicional, Subjuntivo, Imperativo, Perfectos, Progresivos, Subjuntivo futuro, Imperativo negativo
+- 📚 **26 tijden** — Presente, Pretérito indefinido, Pretérito imperfecto, Futuro simple, Condicional simple, Subjuntivo presente, Subjuntivo pretérito imperfecto (-ra / -se), Imperativo afirmativo, Imperativo negativo, Pretérito perfecto, Pretérito pluscuamperfecto, Futuro perfecto, Condicional perfecto, Subjuntivo presente perfecto, Subjuntivo futuro, Presente progresivo, Pretérito imperfecto progresivo, Futuro progresivo, Condicional progresivo, Subjuntivo presente progresivo, Subjuntivo pretérito imperfecto progresivo (-ra), Pretérito anterior, Futuro (-ra) (subjuntivo); C1-C2 tijden zijn standaard uitgeschakeld (pro only)
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, Escape voor onthullen
@@ -63,10 +63,12 @@ npm run preview
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
 | `npm run test` | Draai Vitest unit tests (33 tests) |
-| `npm run lint` | ESLint op `src/` |
+| `npm run lint` | ESLint op `src/` (`--ext .ts`) |
 | `npm run lint:fix` | ESLint met auto-fix |
 | `npm run format` | Prettier op `src/**/*.ts` |
 | `npm run format:check` | Prettier check (zonder wijzigingen) |
+| `npm run lighthouse` | Lighthouse CI performance-audit |
+| `npm run prepare` | Husky Git-hooks installeren |
 
 ## Tests
 
@@ -138,7 +140,7 @@ loadVerbs() → loadSentences() → buildCards() → nextCard() → render() →
 
 ### Conjugatie-engine
 
-- **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met eindingen voor 16 tijden
+- **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met eindingen voor 26 tijden
 - **Stamveranderingen**: e→ie, o→ue, e→i, u→ue, o→u (indefinido 3s/3p)
 - **Onregelmatige 1e persoon**: go/zc/gu-g (tener→tengo, conocer→conozco, seguir→sigo)
 - **Volledig onregelmatige werkwoorden**: per-vorm tabellen (ser, estar, ir, haber, hacer, decir, poder, querer, saber, poner, salir, traer, ver, oír, leer)

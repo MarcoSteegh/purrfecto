@@ -44,6 +44,7 @@ export function submitTyped(): void {
   if (got === want) {
     state.typingFeedback = 'correct';
     state.revealed = true;
+    renderSafe(); // toon de "✓ Correct!"-feedback vóórdat de kaart wisselt
     gradeCurrent(Grade.Good, true);
     return;
   }
@@ -65,6 +66,7 @@ export function submitCloze(): void {
   if (got === want) {
     state.typingFeedback = 'correct';
     state.revealed = true;
+    renderSafe(); // toon de "✓ Correct!"-feedback vóórdat de kaart wisselt
     gradeCurrent(Grade.Good, true);
     return;
   }

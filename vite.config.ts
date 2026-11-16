@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
@@ -29,5 +30,9 @@ export default defineConfig({
   ],
   test: {
     setupFiles: ['./src/setupTests.ts'],
+    exclude: [
+      ...configDefaults.exclude,
+      'tests/e2e/**', // Playwright-suites horen bij `npx playwright test`, niet bij vitest
+    ],
   },
 });
