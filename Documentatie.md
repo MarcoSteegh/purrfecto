@@ -237,7 +237,7 @@ Samengestelde tijden (perfecto, pluscuamperfecto, futuro perfecto, condicional p
 
 ### Onregelmatige participia (44)
 
-abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, descubierto, deshecho, deshecho, devuelto, dispuesto, encubierto, envuelto, escrito, estado, expuesto, frito, habido, hecho, dicho, ido, impreso, impuesto, leído, maldito, muerto, oído, opuesto, podido, predicho, propuesto, puesto, querido, resuelto, revuelto, roto, sabido, salido, satisfecho, sido, supuesto, traído, visto, vuelto
+abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, descubierto, deshecho, devuelto, dispuesto, encubierto, envuelto, escrito, estado, expuesto, frito, habido, hecho, dicho, ido, impreso, impuesto, leído, maldito, muerto, oído, opuesto, podido, predicho, propuesto, puesto, querido, resuelto, revuelto, roto, sabido, salido, satisfecho, sido, supuesto, traído, visto, vuelto
 
 ### Formele grammaticale regels
 
