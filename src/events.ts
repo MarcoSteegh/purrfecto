@@ -17,151 +17,183 @@ function focusFirstInteractive(): void {
   if (first) first.focus();
 }
 
-function updateOnlineStatus(): void {
-  state.isOnline = navigator.onLine;
-  const banner = state.app.querySelector('.offline-banner');
-  if (banner) {
-    banner.classList.toggle('visible', !state.isOnline);
-  }
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('online', updateOnlineStatus);
-  window.addEventListener('offline', updateOnlineStatus);
-}
-
 export function bindEvents(): void {
-  state.app.querySelectorAll('[data-view]').forEach((b) =>
-    (b as HTMLElement).addEventListener('click', () => {
-      state.view = b.getAttribute('data-view') as View;
+  // ── Gedelegeerde click-handler (één listener op de container) ──
+  state.app.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+
+    // View-navigatie
+    const viewBtn = target.closest('[data-view]');
+    if (viewBtn) {
+      state.view = viewBtn.getAttribute('data-view') as View;
       renderSafe();
       focusFirstInteractive();
-    })
-  );
+      return;
+    }
 
-  const reveal = state.app.querySelector('#reveal');
-  reveal?.addEventListener('click', () => {
-    state.revealed = true;
-    state.typingFeedback = 'none';
-    renderSafe();
+    // Toon antwoord
+    if (target.closest('#reveal')) {
+      state.revealed = true;
+      state.typingFeedback = 'none';
+      renderSafe();
+      return;
+    }
+
+    // Audio-knop
+    if (target.closest('#btn-audio')) {
+      if (state.current) {
+        speakEs(
+          state.revealed
+            ? `${personEs(state.current.person)} ${state.current.form}`
+            : state.current.verb.infinitive
+        );
+      }
+      return;
+    }
+
+    // Verder oefenen (samenvatting)
+    if (target.closest('#btn-continue')) {
+      continueSession();
+      return;
+    }
+
+    // Grade-knoppen (1-4)
+    const gradeBtn = target.closest('[data-grade]');
+    if (gradeBtn) {
+      gradeCurrent(Number(gradeBtn.getAttribute('data-grade')));
+      return;
+    }
+
+    // Exporteer voortgang
+    if (target.closest('#btn-export')) {
+      const blob = new Blob([storage.exportData(state.cards, state.settings)], {
+        type: 'application/json',
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'conjugato-backup.json';
+      a.click();
+      return;
+    }
+
+    // Reset voortgang
+    if (target.closest('#btn-reset')) {
+      if (confirm('Alle voortgang wissen?')) {
+        state.cards = new Map();
+        storage.saveCards(state.cards);
+        buildCards();
+        renderSafe();
+      }
+      return;
+    }
   });
 
-  const audioBtn = state.app.querySelector('#btn-audio');
-  audioBtn?.addEventListener('click', () => {
-    if (state.current)
-      speakEs(
-        state.revealed
-          ? `${personEs(state.current.person)} ${state.current.form}`
-          : state.current.verb.infinitive
-      );
+  // ── Gedelegeerde change-handler (voor selects en checkboxes) ──
+  state.app.addEventListener('change', (e) => {
+    const target = e.target as HTMLElement;
+
+    // Tense-checkboxes
+    const tenseCb = target.closest<HTMLInputElement>('[data-tense]');
+    if (tenseCb) {
+      const id = Number(tenseCb.getAttribute('data-tense'));
+      const set = new Set(state.settings.enabledTenseIds);
+      if (tenseCb.checked) set.add(id);
+      else set.delete(id);
+      state.settings.enabledTenseIds = [...set];
+      storage.saveSettings(state.settings);
+      buildCards();
+      return;
+    }
+
+    // Reflexieve werkwoorden
+    if (target.id === 'set-reflexive') {
+      const cb = target as HTMLInputElement;
+      state.settings.includeReflexive = cb.checked;
+      storage.saveSettings(state.settings);
+      buildCards();
+      return;
+    }
+
+    // Pro-werkwoorden
+    if (target.id === 'set-pro') {
+      const cb = target as HTMLInputElement;
+      state.settings.proOnly = cb.checked;
+      storage.saveSettings(state.settings);
+      buildCards();
+      return;
+    }
+
+    // Daily goal
+    if (target.id === 'set-goal') {
+      const input = target as HTMLInputElement;
+      state.settings.dailyGoal = Math.max(5, Math.min(100, Number(input.value)));
+      storage.saveSettings(state.settings);
+      input.setAttribute('aria-label', `Daily goal, ${state.settings.dailyGoal}`);
+      return;
+    }
+
+    // Typing-modus
+    if (target.id === 'set-typing') {
+      const cb = target as HTMLInputElement;
+      state.settings.typingMode = cb.checked;
+      storage.saveSettings(state.settings);
+      nextCard();
+      return;
+    }
+
+    // Audio
+    if (target.id === 'set-audio') {
+      const cb = target as HTMLInputElement;
+      state.settings.audioEnabled = cb.checked;
+      storage.saveSettings(state.settings);
+      return;
+    }
+
+    // Voorbeeldzinnen
+    if (target.id === 'set-sentences') {
+      const cb = target as HTMLInputElement;
+      state.settings.showSentences = cb.checked;
+      storage.saveSettings(state.settings);
+      renderSafe();
+      return;
+    }
+
+    // Queue-filter
+    if (target.id === 'set-filter') {
+      const select = target as HTMLSelectElement;
+      state.queueFilter = select.value as 'due' | 'all' | 'hard';
+      refillQueue();
+      nextCard();
+      return;
+    }
+
+    // Thema
+    if (target.id === 'set-theme') {
+      const select = target as HTMLSelectElement;
+      state.settings.theme = select.value as typeof state.settings.theme;
+      storage.saveSettings(state.settings);
+      renderSafe();
+      return;
+    }
   });
 
-  const continueBtn = state.app.querySelector('#btn-continue');
-  continueBtn?.addEventListener('click', continueSession);
-
+  // ── Directe bindings voor specifieke events (submit, input) ──
   const typeForm = state.app.querySelector('#type-form');
   typeForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     submitTyped();
   });
 
-  // focus het inputveld bij render van de typ-modus
   const typeInput = state.app.querySelector<HTMLInputElement>('#type-input');
   if (typeInput) {
     typeInput.focus();
-    // houd typedAnswer bij bij verlies van focus
     typeInput.addEventListener('input', () => {
       state.typedAnswer = typeInput.value;
     });
   }
-
-  state.app
-    .querySelectorAll('[data-grade]')
-    .forEach((b) =>
-      (b as HTMLElement).addEventListener('click', () =>
-        gradeCurrent(Number(b.getAttribute('data-grade')))
-      )
-    );
-
-  state.app.querySelectorAll<HTMLInputElement>('[data-tense]').forEach((cb) =>
-    cb.addEventListener('change', () => {
-      const id = Number(cb.getAttribute('data-tense'));
-      const set = new Set(state.settings.enabledTenseIds);
-      if (cb.checked) set.add(id);
-      else set.delete(id);
-      state.settings.enabledTenseIds = [...set];
-      storage.saveSettings(state.settings);
-      buildCards();
-    })
-  );
-
-  const refl = state.app.querySelector('#set-reflexive') as HTMLInputElement | null;
-  refl?.addEventListener('change', () => {
-    state.settings.includeReflexive = refl.checked;
-    storage.saveSettings(state.settings);
-    buildCards();
-  });
-  const pro = state.app.querySelector('#set-pro') as HTMLInputElement | null;
-  pro?.addEventListener('change', () => {
-    state.settings.proOnly = pro.checked;
-    storage.saveSettings(state.settings);
-    buildCards();
-  });
-  const goal = state.app.querySelector('#set-goal') as HTMLInputElement | null;
-  goal?.addEventListener('change', () => {
-    state.settings.dailyGoal = Math.max(5, Math.min(100, Number(goal.value)));
-    storage.saveSettings(state.settings);
-    goal.setAttribute('aria-label', `Daily goal, ${state.settings.dailyGoal}`);
-  });
-  const typingCb = state.app.querySelector('#set-typing') as HTMLInputElement | null;
-  typingCb?.addEventListener('change', () => {
-    state.settings.typingMode = typingCb.checked;
-    storage.saveSettings(state.settings);
-    nextCard();
-  });
-  const audioCb = state.app.querySelector('#set-audio') as HTMLInputElement | null;
-  audioCb?.addEventListener('change', () => {
-    state.settings.audioEnabled = audioCb.checked;
-    storage.saveSettings(state.settings);
-  });
-  const sentencesCb = state.app.querySelector('#set-sentences') as HTMLInputElement | null;
-  sentencesCb?.addEventListener('change', () => {
-    state.settings.showSentences = sentencesCb.checked;
-    storage.saveSettings(state.settings);
-    renderSafe();
-  });
-  const filterSelect = state.app.querySelector('#set-filter') as HTMLSelectElement | null;
-  filterSelect?.addEventListener('change', () => {
-    state.queueFilter = filterSelect.value as 'due' | 'all' | 'hard';
-    refillQueue();
-    nextCard();
-  });
-  const theme = state.app.querySelector('#set-theme') as HTMLSelectElement | null;
-  theme?.addEventListener('change', () => {
-    state.settings.theme = theme.value as typeof state.settings.theme;
-    storage.saveSettings(state.settings);
-    renderSafe();
-  });
-
-  state.app.querySelector('#btn-export')?.addEventListener('click', () => {
-    const blob = new Blob([storage.exportData(state.cards, state.settings)], {
-      type: 'application/json',
-    });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'conjugato-backup.json';
-    a.click();
-  });
-  state.app.querySelector('#btn-reset')?.addEventListener('click', () => {
-    if (confirm('Alle voortgang wissen?')) {
-      state.cards = new Map();
-      storage.saveCards(state.cards);
-      buildCards();
-      renderSafe();
-    }
-  });
 }
 
+// ── Globale keyboard handlers ──
 document.addEventListener('keydown', (e) => {
   if (state.view !== 'practice' || !state.current) return;
   // in typ-modus: spatie/1-4 in input laten; Enter submit via form
@@ -207,3 +239,17 @@ document.addEventListener('keydown', (e) => {
     );
   }
 });
+
+// ── Offline status ──
+function updateOnlineStatus(): void {
+  state.isOnline = navigator.onLine;
+  const banner = state.app.querySelector('.offline-banner');
+  if (banner) {
+    banner.classList.toggle('visible', !state.isOnline);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+}
