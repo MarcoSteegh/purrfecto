@@ -75,6 +75,7 @@ export function buildCards(): void {
             person: p,
             form: result.form,
             explanation: result.explanation,
+            formalExplanation: result.formalExplanation,
             easeFactor: 2.5,
             intervalDays: 0,
             repetitions: 0,
@@ -88,6 +89,7 @@ export function buildCards(): void {
         } else {
           card.form = result.form;
           card.explanation = result.explanation;
+          card.formalExplanation = result.formalExplanation;
           card.verb = v;
           card.tense = t;
         }

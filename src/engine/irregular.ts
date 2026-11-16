@@ -1,4 +1,5 @@
 import { Person } from '../types';
+import { TENSE_RULES } from '../formalRules';
 
 /**
  * Volledig onregelmatige werkwoorden: per-vorm tabellen.
@@ -1196,7 +1197,7 @@ export function lookupIrregular(
   infinitive: string,
   tenseKey: string,
   person: Person
-): { form: string; explanation: string } | null {
+): { form: string; explanation: string; formalExplanation: string } | null {
   const table = TABLES[infinitive];
   if (!table) return null;
   const forms = table[tenseKey];
@@ -1206,6 +1207,8 @@ export function lookupIrregular(
   return {
     form,
     explanation: EXPLANATIONS[infinitive] ?? `${infinitive} is volledig onregelmatig.`,
+    formalExplanation:
+      `${EXPLANATIONS[infinitive] ?? `${infinitive} is volledig onregelmatig.`} ${TENSE_RULES[tenseKey] ?? ''}`.trim(),
   };
 }
 

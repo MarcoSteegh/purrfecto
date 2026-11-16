@@ -65,6 +65,7 @@ export interface Card {
   person: Person;
   form: string; // correct answer
   explanation: string;
+  formalExplanation?: string; // formele grammaticale uitleg
   sentence_es?: string; // example sentence in Spanish
   sentence_nl?: string; // Dutch translation of the example sentence
   is_cloze?: boolean; // true if the verb form is blanked out in the sentence

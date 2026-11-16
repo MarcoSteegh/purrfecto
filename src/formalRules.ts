@@ -1,0 +1,162 @@
+/** Formele grammaticale regels per tijd en per stamverandering type. */
+
+export const TENSE_RULES: Record<string, string> = {
+  indicativo_presente:
+    'Regelmatige vervoeging: stam + eindingen (o, as, a, amos, áis, an voor -ar; o, es, e, emos, éis, en voor -er; o, es, e, imos, ís, en voor -ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
+  indicativo_preterito_indefinido:
+    'Regelmatige vervoeging: stam + eindingen (é, aste, ó, amos, asteis, aron voor -ar; í, iste, ió, imos, isteis, ieron voor -er/-ir). Onregelmatige werkwoorden (ser/ir, hacer, decir, enz.) hebben eigen vormen. O→U en E→I stamveranderingen in 3s/3p bij dormir/morir en pedir/seguir.',
+  indicativo_preterito_imperfecto:
+    'Regelmatige vervoeging: stam + eindingen (aba, abas, aba, ábamos, abais, aban voor -ar; ía, ías, ía, íamos, íais, ían voor -er/-ir). Volledig onregelmatig: ser (era, eras, ...), ir (iba, ibas, ...).',
+  indicativo_futuro_simple:
+    'Regelmatige vervoeging: infinitief + eindingen (é, ás, á, emos, éis, án). Onregelmatige stammen: tener→tendr-, poner→pondr-, salir→saldr-, hacer→har-, poder→podr-, saber→sabr-, querer→querr-, venir→vendr-, decir→dir-, haber→habr-.',
+  indicativo_condicional_simple:
+    'Regelmatige vervoeging: infinitief + eindingen (ía, ías, ía, íamos, íais, ían). Dezelfde onregelmatige stammen als het futuro (tendr-, pondr-, enz.).',
+  subjuntivo_presente:
+    'Regelmatige vervoeging: stam + eindingen (e, es, e, emos, éis, en voor -ar; a, as, a, amos, áis, an voor -er/-ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
+  subjuntivo_preterito_imperfecto_ra:
+    'Regelmatige vervoeging: stam + eindingen (ara, aras, ara, áramos, arais, aran voor -ar; iera, ieras, iera, iéramos, ierais, ieran voor -er/-ir). Wordt gevormd vanuit de 3p vorm van het indefinido (minus -ron + -ra).',
+  imperativo_afirmativo:
+    'Regelmatige vervoeging: stam + eindingen (a, e, emos, ad, en voor -ar; e, a, amos, id, an voor -er/-ir). Geen 1e persoon (yo). Onregelmatige vormen: ir (ve, vaya, vamos, id, vayan), ser (sé, sea, seamos, sed, sean), enz.',
+  subjuntivo_futuro:
+    'Regelmatige vervoeging: infinitief + eindingen (e, es, e, emos, eis, en). Zeldzaam in modern Spaans, voornamelijk in juridische/formele teksten.',
+  // Samengestelde tijden
+  indicativo_preterito_perfecto:
+    'Samengestelde tijd: haber (presente) + participio. Participio regelmatig: -ar → -ado, -er/-ir → -ido. Onregelmatige participia: hecho, dicho, puesto, visto, escrito, muerto, roto, vuelto, etc.',
+  indicativo_preterito_pluscuamperfecto:
+    'Samengestelde tijd: haber (imperfecto) + participio. Zelfde participio-regels als het perfecto.',
+  indicativo_futuro_perfecto:
+    'Samengestelde tijd: haber (futuro) + participio. Zelfde participio-regels als het perfecto.',
+  indicativo_condicional_perfecto:
+    'Samengestelde tijd: haber (condicional) + participio. Zelfde participio-regels als het perfecto.',
+  subjuntivo_presente_perfecto:
+    'Samengestelde tijd: haber (subjuntivo presente) + participio. Zelfde participio-regels als het perfecto.',
+  'subjuntivo_preterito_pluscuamperfecto_(-ra)':
+    'Samengestelde tijd: haber (subjuntivo imperfecto -ra) + participio. Zelfde participio-regels als het perfecto.',
+  imperativo_negativo:
+    'Ontkennende gebiedende wijs: "no" + subjuntivo presente. Zelfde stamveranderingen als het subjuntivo presente.',
+};
+
+export const STEM_CHANGE_RULES: Record<string, string> = {
+  e_ie: 'Stamverandering e → ie: de e in de stam verandert in ie in alle personen behalve nosotros en vosotros (pensar → pienso, piensas, piensa, pensamos, pensáis, piensan).',
+  o_ue: 'Stamverandering o → ue: de o in de stam verandert in ue in alle personen behalve nosotros en vosotros (poder → puedo, puedes, puede, podemos, podéis, pueden).',
+  e_i: 'Stamverandering e → i: de e in de stam verandert in i in alle personen behalve nosotros en vosotros (pedir → pido, pides, pide, pedimos, pedís, piden).',
+  u_ue: 'Stamverandering u → ue: de u in de stam verandert in ue in alle personen behalve nosotros en vosotros (jugar → juego, juegas, juega, jugamos, jugáis, juegan).',
+  o_u: 'Stamverandering o → u: in de 3e persoon enkelvoud en meervoud van de pretérito indefinido (dormir → durmió, durmieron).',
+  go: 'Onregelmatige -go vervoeging: in de 1e persoon van de presente wordt de stam uitgebreid met -go (tener → tengo, poner → pongo, salir → salgo).',
+  zc: 'z → c vervoeging: in de 1e persoon van de presente verandert z in c (conocer → conozco, empezar → empiezo).',
+  gu_g: 'gu → g vervoeging: in de 1e persoon van de presente verandert gu in g en e in i (seguir → sigo).',
+};
+
+export const IRREGULAR_PARTICIPLE_RULES: string =
+  'Onregelmatige participia: abierto (abrir), cubierto (cubrir), descubierto (descubrir), escrito (escribir), frito (freír), impreso (imprimir), muerto (morir), resuelto (resolver), roto (romper), vuelto (volver), deshecho (deshacer), rehecho (rehacer), compuesto (componer), descompuesto (descomponer), propuesto (proponer), supuesto (suponer), opuesto (oponer), hecho (hacer), dicho (decir), puesto (poner), visto (ver), oído (oír), leído (leer), traído (traer), sido (ser), ido (ir), estado (estar), habido (haber), podido (poder), querido (querer), sabido (saber), salido (salir).';
+
+export const EXAMPLE_CONJUGATION_TABLES: {
+  tense: string;
+  groups: { label: string; infinitive: string; forms: string[] }[];
+}[] = [
+  {
+    tense: 'Presente (indicativo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['hablo', 'hablas', 'habla', 'hablamos', 'habláis', 'hablan'],
+      },
+      {
+        label: '-er (comer)',
+        infinitive: 'comer',
+        forms: ['como', 'comes', 'come', 'comemos', 'coméis', 'comen'],
+      },
+      {
+        label: '-ir (vivir)',
+        infinitive: 'vivir',
+        forms: ['vivo', 'vives', 'vive', 'vivimos', 'vivís', 'viven'],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito indefinido (indicativo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['hablé', 'hablaste', 'habló', 'hablamos', 'hablasteis', 'hablaron'],
+      },
+      {
+        label: '-er/-ir (comer/vivir)',
+        infinitive: 'comer',
+        forms: ['comí', 'comiste', 'comió', 'comimos', 'comisteis', 'comieron'],
+      },
+    ],
+  },
+  {
+    tense: 'Pretérito imperfecto (indicativo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['hablaba', 'hablabas', 'hablaba', 'hablábamos', 'hablabais', 'hablaban'],
+      },
+      {
+        label: '-er/-ir (comer/vivir)',
+        infinitive: 'comer',
+        forms: ['comía', 'comías', 'comía', 'comíamos', 'comíais', 'comían'],
+      },
+    ],
+  },
+  {
+    tense: 'Futuro simple (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: ['hablaré', 'hablarás', 'hablará', 'hablaremos', 'hablaréis', 'hablarán'],
+      },
+    ],
+  },
+  {
+    tense: 'Condicional simple (indicativo)',
+    groups: [
+      {
+        label: 'Todos (hablar/comer/vivir)',
+        infinitive: 'hablar',
+        forms: ['hablaría', 'hablarías', 'hablaría', 'hablaríamos', 'hablaríais', 'hablarían'],
+      },
+    ],
+  },
+  {
+    tense: 'Presente (subjuntivo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['hable', 'hables', 'hable', 'hablemos', 'habléis', 'hablen'],
+      },
+      {
+        label: '-er/-ir (comer/vivir)',
+        infinitive: 'comer',
+        forms: ['coma', 'comas', 'coma', 'comamos', 'comáis', 'coman'],
+      },
+    ],
+  },
+  {
+    tense: 'Imperativo afirmativo',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: ['—', 'habla', 'hable', 'hablemos', 'hablad', 'hablen'],
+      },
+      {
+        label: '-er (comer)',
+        infinitive: 'comer',
+        forms: ['—', 'come', 'coma', 'comamos', 'comed', 'coman'],
+      },
+      {
+        label: '-ir (vivir)',
+        infinitive: 'vivir',
+        forms: ['—', 'vive', 'viva', 'vivamos', 'vivid', 'vivan'],
+      },
+    ],
+  },
+];

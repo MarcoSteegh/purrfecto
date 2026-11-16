@@ -1,5 +1,6 @@
 import { Person, Verb } from '../types';
 import { lookupIrregular, getIrregularParticiple } from './irregular';
+import { STEM_CHANGE_RULES, TENSE_RULES } from '../formalRules';
 
 export type StemChangeType = 'e_ie' | 'o_ue' | 'e_i' | 'u_ue' | 'o_u' | 'go' | 'zc' | 'gu_g';
 
@@ -245,7 +246,7 @@ export class ConjugationEngine {
     verb: Verb,
     tenseKey: string,
     person: Person
-  ): { form: string; explanation: string } | null {
+  ): { form: string; explanation: string; formalExplanation: string } | null {
     // 0. Samengestelde tijden: haber + participio
     const haberTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (haberTenseKey) {
@@ -257,6 +258,7 @@ export class ConjugationEngine {
       return {
         form: `${haberLookup.form} ${participle}`,
         explanation: `Samengestelde tijd: "${haberLookup.form}" + participio "${participle}".`,
+        formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }
 
@@ -275,6 +277,7 @@ export class ConjugationEngine {
       return {
         form: `${verb.infinitive}${suffix}`,
         explanation: `Subjuntivo futuro: "${verb.infinitive}" + "${suffix}".`,
+        formalExplanation: `${TENSE_RULES['subjuntivo_futuro'] ?? ''}`,
       };
     }
 
@@ -291,6 +294,7 @@ export class ConjugationEngine {
       return {
         form: `no ${subjResult.form}`,
         explanation: `Imperativo negativo: "no" + subjuntivo presente ("${subjResult.form}").`,
+        formalExplanation: `${TENSE_RULES['imperativo_negativo'] ?? ''}`,
       };
     }
 
@@ -369,7 +373,9 @@ export class ConjugationEngine {
       );
     }
 
-    return { form: stem + finalSuffix, explanation };
+    const formalExplanation =
+      `${STEM_CHANGE_RULES[change ?? ''] ?? ''} ${TENSE_RULES[tenseKey] ?? ''}`.trim();
+    return { form: stem + finalSuffix, explanation, formalExplanation };
   }
 }
 

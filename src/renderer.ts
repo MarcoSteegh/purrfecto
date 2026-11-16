@@ -1,5 +1,6 @@
 import { state, type View } from './state';
 import { TENSES } from './data';
+import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_RULES } from './formalRules';
 import { Person, Grade, APP_NAME } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
@@ -68,6 +69,7 @@ function renderNav(): string {
       <h1>${APP_NAME}</h1>
       <div class="navbtns">
         ${btn('Oefenen', 'practice')}
+        ${btn('Tabellen', 'tables')}
         ${btn('Instellingen', 'settings')}
         ${btn('Statistieken', 'stats')}
       </div>
@@ -85,6 +87,7 @@ export function render(): void {
   const nav = renderNav();
   let body = '';
   if (state.view === 'practice') body = renderPractice();
+  else if (state.view === 'tables') body = renderTables();
   else if (state.view === 'settings') body = renderSettings();
   else body = renderStats();
 
@@ -169,6 +172,14 @@ function renderPractice(): string {
     answerHtml = `${fb}
       <div class="answer ok">${c.form}</div>
       <div class="explanation">${c.explanation}</div>
+      ${
+        c.formalExplanation
+          ? `<details class="formal-explanation">
+               <summary>Formele grammaticale uitleg</summary>
+               <p>${escapeHtml(c.formalExplanation)}</p>
+             </details>`
+          : ''
+      }
       <div class="grades">
         <button data-grade="${Grade.Again}" class="g-again">${icons.wrong} 1 Opnieuw</button>
         <button data-grade="${Grade.Hard}" class="g-hard">2 Moeilijk</button>
@@ -348,5 +359,53 @@ function renderStats(): string {
       <thead><tr><th>Werkwoord</th><th>Juist</th><th>Fouten</th><th>Accuracy</th></tr></thead>
       <tbody>${verbRows}</tbody>
     </table>
+  </div>`;
+}
+
+function renderTables(): string {
+  const personLabels = ['yo', 'tú', 'él/ella', 'nosotros', 'vosotros', 'ellos/ellas'];
+
+  const tablesHtml = EXAMPLE_CONJUGATION_TABLES.map(
+    (table: {
+      tense: string;
+      groups: { label: string; infinitive: string; forms: string[] }[];
+    }) => {
+      const rows = personLabels
+        .map((person, i) => {
+          const cells = table.groups
+            .map(
+              (g: { label: string; infinitive: string; forms: string[] }) =>
+                `<td>${escapeHtml(g.forms[i] ?? '—')}</td>`
+            )
+            .join('');
+          return `<tr><th>${person}</th>${cells}</tr>`;
+        })
+        .join('');
+
+      const header =
+        `<th></th>` +
+        table.groups
+          .map(
+            (g: { label: string; infinitive: string; forms: string[] }) =>
+              `<th>${escapeHtml(g.label)}</th>`
+          )
+          .join('');
+
+      return `<div class="table-card">
+      <h3>${escapeHtml(table.tense)}</h3>
+      <table class="conjugation-table">
+        <thead><tr>${header}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+    }
+  ).join('');
+
+  return `<div class="panel">
+    <h2>Vervoegingstabellen</h2>
+    <p class="muted">Overzicht van regelmatige vervoegingen per tijd en groep.</p>
+    ${tablesHtml}
+    <h3>Onregelmatige participia</h3>
+    <p class="muted">${escapeHtml(IRREGULAR_PARTICIPLE_RULES)}</p>
   </div>`;
 }

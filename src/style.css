@@ -249,6 +249,73 @@ main {
   color: var(--muted);
 }
 
+/* Conjugation tables */
+.table-card {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.table-card h3 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  color: var(--accent);
+}
+
+.conjugation-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.conjugation-table th,
+.conjugation-table td {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.conjugation-table th {
+  background: var(--panel);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.conjugation-table th:first-child,
+.conjugation-table td:first-child {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.conjugation-table tbody tr:nth-child(even) {
+  background: var(--panel);
+}
+
+/* Formal explanation (collapsible) */
+.formal-explanation {
+  margin-top: 0.75rem;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+
+.formal-explanation summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.formal-explanation p {
+  margin-top: 0.5rem;
+  line-height: 1.5;
+}
+
 input,
 select {
   font: inherit;
