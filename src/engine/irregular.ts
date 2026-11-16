@@ -1191,6 +1191,25 @@ const PARTICIPLES: Record<string, string> = {
   proponer: 'propuesto',
   suponer: 'supuesto',
   oponer: 'opuesto',
+  // Afgeleiden van decir (onregelmatig participio)
+  maldecir: 'maldito',
+  bendecir: 'bendito',
+  predecir: 'predicho',
+  contradecir: 'contradicho',
+  // Afgeleiden van hacer
+  satisfacer: 'satisfecho',
+  // Afgeleiden van cubrir/descubrir
+  encubrir: 'encubierto',
+  // Afgeleiden van romper
+  corromper: 'corrupto',
+  // Afgeleiden van volver
+  devolver: 'devuelto',
+  envolver: 'envuelto',
+  revolver: 'revuelto',
+  // Afgeleiden van poner
+  disponer: 'dispuesto',
+  exponer: 'expuesto',
+  imponer: 'impuesto',
 };
 
 export function lookupIrregular(

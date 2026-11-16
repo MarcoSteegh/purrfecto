@@ -48,7 +48,7 @@ export const STEM_CHANGE_RULES: Record<string, string> = {
 };
 
 export const IRREGULAR_PARTICIPLE_RULES: string =
-  'Onregelmatige participia: abierto (abrir), cubierto (cubrir), descubierto (descubrir), escrito (escribir), frito (freír), impreso (imprimir), muerto (morir), resuelto (resolver), roto (romper), vuelto (volver), deshecho (deshacer), rehecho (rehacer), compuesto (componer), descompuesto (descomponer), propuesto (proponer), supuesto (suponer), opuesto (oponer), hecho (hacer), dicho (decir), puesto (poner), visto (ver), oído (oír), leído (leer), traído (traer), sido (ser), ido (ir), estado (estar), habido (haber), podido (poder), querido (querer), sabido (saber), salido (salir).';
+  'Onregelmatige participia: abierto (abrir), cubierto (cubrir), descubierto (descubrir), escrito (escribir), frito (freír), impreso (imprimir), muerto (morir), resuelto (resolver), roto (romper), vuelto (volver), deshecho (deshacer), rehecho (rehacer), compuesto (componer), descompuesto (descomponer), propuesto (proponer), supuesto (suponer), opuesto (oponer), maldito (maldecir), bendito (bendecir), predicho (predecir), contradicho (contradecir), satisfecho (satisfacer), encubierto (encubrir), corrupto (corromper), devuelto (devolver), envuelto (envolver), revuelto (revolver), dispuesto (disponer), expuesto (exponer), impuesto (imponer), hecho (hacer), dicho (decir), puesto (poner), visto (ver), oído (oír), leído (leer), traído (traer), sido (ser), ido (ir), estado (estar), habido (haber), podido (poder), querido (querer), sabido (saber), salido (salir).';
 
 export const EXAMPLE_CONJUGATION_TABLES: {
   tense: string;
