@@ -69,6 +69,24 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Accent-knoppen (Spaanse accenten invoegen)
+    const accentBtn = target.closest('[data-accent]');
+    if (accentBtn) {
+      const accent = accentBtn.getAttribute('data-accent') ?? '';
+      const input =
+        state.app.querySelector<HTMLInputElement>('#type-input') ??
+        state.app.querySelector<HTMLInputElement>('#cloze-input');
+      if (input && accent) {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        input.value = input.value.slice(0, start) + accent + input.value.slice(end);
+        input.selectionStart = input.selectionEnd = start + accent.length;
+        input.focus();
+        state.typedAnswer = input.value;
+      }
+      return;
+    }
+
     // Exporteer voortgang
     if (target.closest('#btn-export')) {
       const blob = new Blob([storage.exportData(state.cards, state.settings)], {

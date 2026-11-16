@@ -243,6 +243,9 @@ function renderPractice(): string {
                spellcheck="false" placeholder="Vul de ontbrekende vorm in…" value="" />
         <button type="submit">Controleer (↵)</button>
       </form>
+      <div class="accent-buttons" role="group" aria-label="Spaanse accenten">
+        ${['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'].map((a) => `<button type="button" class="accent-btn" data-accent="${a}" aria-label="Voeg ${a} in">${a}</button>`).join('')}
+      </div>
       <button id="reveal" class="reveal subtle">Weet ik niet — toon antwoord</button>`;
   } else if (typing) {
     answerHtml = `
@@ -251,6 +254,9 @@ function renderPractice(): string {
                spellcheck="false" placeholder="Typ de vorm…" value="" />
         <button type="submit">Controleer (↵)</button>
       </form>
+      <div class="accent-buttons" role="group" aria-label="Spaanse accenten">
+        ${['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'].map((a) => `<button type="button" class="accent-btn" data-accent="${a}" aria-label="Voeg ${a} in">${a}</button>`).join('')}
+      </div>
       <button id="reveal" class="reveal subtle">Weet ik niet — toon antwoord</button>`;
   } else if (state.revealed) {
     const fb =
