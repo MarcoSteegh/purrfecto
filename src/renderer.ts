@@ -37,8 +37,28 @@ export function escapeHtml(s: string): string {
   );
 }
 
+const icons = {
+  practice:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  settings:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  stats:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+  audio:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+  correct:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+  wrong:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  star: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  export:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  reset:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+};
+
 function btn(label: string, v: View): string {
-  return `<button data-view="${v}" class="${state.view === v ? 'active' : ''}">${label}</button>`;
+  return `<button data-view="${v}" class="${state.view === v ? 'active' : ''}">${icons[v === 'practice' ? 'practice' : v === 'settings' ? 'settings' : 'stats']} ${label}</button>`;
 }
 
 function renderNav(): string {
@@ -150,10 +170,10 @@ function renderPractice(): string {
       <div class="answer ok">${c.form}</div>
       <div class="explanation">${c.explanation}</div>
       <div class="grades">
-        <button data-grade="${Grade.Again}" class="g-again">1 Opnieuw</button>
+        <button data-grade="${Grade.Again}" class="g-again">${icons.wrong} 1 Opnieuw</button>
         <button data-grade="${Grade.Hard}" class="g-hard">2 Moeilijk</button>
-        <button data-grade="${Grade.Good}" class="g-good">3 Goed</button>
-        <button data-grade="${Grade.Easy}" class="g-easy">4 Makkelijk</button>
+        <button data-grade="${Grade.Good}" class="g-good">${icons.correct} 3 Goed</button>
+        <button data-grade="${Grade.Easy}" class="g-easy">${icons.star} 4 Makkelijk</button>
       </div>`;
   } else {
     answerHtml = `<button id="reveal" class="reveal">Toon antwoord (Spatie)</button>`;
@@ -162,7 +182,7 @@ function renderPractice(): string {
   return `<div class="card">
     <div class="tense">${c.tense.name_es} <span class="muted">· ${c.tense.name_nl}</span></div>
     <div class="prompt"><span class="person">${personEs(c.person)}</span> <b>${c.verb.infinitive}</b>
-      <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">🔊</button>
+      <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">${icons.audio}</button>
     </div>
     <div class="translation muted">${c.verb.translation_nl}</div>
     ${
@@ -236,8 +256,8 @@ function renderSettings(): string {
       <option value="dark" ${state.settings.theme === 'dark' ? 'selected' : ''}>Donker</option>
     </select>
     <div class="spacer"></div>
-    <button id="btn-export">Exporteer voortgang (JSON)</button>
-    <button id="btn-reset" class="danger">Reset voortgang</button>
+    <button id="btn-export">${icons.export} Exporteer voortgang (JSON)</button>
+    <button id="btn-reset" class="danger">${icons.reset} Reset voortgang</button>
   </div>`;
 }
 

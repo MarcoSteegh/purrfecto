@@ -84,19 +84,37 @@ main {
 }
 .tense {
   color: var(--accent);
-  font-weight: 600;
-  margin-bottom: 1rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-bottom: 1.25rem;
+  letter-spacing: 0.02em;
 }
 .prompt {
   font-size: 1.6rem;
   margin: 0.5rem 0;
+  font-weight: 600;
 }
 .person {
   color: var(--muted);
-  font-weight: normal;
+  font-weight: 400;
+  font-size: 1.3rem;
 }
 .translation {
   margin-top: 0.25rem;
+  font-style: italic;
+  color: var(--muted);
+}
+.answer {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--ok);
+  margin-top: 1.25rem;
+}
+.explanation {
+  color: var(--muted);
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 .reveal {
