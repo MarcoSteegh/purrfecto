@@ -14,9 +14,24 @@ export function refillQueue(): void {
     candidates = candidates.filter((c) => isDue(c, now));
   } else if (state.queueFilter === 'hard') {
     candidates = candidates.filter((c) => c.totalIncorrect > 0);
+  } else if (state.queueFilter === 'hardest') {
+    // Alleen kaarten die minstens 1 fout hebben, gesorteerd op accuracy (laagste eerst)
+    candidates = candidates.filter((c) => c.totalIncorrect > 0);
   }
   // 'all' gebruikt alle kaarten zonder filter
   candidates.sort((a, b) => {
+    if (state.queueFilter === 'hardest') {
+      const accA =
+        a.totalCorrect + a.totalIncorrect > 0
+          ? a.totalCorrect / (a.totalCorrect + a.totalIncorrect)
+          : 1;
+      const accB =
+        b.totalCorrect + b.totalIncorrect > 0
+          ? b.totalCorrect / (b.totalCorrect + b.totalIncorrect)
+          : 1;
+      if (accA !== accB) return accA - accB;
+      return b.totalIncorrect - a.totalIncorrect;
+    }
     // laagste frequentie-rank = vaker gebruikt = eerst
     const fr = a.verb.frequency_rank - b.verb.frequency_rank;
     if (fr !== 0) return fr;

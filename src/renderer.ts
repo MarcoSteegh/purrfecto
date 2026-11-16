@@ -265,7 +265,8 @@ function renderSettings(): string {
     <select id="set-filter" aria-label="Queue filter selecteren">
       <option value="due" ${state.queueFilter === 'due' ? 'selected' : ''}>Alleen kaarten die aan de beurt zijn (standaard)</option>
       <option value="all" ${state.queueFilter === 'all' ? 'selected' : ''}>Alle kaarten (review all)</option>
-      <option value="hard" ${state.queueFilter === 'hard' ? 'selected' : ''}>Alleen moeilijke kaarten (veel fouten)</option>
+      <option value="hard" ${state.queueFilter === 'hard' ? 'selected' : ''}>Moeilijke kaarten (veel fouten)</option>
+      <option value="hardest" ${state.queueFilter === 'hardest' ? 'selected' : ''}>Moeilijkste kaarten (laagste accuracy)</option>
     </select>
     <label for="set-goal">Daily goal:</label>
     <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"

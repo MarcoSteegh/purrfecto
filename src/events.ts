@@ -166,7 +166,7 @@ function bindDelegatedEvents(): void {
     // Queue-filter
     if (target.id === 'set-filter') {
       const select = target as HTMLSelectElement;
-      state.queueFilter = select.value as 'due' | 'all' | 'hard';
+      state.queueFilter = select.value as 'due' | 'all' | 'hard' | 'hardest';
       refillQueue();
       nextCard();
       return;
