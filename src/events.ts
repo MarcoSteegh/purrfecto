@@ -36,6 +36,43 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Tabellen tabs
+    const tableTab = target.closest('[data-table-tab]');
+    if (tableTab) {
+      state.tablesTab = tableTab.getAttribute('data-table-tab') as typeof state.tablesTab;
+      state.openTables.clear();
+      renderSafe();
+      return;
+    }
+
+    // Accordion toggle
+    const tableToggle = target.closest('[data-table-toggle]');
+    if (tableToggle) {
+      const tense = tableToggle.getAttribute('data-table-toggle') ?? '';
+      if (state.openTables.has(tense)) {
+        state.openTables.delete(tense);
+      } else {
+        state.openTables.add(tense);
+      }
+      renderSafe();
+      return;
+    }
+
+    // Alles uitklappen
+    if (target.closest('#btn-expand-all')) {
+      const tables = state.app.querySelectorAll('[data-table-toggle]');
+      tables.forEach((t) => state.openTables.add(t.getAttribute('data-table-toggle') ?? ''));
+      renderSafe();
+      return;
+    }
+
+    // Alles inklappen
+    if (target.closest('#btn-collapse-all')) {
+      state.openTables.clear();
+      renderSafe();
+      return;
+    }
+
     // Toon antwoord
     if (target.closest('#reveal')) {
       state.revealed = true;

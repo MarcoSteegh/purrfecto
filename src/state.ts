@@ -32,4 +32,6 @@ export const state = {
   isOnline: navigator.onLine,
   queueFilter: 'due' as 'due' | 'all' | 'hard' | 'hardest',
   listenersBound: false,
+  tablesTab: 'indicativo' as 'indicativo' | 'subjuntivo' | 'imperativo' | 'compound',
+  openTables: new Set<string>(),
 };

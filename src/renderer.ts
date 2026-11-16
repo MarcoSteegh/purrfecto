@@ -519,46 +519,114 @@ function renderStats(): string {
 function renderTables(): string {
   const personLabels = ['yo', 'tú', 'él/ella', 'nosotros', 'vosotros', 'ellos/ellas'];
 
-  const tablesHtml = EXAMPLE_CONJUGATION_TABLES.map(
+  // Groepeer tijden per categorie
+  const categories: Record<string, string[]> = {
+    indicativo: [
+      'Presente (indicativo)',
+      'Pretérito perfecto (indicativo)',
+      'Pretérito pluscuamperfecto (indicativo)',
+      'Presente progresivo (indicativo)',
+      'Pretérito imperfecto progresivo (indicativo)',
+      'Futuro perfecto (indicativo)',
+      'Condicional perfecto (indicativo)',
+      'Pretérito anterior (indicativo)',
+      'Pretérito indefinido (indicativo)',
+      'Pretérito imperfecto (indicativo)',
+      'Futuro simple (indicativo)',
+      'Condicional simple (indicativo)',
+    ],
+    subjuntivo: [
+      'Presente (subjuntivo)',
+      'Presente perfecto (subjuntivo)',
+      'Pretérito imperfecto (-ra) (subjuntivo)',
+      'Pretérito imperfecto (-se) (subjuntivo)',
+      'Pretérito pluscuamperfecto (-ra) (subjuntivo)',
+      'Pretérito pluscuamperfecto (-se) (subjuntivo)',
+      'Subjuntivo futuro (indicativo)',
+      'Presente progresivo (subjuntivo)',
+      'Pretérito imperfecto progresivo (-ra) (subjuntivo)',
+    ],
+    imperativo: ['Imperativo afirmativo', 'Imperativo negativo'],
+  };
+
+  const tabLabels: Record<string, string> = {
+    indicativo: 'Indicativo',
+    subjuntivo: 'Subjuntivo',
+    imperativo: 'Imperativo',
+  };
+
+  const activeTab = state.tablesTab;
+
+  // Filter tabellen op actieve tab
+  const filteredTables = EXAMPLE_CONJUGATION_TABLES.filter(
     (table: {
       tense: string;
       groups: { label: string; infinitive: string; forms: string[] }[];
     }) => {
-      const rows = personLabels
-        .map((person, i) => {
-          const cells = table.groups
-            .map(
-              (g: { label: string; infinitive: string; forms: string[] }) =>
-                `<td>${escapeHtml(g.forms[i] ?? '—')}</td>`
-            )
-            .join('');
-          return `<tr><th>${person}</th>${cells}</tr>`;
-        })
-        .join('');
+      return categories[activeTab]?.includes(table.tense) ?? false;
+    }
+  );
 
-      const header =
-        `<th></th>` +
-        table.groups
-          .map(
-            (g: { label: string; infinitive: string; forms: string[] }) =>
-              `<th>${escapeHtml(g.label)}</th>`
-          )
+  const tablesHtml = filteredTables
+    .map(
+      (table: {
+        tense: string;
+        groups: { label: string; infinitive: string; forms: string[] }[];
+      }) => {
+        const isOpen = state.openTables.has(table.tense);
+        const rows = personLabels
+          .map((person, i) => {
+            const cells = table.groups
+              .map(
+                (g: { label: string; infinitive: string; forms: string[] }) =>
+                  `<td>${escapeHtml(g.forms[i] ?? '—')}</td>`
+              )
+              .join('');
+            return `<tr><th>${person}</th>${cells}</tr>`;
+          })
           .join('');
 
-      return `<div class="table-card">
-      <h3>${escapeHtml(table.tense)}</h3>
-      <table class="conjugation-table">
-        <thead><tr>${header}</tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>`;
-    }
-  ).join('');
+        const header =
+          `<th></th>` +
+          table.groups
+            .map(
+              (g: { label: string; infinitive: string; forms: string[] }) =>
+                `<th>${escapeHtml(g.label)}</th>`
+            )
+            .join('');
+
+        return `<div class="table-card ${isOpen ? 'open' : ''}">
+        <button class="table-toggle" data-table-toggle="${escapeHtml(table.tense)}" aria-expanded="${isOpen}">
+          <span class="table-toggle-icon">${isOpen ? '▼' : '▶'}</span>
+          ${escapeHtml(table.tense)}
+        </button>
+        <div class="table-content" style="display: ${isOpen ? 'block' : 'none'};">
+          <table class="conjugation-table">
+            <thead><tr>${header}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
+      }
+    )
+    .join('');
+
+  const tabsHtml = Object.keys(tabLabels)
+    .map(
+      (key) =>
+        `<button data-table-tab="${key}" class="table-tab ${state.tablesTab === key ? 'active' : ''}">${tabLabels[key]}</button>`
+    )
+    .join('');
 
   return `<div class="panel">
     <h2>Vervoegingstabellen</h2>
     <p class="muted">Overzicht van regelmatige vervoegingen per tijd en groep.</p>
+    <div class="table-tabs">${tabsHtml}</div>
     ${tablesHtml}
+    <div class="table-actions">
+      <button id="btn-expand-all" class="reveal subtle">Alles uitklappen</button>
+      <button id="btn-collapse-all" class="reveal subtle">Alles inklappen</button>
+    </div>
     <h3>Onregelmatige participia</h3>
     <p class="muted">${escapeHtml(IRREGULAR_PARTICIPLE_RULES)}</p>
   </div>`;
