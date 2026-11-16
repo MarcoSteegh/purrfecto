@@ -129,6 +129,20 @@ const cases: [string, string | undefined, string][] = [
   ['lavarse pluscuamperfecto yo', g('lavarse', 1, KPPC), 'había lavado'],
   ['despertarse presente perfecto yo', g('despertarse', 1, KP), 'he despertado'],
   ['acostarse presente perfecto tú', g('acostarse', 2, KP), 'has acostado'],
+  // onregelmatige participia
+  ['abrir presente perfecto yo', g('abrir', 1, KP), 'he abierto'],
+  ['escribir presente perfecto yo', g('escribir', 1, KP), 'he escrito'],
+  ['morir presente perfecto yo', g('morir', 1, KP), 'he muerto'],
+  ['romper presente perfecto yo', g('romper', 1, KP), 'he roto'],
+  ['volver presente perfecto yo', g('volver', 1, KP), 'he vuelto'],
+  ['freír presente perfecto yo', g('freír', 1, KP), 'he frito'],
+  ['imprimir presente perfecto yo', g('imprimir', 1, KP), 'he impreso'],
+  ['resolver presente perfecto yo', g('resolver', 1, KP), 'he resuelto'],
+  ['cubrir presente perfecto yo', g('cubrir', 1, KP), 'he cubierto'],
+  ['descubrir presente perfecto yo', g('descubrir', 1, KP), 'he descubierto'],
+  ['abrir pluscuamperfecto yo', g('abrir', 1, KPPC), 'había abierto'],
+  ['volver futuro perfecto yo', g('volver', 1, KFP), 'habré vuelto'],
+  ['morir subj presente perfecto yo', g('morir', 1, KSPP), 'haya muerto'],
 ];
 
 let fail = 0;

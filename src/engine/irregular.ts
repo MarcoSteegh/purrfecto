@@ -1171,6 +1171,25 @@ const PARTICIPLES: Record<string, string> = {
   ver: 'visto',
   oír: 'oído',
   leer: 'leído',
+  // Reguliere werkwoorden met onregelmatig participio
+  abrir: 'abierto',
+  cubrir: 'cubierto',
+  descubrir: 'descubierto',
+  escribir: 'escrito',
+  freír: 'frito',
+  imprimir: 'impreso',
+  morir: 'muerto',
+  resolver: 'resuelto',
+  romper: 'roto',
+  volver: 'vuelto',
+  // Samengestelde participia (prefix + onregelmatig participio)
+  deshacer: 'deshecho',
+  rehacer: 'rehecho',
+  componer: 'compuesto',
+  descomponer: 'descompuesto',
+  proponer: 'propuesto',
+  suponer: 'supuesto',
+  oponer: 'opuesto',
 };
 
 export function lookupIrregular(
