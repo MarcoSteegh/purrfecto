@@ -12,9 +12,11 @@
     "lint:fix": "eslint src --ext .ts --fix",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
+    "lighthouse": "npx lhci autorun",
     "prepare": "husky"
   },
   "devDependencies": {
+    "@lhci/cli": "^0.16.1",
     "@typescript-eslint/eslint-plugin": "^8.72.2",
     "@typescript-eslint/parser": "^8.72.2",
     "eslint": "^10.15.0",
