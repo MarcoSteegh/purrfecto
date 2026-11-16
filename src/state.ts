@@ -31,4 +31,5 @@ export const state = {
   showSummaryView: false,
   isOnline: navigator.onLine,
   queueFilter: 'due' as 'due' | 'all' | 'hard',
+  listenersBound: false,
 };

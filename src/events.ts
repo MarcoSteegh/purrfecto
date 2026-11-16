@@ -17,7 +17,12 @@ function focusFirstInteractive(): void {
   if (first) first.focus();
 }
 
-export function bindEvents(): void {
+/** Gedelegeerde listeners — slechts eenmaal binden. */
+function bindDelegatedEvents(): void {
+  // Voorkom dubbele listeners bij herhaalde renders
+  if (state.listenersBound) return;
+  state.listenersBound = true;
+
   // ── Gedelegeerde click-handler (één listener op de container) ──
   state.app.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
@@ -177,7 +182,12 @@ export function bindEvents(): void {
     }
   });
 
-  // ── Directe bindings voor specifieke events (submit, input) ──
+  // Offline status
+  updateOnlineStatus();
+}
+
+/** Directe bindings — bij elke render opnieuw binden (elementen zijn nieuw). */
+function bindDirectEvents(): void {
   const typeForm = state.app.querySelector('#type-form');
   typeForm?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -191,6 +201,11 @@ export function bindEvents(): void {
       state.typedAnswer = typeInput.value;
     });
   }
+}
+
+export function bindEvents(): void {
+  bindDelegatedEvents();
+  bindDirectEvents();
 }
 
 // ── Globale keyboard handlers ──
