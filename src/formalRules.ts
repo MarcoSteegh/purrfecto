@@ -71,6 +71,55 @@ export const STEM_CHANGE_RULES: Record<string, string> = {
 export const IRREGULAR_PARTICIPLE_RULES: string =
   'Onregelmatige participia: abierto (abrir), cubierto (cubrir), descubierto (descubrir), escrito (escribir), frito (freír), impreso (imprimir), muerto (morir), resuelto (resolver), roto (romper), vuelto (volver), deshecho (deshacer), rehecho (rehacer), compuesto (componer), descompuesto (descomponer), propuesto (proponer), supuesto (suponer), opuesto (oponer), maldito (maldecir), bendito (bendecir), predicho (predecir), contradicho (contradecir), satisfecho (satisfacer), encubierto (encubrir), corrupto (corromper), devuelto (devolver), envuelto (envolver), revuelto (revolver), dispuesto (disponer), expuesto (exponer), impuesto (imponer), hecho (hacer), dicho (decir), puesto (poner), visto (ver), oído (oír), leído (leer), traído (traer), sido (ser), ido (ir), estado (estar), habido (haber), podido (poder), querido (querer), sabido (saber), salido (salir).';
 
+/** Tabel van onregelmatige participia (voltooid deelwoorden) voor de UI. */
+export const IRREGULAR_PARTICIPLE_TABLE: { infinitive: string; participle: string }[] = [
+  { infinitive: 'abrir', participle: 'abierto' },
+  { infinitive: 'bendecir', participle: 'bendito' },
+  { infinitive: 'componer', participle: 'compuesto' },
+  { infinitive: 'contradecir', participle: 'contradicho' },
+  { infinitive: 'corromper', participle: 'corrupto' },
+  { infinitive: 'cubrir', participle: 'cubierto' },
+  { infinitive: 'descubrir', participle: 'descubierto' },
+  { infinitive: 'descomponer', participle: 'descompuesto' },
+  { infinitive: 'deshacer', participle: 'deshecho' },
+  { infinitive: 'devolver', participle: 'devuelto' },
+  { infinitive: 'decir', participle: 'dicho' },
+  { infinitive: 'disponer', participle: 'dispuesto' },
+  { infinitive: 'encubrir', participle: 'encubierto' },
+  { infinitive: 'envolver', participle: 'envuelto' },
+  { infinitive: 'escribir', participle: 'escrito' },
+  { infinitive: 'estar', participle: 'estado' },
+  { infinitive: 'exponer', participle: 'expuesto' },
+  { infinitive: 'freír', participle: 'frito' },
+  { infinitive: 'haber', participle: 'habido' },
+  { infinitive: 'hacer', participle: 'hecho' },
+  { infinitive: 'imponer', participle: 'impuesto' },
+  { infinitive: 'imprimir', participle: 'impreso' },
+  { infinitive: 'ir', participle: 'ido' },
+  { infinitive: 'leer', participle: 'leído' },
+  { infinitive: 'maldecir', participle: 'maldito' },
+  { infinitive: 'morir', participle: 'muerto' },
+  { infinitive: 'oír', participle: 'oído' },
+  { infinitive: 'oponer', participle: 'opuesto' },
+  { infinitive: 'poder', participle: 'podido' },
+  { infinitive: 'poner', participle: 'puesto' },
+  { infinitive: 'predecir', participle: 'predicho' },
+  { infinitive: 'proponer', participle: 'propuesto' },
+  { infinitive: 'querer', participle: 'querido' },
+  { infinitive: 'rehacer', participle: 'rehecho' },
+  { infinitive: 'resolver', participle: 'resuelto' },
+  { infinitive: 'revolver', participle: 'revuelto' },
+  { infinitive: 'romper', participle: 'roto' },
+  { infinitive: 'saber', participle: 'sabido' },
+  { infinitive: 'salir', participle: 'salido' },
+  { infinitive: 'satisfacer', participle: 'satisfecho' },
+  { infinitive: 'ser', participle: 'sido' },
+  { infinitive: 'suponer', participle: 'supuesto' },
+  { infinitive: 'traer', participle: 'traído' },
+  { infinitive: 'ver', participle: 'visto' },
+  { infinitive: 'volver', participle: 'vuelto' },
+];
+
 export const EXAMPLE_CONJUGATION_TABLES: {
   tense: string;
   groups: { label: string; infinitive: string; forms: string[] }[];
