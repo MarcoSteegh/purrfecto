@@ -260,6 +260,14 @@ const HABER_SUBJ_RA = {
   [P.Vosotros]: 'hubierais',
   [P.Ellos]: 'hubieran',
 };
+const HABER_SUBJ_SE = {
+  [P.Yo]: 'hubiese',
+  [P.Tu]: 'hubieses',
+  [P.El]: 'hubiese',
+  [P.Nosotros]: 'hubiésemos',
+  [P.Vosotros]: 'hubieseis',
+  [P.Ellos]: 'hubiesen',
+};
 const HABER_IMP: Partial<Record<Person, string>> = {
   [P.Tu]: 'he',
   [P.El]: 'haya',
@@ -1023,6 +1031,7 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
     indicativo_condicional_simple: HABER_COND,
     subjuntivo_presente: HABER_SUBJ,
     subjuntivo_preterito_imperfecto_ra: HABER_SUBJ_RA,
+    subjuntivo_preterito_imperfecto_se: HABER_SUBJ_SE,
     imperativo_afirmativo: HABER_IMP,
   },
   hacer: {

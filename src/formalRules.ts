@@ -32,8 +32,29 @@ export const TENSE_RULES: Record<string, string> = {
     'Samengestelde tijd: haber (subjuntivo presente) + participio. Zelfde participio-regels als het perfecto.',
   'subjuntivo_preterito_pluscuamperfecto_(-ra)':
     'Samengestelde tijd: haber (subjuntivo imperfecto -ra) + participio. Zelfde participio-regels als het perfecto.',
+  subjuntivo_preterito_imperfecto_se:
+    'Regelmatige vervoeging: stam + eindingen (ase, ases, ase, ásemos, aseis, asen voor -ar; iese, ieses, iese, iésemos, ieseis, iesen voor -er/-ir). Alternatieve vorm van het subjuntivo imperfecto (-ra).',
+  'subjuntivo_preterito_pluscuamperfecto_(-se)':
+    'Samengestelde tijd: haber (subjuntivo imperfecto -se) + participio. Zelfde participio-regels als het perfecto.',
   imperativo_negativo:
     'Ontkennende gebiedende wijs: "no" + subjuntivo presente. Zelfde stamveranderingen als het subjuntivo presente.',
+  // Progresieve tijden
+  indicativo_presente_progresivo:
+    'Samengestelde tijd: estar (presente) + gerundio. Gerundio: -ar → -ando, -er/-ir → -iendo (met stamveranderingen e→i, o→u).',
+  indicativo_preterito_imperfecto_progresivo:
+    'Samengestelde tijd: estar (imperfecto) + gerundio. Zelfde gerundio-regels als het presente progresivo.',
+  indicativo_futuro_progresivo:
+    'Samengestelde tijd: estar (futuro) + gerundio. Zelfde gerundio-regels als het presente progresivo.',
+  indicativo_condicional_progresivo:
+    'Samengestelde tijd: estar (condicional) + gerundio. Zelfde gerundio-regels als het presente progresivo.',
+  subjuntivo_presente_progresivo:
+    'Samengestelde tijd: estar (subjuntivo presente) + gerundio. Zelfde gerundio-regels als het presente progresivo.',
+  'subjuntivo_preterito_imperfecto_progresivo_(-ra)':
+    'Samengestelde tijd: estar (subjuntivo imperfecto -ra) + gerundio. Zelfde gerundio-regels als het presente progresivo.',
+  indicativo_preterito_anterior:
+    'Samengestelde tijd: haber (pretérito indefinido) + participio. Zeldzaam, voornamelijk in literaire teksten.',
+  'subjuntivo_futuro_(-ra)':
+    'Regelmatige vervoeging: infinitief + eindingen (e, es, e, emos, eis, en). Zeldzaam in modern Spaans.',
 };
 
 export const STEM_CHANGE_RULES: Record<string, string> = {

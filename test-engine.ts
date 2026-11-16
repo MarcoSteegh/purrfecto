@@ -167,6 +167,82 @@ const cases: [string, string | undefined, string][] = [
   ['expuesto presente perfecto yo', g('exponer', 1, KP), 'he expuesto'],
   ['impuesto presente perfecto yo', g('imponer', 1, KP), 'he impuesto'],
   ['contradicho presente perfecto yo', g('contradecir', 1, KP), 'he contradicho'],
+  // C1-C2 tijden
+  // -se varianten
+  [
+    'hablar subj imperfecto se yo',
+    g('hablar', 1, tenseKey('subjuntivo', 'Pretérito imperfecto se')),
+    'hablase',
+  ],
+  [
+    'hablar subj pluscuamperfecto se yo',
+    g('hablar', 1, tenseKey('subjuntivo', 'Pretérito pluscuamperfecto (-se)')),
+    'hubiese hablado',
+  ],
+  // Progresieve tijden
+  [
+    'hablar presente progresivo yo',
+    g('hablar', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy hablando',
+  ],
+  [
+    'comer presente progresivo yo',
+    g('comer', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy comiendo',
+  ],
+  [
+    'vivir presente progresivo yo',
+    g('vivir', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy viviendo',
+  ],
+  [
+    'pedir presente progresivo yo',
+    g('pedir', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy pidiendo',
+  ],
+  [
+    'dormir presente progresivo yo',
+    g('dormir', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy durmiendo',
+  ],
+  [
+    'hablar imperfecto progresivo yo',
+    g('hablar', 1, tenseKey('indicativo', 'Pretérito imperfecto progresivo')),
+    'estaba hablando',
+  ],
+  [
+    'hablar futuro progresivo yo',
+    g('hablar', 1, tenseKey('indicativo', 'Futuro progresivo')),
+    'estaré hablando',
+  ],
+  [
+    'hablar condicional progresivo yo',
+    g('hablar', 1, tenseKey('indicativo', 'Condicional progresivo')),
+    'estaría hablando',
+  ],
+  [
+    'hablar subj presente progresivo yo',
+    g('hablar', 1, tenseKey('subjuntivo', 'Presente progresivo')),
+    'esté hablando',
+  ],
+  [
+    'hablar subj imperfecto progresivo yo',
+    g('hablar', 1, tenseKey('subjuntivo', 'Pretérito imperfecto progresivo (-ra)')),
+    'estuviera hablando',
+  ],
+  // Pretérito anterior
+  [
+    'hablar preterito anterior yo',
+    g('hablar', 1, tenseKey('indicativo', 'Pretérito anterior')),
+    'hube hablado',
+  ],
+  [
+    'ser preterito anterior yo',
+    g('ser', 1, tenseKey('indicativo', 'Pretérito anterior')),
+    'hube sido',
+  ],
+  // Subjuntivo futuro (-ra)
+  ['hablar subj futuro ra yo', g('hablar', 1, tenseKey('subjuntivo', 'Futuro (-ra)')), 'hablare'],
 ];
 
 let fail = 0;

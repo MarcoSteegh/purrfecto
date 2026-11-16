@@ -88,6 +88,33 @@ const SUBJ_IMP_RA: Record<'ar' | 'er' | 'ir', Endings> = {
     [P.Ellos]: 'ieran',
   },
 };
+// Subjuntivo imperfecto (-se): alternatieve vorm van -ra
+const SUBJ_IMP_SE: Record<'ar' | 'er' | 'ir', Endings> = {
+  ar: {
+    [P.Yo]: 'ase',
+    [P.Tu]: 'ases',
+    [P.El]: 'ase',
+    [P.Nosotros]: 'ásemos',
+    [P.Vosotros]: 'aseis',
+    [P.Ellos]: 'asen',
+  },
+  er: {
+    [P.Yo]: 'iese',
+    [P.Tu]: 'ieses',
+    [P.El]: 'iese',
+    [P.Nosotros]: 'iésemos',
+    [P.Vosotros]: 'ieseis',
+    [P.Ellos]: 'iesen',
+  },
+  ir: {
+    [P.Yo]: 'iese',
+    [P.Tu]: 'ieses',
+    [P.El]: 'iese',
+    [P.Nosotros]: 'iésemos',
+    [P.Vosotros]: 'ieseis',
+    [P.Ellos]: 'iesen',
+  },
+};
 const IMPERATIVO: Record<'ar' | 'er' | 'ir', Endings> = {
   ar: { [P.Tu]: 'a', [P.El]: 'e', [P.Nosotros]: 'emos', [P.Vosotros]: 'ad', [P.Ellos]: 'en' },
   er: { [P.Tu]: 'e', [P.El]: 'a', [P.Nosotros]: 'amos', [P.Vosotros]: 'id', [P.Ellos]: 'an' },
@@ -151,6 +178,7 @@ const ENDINGS_FOR: Record<string, Record<'ar' | 'er' | 'ir', Endings>> = {
   indicativo_condicional_simple: { ar: CONDICIONAL, er: CONDICIONAL, ir: CONDICIONAL },
   subjuntivo_presente: SUBJ_PRES,
   subjuntivo_preterito_imperfecto_ra: SUBJ_IMP_RA,
+  subjuntivo_preterito_imperfecto_se: SUBJ_IMP_SE,
   imperativo_afirmativo: IMPERATIVO,
 };
 
@@ -165,6 +193,7 @@ function changeFor(
     tenseKey === 'indicativo_presente' ||
     tenseKey === 'subjuntivo_presente' ||
     tenseKey === 'subjuntivo_preterito_imperfecto_ra' ||
+    tenseKey === 'subjuntivo_preterito_imperfecto_se' ||
     tenseKey === 'imperativo_afirmativo' ||
     tenseKey === 'imperativo_negativo';
   const isIndef = tenseKey === 'indicativo_preterito_indefinido';
@@ -217,6 +246,15 @@ const COMPOUND_TENSE_MAP: Record<string, string> = {
   indicativo_condicional_perfecto: 'indicativo_condicional_simple', // habría hablado
   subjuntivo_presente_perfecto: 'subjuntivo_presente', // haya hablado
   'subjuntivo_preterito_pluscuamperfecto_(-ra)': 'subjuntivo_preterito_imperfecto_ra', // hubiera hablado
+  'subjuntivo_preterito_pluscuamperfecto_(-se)': 'subjuntivo_preterito_imperfecto_se', // hubiese hablado
+  indicativo_preterito_anterior: 'indicativo_preterito_indefinido', // hube hablado
+  // Progresieve tijden: estar + gerundio
+  indicativo_presente_progresivo: 'indicativo_presente', // estoy hablando
+  indicativo_preterito_imperfecto_progresivo: 'indicativo_preterito_imperfecto', // estaba hablando
+  indicativo_futuro_progresivo: 'indicativo_futuro_simple', // estaré hablando
+  indicativo_condicional_progresivo: 'indicativo_condicional_simple', // estaría hablando
+  subjuntivo_presente_progresivo: 'subjuntivo_presente', // esté hablando
+  'subjuntivo_preterito_imperfecto_progresivo_(-ra)': 'subjuntivo_preterito_imperfecto_ra', // estuviera hablando
 };
 
 /** Bereken het participio van een regelmatig werkwoord. */
@@ -247,6 +285,39 @@ export class ConjugationEngine {
     tenseKey: string,
     person: Person
   ): { form: string; explanation: string; formalExplanation: string } | null {
+    // 0a. Progresieve tijden: estar + gerundio
+    const estarTenseKey = COMPOUND_TENSE_MAP[tenseKey];
+    if (estarTenseKey && tenseKey.includes('progresivo')) {
+      const base = verb.infinitive.endsWith('se') ? verb.infinitive.slice(0, -2) : verb.infinitive;
+      const stem = base.slice(0, -2);
+      const ending = base.slice(-2);
+      let gerundio: string | null = null;
+      if (ending === 'ar') {
+        gerundio = stem + 'ando';
+      } else if (ending === 'er' || ending === 'ir') {
+        const irr = verb.irregularity_type ?? '';
+        let gStem = stem;
+        if (irr.includes('e_i') || irr.includes('e_i_gu')) {
+          // pedir → pidiendo, seguir → siguiendo
+          const idx = gStem.lastIndexOf('e');
+          if (idx !== -1) gStem = gStem.slice(0, idx) + 'i' + gStem.slice(idx + 1);
+        } else if (irr.includes('o_ue')) {
+          // dormir → durmiendo, morir → muriendo
+          const idx = gStem.lastIndexOf('o');
+          if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
+        }
+        gerundio = gStem + 'iendo';
+      }
+      if (!gerundio) return null;
+      const estarLookup = lookupIrregular('estar', estarTenseKey, person);
+      if (!estarLookup) return null;
+      return {
+        form: `${estarLookup.form} ${gerundio}`,
+        explanation: `Progresieve tijd: "${estarLookup.form}" + gerundio "${gerundio}".`,
+        formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
+      };
+    }
+
     // 0. Samengestelde tijden: haber + participio
     const haberTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (haberTenseKey) {
@@ -263,7 +334,7 @@ export class ConjugationEngine {
     }
 
     // Subjuntivo futuro: eindingen worden toegevoegd aan de volledige infinitive (niet de stem)
-    if (tenseKey === 'subjuntivo_futuro') {
+    if (tenseKey === 'subjuntivo_futuro' || tenseKey === 'subjuntivo_futuro_(-ra)') {
       const SUBJ_FUT_ENDINGS: Endings = {
         [P.Yo]: 'e',
         [P.Tu]: 'es',
@@ -277,7 +348,7 @@ export class ConjugationEngine {
       return {
         form: `${verb.infinitive}${suffix}`,
         explanation: `Subjuntivo futuro: "${verb.infinitive}" + "${suffix}".`,
-        formalExplanation: `${TENSE_RULES['subjuntivo_futuro'] ?? ''}`,
+        formalExplanation: `${TENSE_RULES[tenseKey] ?? TENSE_RULES['subjuntivo_futuro'] ?? ''}`,
       };
     }
 
