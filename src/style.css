@@ -8,7 +8,8 @@
   --accent-text: #ffffff;
   --danger: #b3402e;
   --ok: #2e7d4f;
-  --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Ubuntu', sans-serif;
+  --font-ui: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Lora', Georgia, serif;
 }
 [data-theme="dark"] {
   --bg: #2a1f18;
@@ -29,7 +30,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-family);
+  font-family: var(--font-ui);
   min-height: 100vh;
 }
 
@@ -348,7 +349,8 @@ main {
   font-style: italic;
 }
 .sentence-es {
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-weight: 500;
   margin-bottom: 0.25rem;
 }
 .sentence-nl {
