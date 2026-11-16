@@ -431,6 +431,37 @@ main {
   color: #1f1f1f;
 }
 
+/* Update banner (PWA) */
+.update-banner {
+  background: var(--accent);
+  color: var(--accent-text);
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1001;
+}
+
+.update-banner p {
+  margin: 0;
+}
+
+.update-banner .reveal {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+  background: var(--accent-text);
+  color: var(--accent);
+  border: none;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
 /* Error boundary */
 .error-boundary {
   text-align: center;

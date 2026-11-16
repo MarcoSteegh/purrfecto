@@ -1,5 +1,6 @@
 import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
+import { registerSW } from 'virtual:pwa-register';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
 window.addEventListener('error', (event) => {
@@ -8,6 +9,26 @@ window.addEventListener('error', (event) => {
 
 window.addEventListener('unhandledrejection', (event) => {
   console.error('[Purrfecto] Onverwerkte promise-afwijzing:', event.reason);
+});
+
+// ---------- Service Worker registratie (PWA) ----------
+const updateSW = registerSW({
+  onNeedRefresh() {
+    // Nieuwe versie beschikbaar — toon een melding
+    const banner = document.createElement('div');
+    banner.className = 'update-banner';
+    banner.innerHTML = `
+      <p>Er is een nieuwe versie beschikbaar.</p>
+      <button id="btn-update" class="reveal">Opnieuw laden</button>
+    `;
+    document.body.prepend(banner);
+    document.getElementById('btn-update')?.addEventListener('click', () => {
+      updateSW(true);
+    });
+  },
+  onOfflineReady() {
+    console.log('[Purrfecto] App is klaar voor offline gebruik.');
+  },
 });
 
 // ---------- Init ----------
