@@ -349,6 +349,52 @@ function renderStats(): string {
           .join('')
       : '<tr><td colspan="4" class="muted">Nog geen fouten — goed bezig!</td></tr>';
 
+  // Foutanalyse per werkwoordgroep / fouttype
+  const errorCategories: Map<
+    string,
+    { category: string; cards: number; correct: number; incorrect: number }
+  > = new Map();
+  for (const c of reviewed) {
+    let category = 'Regelmatig';
+    const irr = c.verb.irregularity_type ?? 'regular';
+    if (irr === 'fully_irregular') category = 'Volledig onregelmatig';
+    else if (irr.includes('stem_change')) category = 'Stamverandering';
+    else if (irr === 'go_verb') category = 'Go-verb (-go)';
+    else if (irr === 'zc_verb') category = 'Zc-verb (z→c)';
+    else if (irr === 'gug_verb') category = 'Gu-g-verb (gu→g)';
+    else if (c.tense.id >= 9) category = 'Samengestelde tijd';
+    else if (irr === 'regular') category = 'Regelmatig';
+
+    const entry = errorCategories.get(category) ?? { category, cards: 0, correct: 0, incorrect: 0 };
+    entry.cards += 1;
+    entry.correct += c.totalCorrect;
+    entry.incorrect += c.totalIncorrect;
+    errorCategories.set(category, entry);
+  }
+  const categoryRows = [...errorCategories.values()]
+    .filter((e) => e.incorrect > 0)
+    .sort((a, b) => {
+      const accA = a.correct + a.incorrect > 0 ? a.correct / (a.correct + a.incorrect) : 1;
+      const accB = b.correct + b.incorrect > 0 ? b.correct / (b.correct + b.incorrect) : 1;
+      return accA - accB;
+    })
+    .map((e) => {
+      const acc =
+        e.correct + e.incorrect > 0
+          ? Math.round((e.correct / (e.correct + e.incorrect)) * 100)
+          : 100;
+      return `<tr><td>${escapeHtml(e.category)}</td><td>${e.cards}</td><td>${e.correct}</td><td>${e.incorrect}</td><td>${acc}%</td></tr>`;
+    })
+    .join('');
+
+  const categoryTable =
+    categoryRows.length > 0
+      ? `<table class="stats-table">
+           <thead><tr><th>Categorie</th><th>Kaarten</th><th>Juist</th><th>Fouten</th><th>Accuracy</th></tr></thead>
+           <tbody>${categoryRows}</tbody>
+         </table>`
+      : '<p class="muted">Nog geen fouten — goed bezig!</p>';
+
   return `<div class="panel">
     <h2>Statistieken</h2>
     <div class="statgrid">
@@ -370,6 +416,10 @@ function renderStats(): string {
       <thead><tr><th>Werkwoord</th><th>Juist</th><th>Fouten</th><th>Accuracy</th></tr></thead>
       <tbody>${verbRows}</tbody>
     </table>
+
+    <h3>Foutanalyse per categorie</h3>
+    <p class="muted">Overzicht van fouten per werkwoordgroep en fouttype.</p>
+    ${categoryTable}
   </div>`;
 }
 
