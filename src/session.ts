@@ -2,6 +2,7 @@ import { state } from './state';
 import { Grade } from './types';
 import { nextCard } from './queue';
 import { renderSafe } from './renderer';
+import * as storage from './storage';
 
 export function startSession(): void {
   state.session = {
@@ -34,6 +35,25 @@ export function recordGrade(grade: Grade, wasTypedCorrect: boolean): void {
       state.session!.easy += 1;
       break;
   }
+  updateStreak();
+}
+
+/** Update de daily streak (niet-opdringerig — geen straf bij missen). */
+function updateStreak(): void {
+  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  if (state.settings.lastPracticeDate === today) return; // al geteld vandaag
+
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  if (state.settings.lastPracticeDate === yesterday) {
+    state.settings.currentStreak += 1;
+  } else {
+    state.settings.currentStreak = 1; // nieuwe streak (geen straf, gewoon opnieuw beginnen)
+  }
+  state.settings.lastPracticeDate = today;
+  if (state.settings.currentStreak > state.settings.longestStreak) {
+    state.settings.longestStreak = state.settings.currentStreak;
+  }
+  storage.saveSettings(state.settings);
 }
 
 export function showSummary(): void {

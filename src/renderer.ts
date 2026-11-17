@@ -124,10 +124,16 @@ function btn(label: string, v: View): string {
 }
 
 function renderNav(): string {
+  const streak = state.settings.currentStreak;
+  const streakBadge =
+    streak > 0
+      ? `<span class="streak-badge" title="${streak} dag${streak === 1 ? '' : 'en'} op rij geoefend">🔥 ${streak}</span>`
+      : '';
   return `
     <nav class="topbar">
       <img class="logo" src="/Vrolijke Spaanse Kat met Waaier.ico" alt="${APP_NAME} logo" width="32" height="32" />
       <h1>${APP_NAME}</h1>
+      ${streakBadge}
       <div class="navbtns">
         ${btn('Oefenen', 'practice')}
         ${btn('Tabellen', 'tables')}
@@ -369,6 +375,26 @@ function renderSettings(): string {
   </div>`;
 }
 
+/** Milestone-badges (niet-opdringerig — alleen tonen als behaald). */
+function renderMilestones(current: number, longest: number): string {
+  const milestones = [
+    { days: 3, label: '3 dagen op rij', emoji: '🌱' },
+    { days: 7, label: 'Een week!', emoji: '🌿' },
+    { days: 14, label: 'Twee weken!', emoji: '🌳' },
+    { days: 30, label: 'Een maand!', emoji: '🏆' },
+    { days: 100, label: '100 dagen!', emoji: '👑' },
+  ];
+  const badges = milestones
+    .filter((m) => longest >= m.days)
+    .map(
+      (m) =>
+        `<span class="milestone-badge ${current >= m.days ? 'active' : ''}" title="${m.label}">${m.emoji} ${m.label}</span>`
+    )
+    .join('');
+  if (!badges) return '<p class="muted">Begin met oefenen om badges te verdienen!</p>';
+  return `<div class="milestones">${badges}</div>`;
+}
+
 function renderStats(): string {
   const all = [...state.cards.values()];
   const reviewed = all.filter((c) => c.lastReviewed !== null);
@@ -489,6 +515,21 @@ function renderStats(): string {
       <div class="stat"><b>${correct}</b><span>juist</span></div>
       <div class="stat"><b>${incorrect}</b><span>fout</span></div>
       <div class="stat"><b>${streaks.length ? Math.max(...streaks) : 0}</b><span>beste streak</span></div>
+    </div>
+
+    <div class="streak-section">
+      <h3>🔥 Oefenstreak</h3>
+      <div class="streak-info">
+        <div class="streak-current">
+          <b>${state.settings.currentStreak}</b>
+          <span>dagen op rij</span>
+        </div>
+        <div class="streak-best">
+          <b>${state.settings.longestStreak}</b>
+          <span>beste streak ooit</span>
+        </div>
+      </div>
+      ${renderMilestones(state.settings.currentStreak, state.settings.longestStreak)}
     </div>
 
     <h3>Moeilijkste kaarten</h3>

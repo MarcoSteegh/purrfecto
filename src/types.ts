@@ -95,6 +95,10 @@ export interface UserSettings {
   queueFilter: QueueFilter;
   /** Automatische backup naar IndexedDB bij wijziging (valveiligheid bij localStorage-verlies). */
   autoBackupEnabled: boolean;
+  // Gamification (niet-opdringerig)
+  currentStreak: number; // huidige streak (dagen op rij)
+  longestStreak: number; // beste streak ooit
+  lastPracticeDate: string; // ISO datum (YYYY-MM-DD) van laatste oefendag
   storageVersion: number;
 }
 
@@ -112,5 +116,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   clozeMode: false,
   queueFilter: 'due',
   autoBackupEnabled: true,
+  currentStreak: 0,
+  longestStreak: 0,
+  lastPracticeDate: '',
   storageVersion: STORAGE_VERSION,
 };

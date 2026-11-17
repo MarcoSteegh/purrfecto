@@ -125,10 +125,10 @@ const cases: [string, string | undefined, string][] = [
   ['salir subj presente perfecto yo', g('salir', 1, KSPP), 'haya salido'],
   ['traer subj pluscuamperfecto yo', g('traer', 1, KSMP), 'hubiera traído'],
   // reflexieve werkwoorden in samengestelde tijden (se moet worden gestript)
-  ['lavarse presente perfecto yo', g('lavarse', 1, KP), 'he lavado'],
-  ['lavarse pluscuamperfecto yo', g('lavarse', 1, KPPC), 'había lavado'],
-  ['despertarse presente perfecto yo', g('despertarse', 1, KP), 'he despertado'],
-  ['acostarse presente perfecto tú', g('acostarse', 2, KP), 'has acostado'],
+  ['lavarse presente perfecto yo', g('lavarse', 1, KP), 'me he lavado'],
+  ['lavarse pluscuamperfecto yo', g('lavarse', 1, KPPC), 'me había lavado'],
+  ['despertarse presente perfecto yo', g('despertarse', 1, KP), 'me he despertado'],
+  ['acostarse presente perfecto tú', g('acostarse', 2, KP), 'te has acostado'],
   // onregelmatige participia
   ['abrir presente perfecto yo', g('abrir', 1, KP), 'he abierto'],
   ['escribir presente perfecto yo', g('escribir', 1, KP), 'he escrito'],

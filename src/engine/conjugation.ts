@@ -311,8 +311,23 @@ export class ConjugationEngine {
       if (!gerundio) return null;
       const estarLookup = lookupIrregular('estar', estarTenseKey, person);
       if (!estarLookup) return null;
+      // Reflexieve werkwoorden: voeg het reflexief pronomen toe (lavarse → me estoy lavando)
+      const isReflexive = verb.infinitive.endsWith('se');
+      const reflexivePronoun = isReflexive
+        ? ({
+            [Person.Yo]: 'me',
+            [Person.Tu]: 'te',
+            [Person.El]: 'se',
+            [Person.Nosotros]: 'nos',
+            [Person.Vosotros]: 'os',
+            [Person.Ellos]: 'se',
+          }[person] ?? '')
+        : '';
+      const form = reflexivePronoun
+        ? `${reflexivePronoun} ${estarLookup.form} ${gerundio}`
+        : `${estarLookup.form} ${gerundio}`;
       return {
-        form: `${estarLookup.form} ${gerundio}`,
+        form,
         explanation: `Progresieve tijd: "${estarLookup.form}" + gerundio "${gerundio}".`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
@@ -321,16 +336,30 @@ export class ConjugationEngine {
     // 0. Samengestelde tijden: haber + participio
     const haberTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (haberTenseKey) {
-      const reflPronoun = verb.infinitive.endsWith('se') ? 'me ' : '';
       const bareInf = verb.infinitive.replace(/se$/, '');
       let participle = getIrregularParticiple(bareInf);
       if (!participle) participle = getParticiple(bareInf);
       if (!participle) return null;
       const haberLookup = lookupIrregular('haber', haberTenseKey, person);
       if (!haberLookup) return null;
+      // Reflexieve werkwoorden: voeg het reflexief pronomen toe (lavarse → me he lavado, te has lavado, se ha lavado, enz.)
+      const isReflexive = verb.infinitive.endsWith('se');
+      const reflexivePronoun = isReflexive
+        ? ({
+            [Person.Yo]: 'me',
+            [Person.Tu]: 'te',
+            [Person.El]: 'se',
+            [Person.Nosotros]: 'nos',
+            [Person.Vosotros]: 'os',
+            [Person.Ellos]: 'se',
+          }[person] ?? '')
+        : '';
+      const form = reflexivePronoun
+        ? `${reflexivePronoun} ${haberLookup.form} ${participle}`
+        : `${haberLookup.form} ${participle}`;
       return {
-        form: `${reflPronoun}${haberLookup.form} ${participle}`,
-        explanation: `Samengestelde tijd: "${reflPronoun}${haberLookup.form}" + participio "${participle}".`,
+        form,
+        explanation: `Samengestelde tijd: "${haberLookup.form}" + participio "${participle}".`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }

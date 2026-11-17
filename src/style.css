@@ -459,6 +459,83 @@ select {
   transition: top 0.3s;
 }
 
+/* Streak badge (topbar) */
+.streak-badge {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--bg);
+  padding: 0.25rem 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* Streak section (stats page) */
+.streak-section {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.streak-section h3 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.streak-info {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.streak-current,
+.streak-best {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.streak-current b,
+.streak-best b {
+  font-size: 1.75rem;
+  color: var(--accent);
+}
+
+.streak-current span,
+.streak-best span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Milestone badges */
+.milestones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.milestone-badge {
+  padding: 0.3rem 0.7rem;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.milestone-badge.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  opacity: 1;
+  font-weight: 600;
+}
+
 .skip-link:focus {
   top: 0;
 }
