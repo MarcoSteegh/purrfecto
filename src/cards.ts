@@ -69,6 +69,7 @@ function attachSentenceToCard(card: Card): void {
 /** Bouw kaarten voor alle verb×tense×person combinaties (met SR-state). */
 export async function buildCards(): Promise<void> {
   const now = Date.now();
+  const validKeys = new Set<string>();
   for (const v of state.verbs) {
     if (v.is_pro && !state.settings.proOnly) continue;
     // Reflexieve werkwoorden herken je aan de uitgang 'se' op de infinitief —
@@ -117,8 +118,13 @@ export async function buildCards(): Promise<void> {
         }
         // Koppel zin aan nieuwe of bestaande kaart
         attachSentenceToCard(card);
+        validKeys.add(key);
       }
     }
+  }
+  // Verwijder kaarten die niet meer geldig zijn (uitgeschakelde tijden/werkwoorden)
+  for (const k of [...state.cards.keys()]) {
+    if (!validKeys.has(k)) state.cards.delete(k);
   }
   attachSentences();
   await storage.saveCardsWithBackup(state.cards, state.settings);

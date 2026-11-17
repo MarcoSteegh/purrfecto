@@ -31,7 +31,11 @@ function bindDelegatedEvents(): void {
     const viewBtn = target.closest('[data-view]');
     if (viewBtn) {
       state.view = viewBtn.getAttribute('data-view') as View;
-      renderSafe();
+      if (state.view === 'practice' && !state.current) {
+        nextCard();
+      } else {
+        renderSafe();
+      }
       focusFirstInteractive();
       return;
     }
@@ -184,7 +188,11 @@ function bindDelegatedEvents(): void {
       else set.delete(id);
       state.settings.enabledTenseIds = [...set];
       storage.saveSettings(state.settings);
-      void buildCards();
+      void buildCards().then(() => {
+        state.queue = [];
+        state.current = null;
+        nextCard();
+      });
       return;
     }
 
@@ -193,7 +201,11 @@ function bindDelegatedEvents(): void {
       const cb = target as HTMLInputElement;
       state.settings.includeReflexive = cb.checked;
       storage.saveSettings(state.settings);
-      void buildCards();
+      void buildCards().then(() => {
+        state.queue = [];
+        state.current = null;
+        nextCard();
+      });
       return;
     }
 
@@ -202,7 +214,11 @@ function bindDelegatedEvents(): void {
       const cb = target as HTMLInputElement;
       state.settings.proOnly = cb.checked;
       storage.saveSettings(state.settings);
-      void buildCards();
+      void buildCards().then(() => {
+        state.queue = [];
+        state.current = null;
+        nextCard();
+      });
       return;
     }
 
