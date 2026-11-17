@@ -40,3 +40,46 @@ test.describe('Export van voortgang', () => {
     await page.click('[data-view="practice"]');
   });
 });
+
+test.describe('Export van statistieken', () => {
+  test.beforeEach(async ({ page }) => {
+    await resetApp(page);
+  });
+
+  test('exportStats genereert een geldig JSON-bestand met samenvatting en aggregaties', async ({
+    page,
+  }) => {
+    await gradeCard(page, 3);
+    await gradeCard(page, 2);
+    await gradeCard(page, 1);
+    await gradeCard(page, 1); // ook een incorrect antwoord voor error-stats
+
+    await page.click('[data-view="stats"]');
+    await page.waitForTimeout(300);
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.click('#btn-export-stats');
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toContain('conjugato-stats');
+
+    const filePath = await download.path();
+    expect(filePath).toBeTruthy();
+
+    const content = await fs.promises.readFile(filePath!, 'utf-8');
+    const data = JSON.parse(content);
+
+    expect(data.version).toBe(2);
+    expect(data.exportedAt).toBeDefined();
+    expect(data.summary).toBeDefined();
+    expect(data.summary.totalCards).toBeGreaterThan(0);
+    expect(data.summary.correct).toBeGreaterThanOrEqual(0);
+    expect(data.summary.incorrect).toBeGreaterThanOrEqual(0);
+    expect(data.hardestCards).toBeDefined();
+    expect(Array.isArray(data.hardestCards)).toBe(true);
+    expect(data.hardestVerbs).toBeDefined();
+    expect(Array.isArray(data.hardestVerbs)).toBe(true);
+    expect(data.errorCategories).toBeDefined();
+    expect(Array.isArray(data.errorCategories)).toBe(true);
+  });
+});

@@ -164,7 +164,8 @@ export function render(): void {
     Je bent offline — de app werkt nog, maar nieuwe zinnen worden niet geladen.
   </div>`;
 
-  state.app.innerHTML = `${offlineBanner}${nav}<main id="main-content">${body}</main>`;
+  const skipLink = `<a href="#main-content" class="skip-link">Ga direct naar inhoud</a>`;
+  state.app.innerHTML = `${offlineBanner}${skipLink}${nav}<main id="main-content">${body}</main>`;
   try {
     bindEvents();
   } catch (err) {
@@ -547,6 +548,8 @@ function renderStats(): string {
     <h3>Foutanalyse per categorie</h3>
     <p class="muted">Overzicht van fouten per werkwoordgroep en fouttype.</p>
     ${categoryTable}
+    <div class="spacer"></div>
+    <button id="btn-export-stats">${icons.export} Exporteer statistieken (JSON)</button>
   </div>`;
 }
 

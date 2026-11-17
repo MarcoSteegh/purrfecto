@@ -1,4 +1,5 @@
 import { Card, UserSettings, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
+import { isDue } from './engine/spacedRepetition';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
@@ -273,6 +274,143 @@ export function exportData(cards: Map<string, Card>, settings: UserSettings): st
       exportedAt: new Date().toISOString(),
       settings,
       cards: [...cards.values()],
+    },
+    null,
+    2
+  );
+}
+
+const PERSON_LABEL_NL: Record<number, string> = {
+  1: 'ik',
+  2: 'jij',
+  3: 'hij/zij',
+  4: 'wij',
+  5: 'jullie',
+  6: 'zij',
+};
+
+/** Exporteer alle statistieken als JSON: kaarten, sessie-stats, en aggregaties. */
+export function exportStats(cards: Map<string, Card>, settings: UserSettings): string {
+  const now = Date.now();
+  const all = [...cards.values()];
+  const reviewed = all.filter((c) => c.lastReviewed !== null);
+  const due = all.filter((c) => isDue(c, now));
+  const correct = reviewed.reduce((s, c) => s + c.totalCorrect, 0);
+  const incorrect = reviewed.reduce((s, c) => s + c.totalIncorrect, 0);
+  const totalAnswered = correct + incorrect;
+  const accuracy = totalAnswered > 0 ? correct / totalAnswered : 0;
+
+  const hardest = all
+    .filter((c) => c.totalIncorrect > 0)
+    .sort((a, b) => {
+      const accA =
+        a.totalCorrect + a.totalIncorrect > 0
+          ? a.totalCorrect / (a.totalCorrect + a.totalIncorrect)
+          : 1;
+      const accB =
+        b.totalCorrect + b.totalIncorrect > 0
+          ? b.totalCorrect / (b.totalCorrect + b.totalIncorrect)
+          : 1;
+      if (accA !== accB) return accA - accB;
+      return b.totalIncorrect - a.totalIncorrect;
+    })
+    .slice(0, 10)
+    .map((c) => ({
+      verb: c.verb.infinitive,
+      tense: c.tense.name_es,
+      tense_nl: c.tense.name_nl,
+      person: PERSON_LABEL_NL[c.person],
+      correct: c.totalCorrect,
+      incorrect: c.totalIncorrect,
+      accuracy:
+        c.totalCorrect + c.totalIncorrect > 0
+          ? Math.round((c.totalCorrect / (c.totalCorrect + c.totalIncorrect)) * 100)
+          : 100,
+    }));
+
+  const byVerb: Map<string, { verb: string; correct: number; incorrect: number }> = new Map();
+  for (const c of reviewed) {
+    const name = c.verb.infinitive;
+    const entry = byVerb.get(name) ?? { verb: name, correct: 0, incorrect: 0 };
+    entry.correct += c.totalCorrect;
+    entry.incorrect += c.totalIncorrect;
+    byVerb.set(name, entry);
+  }
+  const verbStats = [...byVerb.values()]
+    .filter((v) => v.incorrect > 0)
+    .sort((a, b) => {
+      const accA = a.correct + a.incorrect > 0 ? a.correct / (a.correct + a.incorrect) : 1;
+      const accB = b.correct + b.incorrect > 0 ? b.correct / (b.correct + b.incorrect) : 1;
+      return accA - accB;
+    })
+    .slice(0, 10)
+    .map((v) => ({
+      verb: v.verb,
+      correct: v.correct,
+      incorrect: v.incorrect,
+      accuracy:
+        v.correct + v.incorrect > 0
+          ? Math.round((v.correct / (v.correct + v.incorrect)) * 100)
+          : 100,
+    }));
+
+  const errorCategories: Map<
+    string,
+    { category: string; cards: number; correct: number; incorrect: number }
+  > = new Map();
+  for (const c of reviewed) {
+    let category = 'Regelmatig';
+    const irr = c.verb.irregularity_type ?? 'regular';
+    if (irr === 'fully_irregular') category = 'Volledig onregelmatig';
+    else if (irr.includes('stem_change')) category = 'Stamverandering';
+    else if (irr === 'go_verb') category = 'Go-verb (-go)';
+    else if (irr === 'zc_verb') category = 'Zc-verb (z→c)';
+    else if (irr === 'gug_verb') category = 'Gu-g-verb (gu→g)';
+    else if (c.tense.id >= 9) category = 'Samengestelde tijd';
+    else if (irr === 'regular') category = 'Regelmatig';
+
+    const entry = errorCategories.get(category) ?? { category, cards: 0, correct: 0, incorrect: 0 };
+    entry.cards += 1;
+    entry.correct += c.totalCorrect;
+    entry.incorrect += c.totalIncorrect;
+    errorCategories.set(category, entry);
+  }
+  const categoryStats = [...errorCategories.values()]
+    .filter((e) => e.incorrect > 0)
+    .sort((a, b) => {
+      const accA = a.correct + a.incorrect > 0 ? a.correct / (a.correct + a.incorrect) : 1;
+      const accB = b.correct + b.incorrect > 0 ? b.correct / (b.correct + b.incorrect) : 1;
+      return accA - accB;
+    })
+    .map((e) => ({
+      category: e.category,
+      cards: e.cards,
+      correct: e.correct,
+      incorrect: e.incorrect,
+      accuracy:
+        e.correct + e.incorrect > 0
+          ? Math.round((e.correct / (e.correct + e.incorrect)) * 100)
+          : 100,
+    }));
+
+  return JSON.stringify(
+    {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      summary: {
+        totalCards: all.length,
+        dueCards: due.length,
+        reviewedCards: reviewed.length,
+        correct,
+        incorrect,
+        accuracy: Math.round(accuracy * 100),
+        streakCurrent: settings.currentStreak,
+        streakLongest: settings.longestStreak,
+        dailyGoal: settings.dailyGoal,
+      },
+      hardestCards: hardest,
+      hardestVerbs: verbStats,
+      errorCategories: categoryStats,
     },
     null,
     2

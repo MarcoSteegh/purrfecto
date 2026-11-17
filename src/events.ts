@@ -139,6 +139,20 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Exporteer statistieken
+    if (target.closest('#btn-export-stats')) {
+      const blob = new Blob([storage.exportStats(state.cards, state.settings)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'conjugato-stats.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+
     // Reset voortgang
     if (target.closest('#btn-reset')) {
       if (confirm('Alle voortgang wissen?')) {
