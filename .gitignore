@@ -5,3 +5,4 @@ dist/
 .lighthouseci/
 playwright-report/
 test-results/
+tmp_*.txt

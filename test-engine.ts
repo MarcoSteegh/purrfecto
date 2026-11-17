@@ -243,6 +243,44 @@ const cases: [string, string | undefined, string][] = [
   ],
   // Subjuntivo futuro (-ra)
   ['hablar subj futuro ra yo', g('hablar', 1, tenseKey('subjuntivo', 'Futuro (-ra)')), 'hablare'],
+  // Futuro simple & Condicional simple (infinitief + eindingen)
+  ['hablar futuro yo', g('hablar', 1, tenseKey('indicativo', 'Futuro simple')), 'hablaré'],
+  ['hablar futuro tú', g('hablar', 2, tenseKey('indicativo', 'Futuro simple')), 'hablarás'],
+  ['hablar futuro él', g('hablar', 3, tenseKey('indicativo', 'Futuro simple')), 'hablará'],
+  ['hablar futuro nosotros', g('hablar', 4, tenseKey('indicativo', 'Futuro simple')), 'hablaremos'],
+  ['comer futuro yo', g('comer', 1, tenseKey('indicativo', 'Futuro simple')), 'comeré'],
+  ['vivir futuro yo', g('vivir', 1, tenseKey('indicativo', 'Futuro simple')), 'viviré'],
+  [
+    'hablar condicional yo',
+    g('hablar', 1, tenseKey('indicativo', 'Condicional simple')),
+    'hablaría',
+  ],
+  [
+    'hablar condicional tú',
+    g('hablar', 2, tenseKey('indicativo', 'Condicional simple')),
+    'hablarías',
+  ],
+  [
+    'hablar condicional él',
+    g('hablar', 3, tenseKey('indicativo', 'Condicional simple')),
+    'hablaría',
+  ],
+  ['comer condicional yo', g('comer', 1, tenseKey('indicativo', 'Condicional simple')), 'comería'],
+  ['vivir condicional yo', g('vivir', 1, tenseKey('indicativo', 'Condicional simple')), 'viviría'],
+  // Futuro simple onregelmatige stammen
+  ['tener futuro yo', g('tener', 1, tenseKey('indicativo', 'Futuro simple')), 'tendré'],
+  ['poner futuro yo', g('poner', 1, tenseKey('indicativo', 'Futuro simple')), 'pondré'],
+  ['salir futuro yo', g('salir', 1, tenseKey('indicativo', 'Futuro simple')), 'saldré'],
+  ['hacer futuro yo', g('hacer', 1, tenseKey('indicativo', 'Futuro simple')), 'haré'],
+  ['poder futuro yo', g('poder', 1, tenseKey('indicativo', 'Futuro simple')), 'podré'],
+  ['saber futuro yo', g('saber', 1, tenseKey('indicativo', 'Futuro simple')), 'sabré'],
+  ['querer futuro yo', g('querer', 1, tenseKey('indicativo', 'Futuro simple')), 'querré'],
+  ['venir futuro yo', g('venir', 1, tenseKey('indicativo', 'Futuro simple')), 'vendré'],
+  ['decir futuro yo', g('decir', 1, tenseKey('indicativo', 'Futuro simple')), 'diré'],
+  ['haber futuro yo', g('haber', 1, tenseKey('indicativo', 'Futuro simple')), 'habré'],
+  // Condicional onregelmatige stammen
+  ['tener condicional yo', g('tener', 1, tenseKey('indicativo', 'Condicional simple')), 'tendría'],
+  ['hacer condicional yo', g('hacer', 1, tenseKey('indicativo', 'Condicional simple')), 'haría'],
 ];
 
 let fail = 0;

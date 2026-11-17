@@ -174,8 +174,6 @@ const ENDINGS_FOR: Record<string, Record<'ar' | 'er' | 'ir', Endings>> = {
   indicativo_presente: PRESENT_ENDINGS,
   indicativo_preterito_indefinido: { ar: INDEF_AR, er: INDEF_ERIR, ir: INDEF_ERIR },
   indicativo_preterito_imperfecto: { ar: IMPERF_AR, er: IMPERF_ERIR, ir: IMPERF_ERIR },
-  indicativo_futuro_simple: { ar: FUTURO, er: FUTURO, ir: FUTURO },
-  indicativo_condicional_simple: { ar: CONDICIONAL, er: CONDICIONAL, ir: CONDICIONAL },
   subjuntivo_presente: SUBJ_PRES,
   subjuntivo_preterito_imperfecto_ra: SUBJ_IMP_RA,
   subjuntivo_preterito_imperfecto_se: SUBJ_IMP_SE,
@@ -394,6 +392,33 @@ export class ConjugationEngine {
       return {
         form,
         explanation: `Samengestelde tijd: "${haberLookup.form}" + participio "${participle}".`,
+        formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
+      };
+    }
+
+    // Futuro simple & Condicional simple: eindingen worden toegevoegd aan de volledige infinitief (niet de stam)
+    if (tenseKey === 'indicativo_futuro_simple' || tenseKey === 'indicativo_condicional_simple') {
+      const endings = tenseKey === 'indicativo_futuro_simple' ? FUTURO : CONDICIONAL;
+      const suffix = endings[person];
+      if (suffix === undefined) return null;
+      // Onregelmatige stammen voor futuro/condicional
+      const FUTURO_STEMS: Record<string, string> = {
+        tener: 'tendr',
+        poner: 'pondr',
+        salir: 'saldr',
+        hacer: 'har',
+        poder: 'podr',
+        saber: 'sabr',
+        querer: 'querr',
+        venir: 'vendr',
+        decir: 'dir',
+        haber: 'habr',
+      };
+      const irregularStem = FUTURO_STEMS[verb.infinitive];
+      const base = irregularStem ? irregularStem : verb.infinitive;
+      return {
+        form: `${base}${suffix}`,
+        explanation: `${tenseKey === 'indicativo_futuro_simple' ? 'Futuro simple' : 'Condicional simple'}: "${base}" + "${suffix}".`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }
