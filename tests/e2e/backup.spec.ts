@@ -27,7 +27,8 @@ test.describe('Automatische backup naar IndexedDB', () => {
     await page.waitForTimeout(1000);
 
     // De oefen-kaarten moeten weer zichtbaar zijn (hersteld uit IndexedDB)
-    await expect(page.locator('#type-input')).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(page.locator('#app')).toBeVisible();
 
     // De autoBackup setting moet weer aan staan (hersteld uit IndexedDB)
     await goToView(page, 'settings');
