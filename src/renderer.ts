@@ -124,7 +124,7 @@ function btn(label: string, v: View): string {
 }
 
 function renderNav(): string {
-  const streak = state.settings.currentStreak;
+  const streak = state.settings.currentStreak ?? 0;
   const streakBadge =
     streak > 0
       ? `<span class="streak-badge" title="${streak} dag${streak === 1 ? '' : 'en'} op rij geoefend">🔥 ${streak}</span>`
@@ -537,11 +537,11 @@ function renderStats(): string {
       <h3>🔥 Oefenstreak</h3>
       <div class="streak-info">
         <div class="streak-current">
-          <b>${state.settings.currentStreak}</b>
+          <b>${state.settings.currentStreak ?? 0}</b>
           <span>dagen op rij</span>
         </div>
         <div class="streak-best">
-          <b>${state.settings.longestStreak}</b>
+          <b>${state.settings.longestStreak ?? 0}</b>
           <span>beste streak ooit</span>
         </div>
       </div>

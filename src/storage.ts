@@ -80,7 +80,9 @@ export async function restoreFromIDB(): Promise<{
       cards.set(card.key, card);
     }
 
-    return { settings: settingsRaw as UserSettings, cards };
+    // Migreer settings uit IDB ook
+    const migrated = migrateSettings(settingsRaw as UserSettings);
+    return { settings: migrated, cards };
   } catch (err) {
     console.error('[Purrfecto] IndexedDB restore mislukt:', err);
     return null;
@@ -90,6 +92,12 @@ export async function restoreFromIDB(): Promise<{
 /** Migreer settings van elke eerdere versie naar STORAGE_VERSION. */
 function migrateSettings(raw: UserSettings): UserSettings {
   const settings: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
+
+  // Zorg dat streak-velden altijd geldige waarden hebben (oude data kan undefined bevatten)
+  settings.currentStreak = typeof settings.currentStreak === 'number' ? settings.currentStreak : 0;
+  settings.longestStreak = typeof settings.longestStreak === 'number' ? settings.longestStreak : 0;
+  settings.lastPracticeDate =
+    typeof settings.lastPracticeDate === 'string' ? settings.lastPracticeDate : '';
 
   if (settings.storageVersion === STORAGE_VERSION) return settings;
 
@@ -109,8 +117,13 @@ export function loadSettings(): UserSettings {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<UserSettings>;
     const migrated = migrateSettings(parsed as UserSettings);
-    // Persisteer gemigreerde data zodat volgende load direct goed is
-    if (parsed.storageVersion !== STORAGE_VERSION) {
+    // Persisteer gemigreerde/genormaliseerde data zodat volgende load direct goed is
+    if (
+      parsed.storageVersion !== STORAGE_VERSION ||
+      parsed.currentStreak === undefined ||
+      parsed.longestStreak === undefined ||
+      parsed.lastPracticeDate === undefined
+    ) {
       saveSettings(migrated);
     }
     return migrated;
@@ -121,21 +134,24 @@ export function loadSettings(): UserSettings {
 
 /** Herstel settings uit IndexedDB als localStorage leeg of corrupte is. */
 export async function loadSettingsWithFallback(): Promise<UserSettings> {
-  const local = loadSettings();
-  // Als localStorage standaardwaarden teruggeeft (dus niets opgeslagen), probeer IDB
-  if (
-    local.storageVersion === DEFAULT_SETTINGS.storageVersion &&
-    JSON.stringify(local) === JSON.stringify(DEFAULT_SETTINGS)
-  ) {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  // Als localStorage leeg of corrupt is, probeer van IndexedDB te herstellen
+  if (!raw) {
     const restored = await restoreFromIDB();
     if (restored) return restored.settings;
+    return { ...DEFAULT_SETTINGS };
   }
+  const local = loadSettings();
   return local;
 }
 
 export function saveSettings(s: UserSettings): void {
   try {
     s.storageVersion = STORAGE_VERSION;
+    // Zorg dat streak-velden altijd geldige waarden hebben
+    s.currentStreak = typeof s.currentStreak === 'number' ? s.currentStreak : 0;
+    s.longestStreak = typeof s.longestStreak === 'number' ? s.longestStreak : 0;
+    s.lastPracticeDate = typeof s.lastPracticeDate === 'string' ? s.lastPracticeDate : '';
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   } catch (err) {
     console.error('[Purrfecto] Instellingen opslaan mislukt (quota?):', err);
