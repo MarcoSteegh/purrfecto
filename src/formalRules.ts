@@ -55,6 +55,8 @@ export const TENSE_RULES: Record<string, string> = {
     'Samengestelde tijd: haber (pretérito indefinido) + participio. Zeldzaam, voornamelijk in literaire teksten.',
   'subjuntivo_futuro_(-ra)':
     'Regelmatige vervoeging: infinitief + eindingen (e, es, e, emos, eis, en). Zeldzaam in modern Spaans.',
+  gerundio_gerundio:
+    'Onvoltooid deelwoord: stam + -ando (voor -ar) of -iendo (voor -er/-ir). Stamveranderingen: e→i (pedir → pidiendo), o→u (dormir → durmiendo). Onregelmatig: decir → diciendo, leer → leyendo, oír → oyendo, ir → yendo, poder → pudiendo.',
 };
 
 export const STEM_CHANGE_RULES: Record<string, string> = {

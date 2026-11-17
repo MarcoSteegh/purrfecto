@@ -299,7 +299,7 @@ function renderPractice(): string {
 
   return `${progressBar}<div class="card">
     <div class="tense">${c.tense.name_es} <span class="muted">· ${c.tense.name_nl}</span></div>
-    <div class="prompt"><span class="person">${personEs(c.person)}</span> <b>${c.verb.infinitive}</b>
+    <div class="prompt"><span class="person">${c.tense.mood === 'gerundio' ? 'gerundio' : personEs(c.person)}</span> <b>${c.verb.infinitive}</b>
       <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">${icons.audio}</button>
     </div>
     <div class="translation muted">${c.verb.translation_nl}</div>

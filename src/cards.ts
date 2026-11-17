@@ -80,6 +80,8 @@ export async function buildCards(): Promise<void> {
       for (const p of ALL_PERSONS) {
         // Imperativo heeft geen 1e persoon
         if (t.mood === 'imperativo' && p === Person.Yo) continue;
+        // Gerundio is onpersoonlijk: alleen één kaart per werkwoord
+        if (t.mood === 'gerundio' && p !== Person.Yo) continue;
         const result = engine.conjugate(v, tenseKey, p);
         if (!result) continue;
         const key = `${v.id}:${t.id}:${p}`;

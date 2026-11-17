@@ -285,6 +285,40 @@ export class ConjugationEngine {
     tenseKey: string,
     person: Person
   ): { form: string; explanation: string; formalExplanation: string } | null {
+    // 0. Gerundio (onpersoonlijke vorm: -ando/-iendo)
+    if (tenseKey === 'gerundio_gerundio') {
+      const base = verb.infinitive.endsWith('se') ? verb.infinitive.slice(0, -2) : verb.infinitive;
+      const stem = base.slice(0, -2);
+      const ending = base.slice(-2);
+      let gerundio: string | null = null;
+      if (ending === 'ar') {
+        gerundio = stem + 'ando';
+      } else if (ending === 'er' || ending === 'ir') {
+        const irr = verb.irregularity_type ?? '';
+        let gStem = stem;
+        if (irr.includes('e_i') || irr.includes('e_i_gu')) {
+          const idx = gStem.lastIndexOf('e');
+          if (idx !== -1) gStem = gStem.slice(0, idx) + 'i' + gStem.slice(idx + 1);
+        } else if (irr.includes('o_ue')) {
+          const idx = gStem.lastIndexOf('o');
+          if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
+        }
+        // Onregelmatige gerundia
+        if (verb.infinitive === 'decir') gerundio = 'diciendo';
+        else if (verb.infinitive === 'leer') gerundio = 'leyendo';
+        else if (verb.infinitive === 'oír') gerundio = 'oyendo';
+        else if (verb.infinitive === 'ir') gerundio = 'yendo';
+        else if (verb.infinitive === 'poder') gerundio = 'pudiendo';
+        else gerundio = gStem + 'iendo';
+      }
+      if (!gerundio) return null;
+      return {
+        form: gerundio,
+        explanation: `Gerundio van "${verb.infinitive}": ${gerundio}.`,
+        formalExplanation: 'Onvoltooid deelwoord (-ando voor -ar, -iendo voor -er/-ir).',
+      };
+    }
+
     // 0a. Progresieve tijden: estar + gerundio
     const estarTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (estarTenseKey && tenseKey.includes('progresivo')) {

@@ -271,6 +271,15 @@ export const TENSES: Tense[] = [
     sort_order: 26,
     is_pro_only: true,
   },
+  // ── Gerundio (onpersoonlijke vorm) ──
+  {
+    id: 27,
+    mood: 'gerundio',
+    name_es: 'Gerundio',
+    name_nl: 'Onvoltooid deelwoord (-ando/-iendo)',
+    sort_order: 27,
+    is_pro_only: false,
+  },
 ];
 
 /** Parse example sentences CSV into a map: verb_id -> ExampleSentence[]. */
