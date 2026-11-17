@@ -225,8 +225,8 @@ function renderPractice(): string {
   const c = state.current;
   const typing = state.settings.typingMode && !state.revealed;
   const cloze = state.settings.clozeMode && !state.revealed && !!c.sentence_es && !!c.cloze_answer;
-
   let answerHtml = '';
+
   if (cloze) {
     answerHtml = `
       <div class="sentence cloze-prompt">
@@ -283,7 +283,21 @@ function renderPractice(): string {
     answerHtml = `<button id="reveal" class="reveal">Toon antwoord (Spatie)</button>`;
   }
 
-  return `<div class="card">
+  // Dagdoel-voortgangsbalk
+  const answered = state.session?.answered ?? 0;
+  const dailyGoal = state.settings.dailyGoal;
+  const pct = dailyGoal > 0 ? Math.min(100, Math.round((answered / dailyGoal) * 100)) : 0;
+  const goalDone = answered >= dailyGoal;
+  const progressBar = `
+    <div class="progress-container" aria-label="Dagdoel voortgang">
+      <span class="progress-label">${answered} / ${dailyGoal} kaarten</span>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: ${pct}%"${goalDone ? ' class="done"' : ''}></div>
+      </div>
+      ${goalDone ? '<span class="progress-goal-meta" aria-live="polite">Dagdoel gehaald! 🎉</span>' : ''}
+    </div>`;
+
+  return `${progressBar}<div class="card">
     <div class="tense">${c.tense.name_es} <span class="muted">· ${c.tense.name_nl}</span></div>
     <div class="prompt"><span class="person">${personEs(c.person)}</span> <b>${c.verb.infinitive}</b>
       <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">${icons.audio}</button>
@@ -303,7 +317,9 @@ function renderPractice(): string {
     }
     ${answerHtml}
   </div>
-  <div class="queueinfo muted">${state.queue.length} kaarten in de wachtrij</div>`;
+  <div class="queueinfo muted">${state.queue.length} kaarten in de wachtrij</div>
+  ${progressBar}
+</div>`;
 }
 
 function renderSettings(): string {
