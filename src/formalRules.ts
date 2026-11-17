@@ -57,6 +57,10 @@ export const TENSE_RULES: Record<string, string> = {
     'Regelmatige vervoeging: infinitief + eindingen (e, es, e, emos, eis, en). Zeldzaam in modern Spaans.',
   gerundio_gerundio:
     'Onvoltooid deelwoord: stam + -ando (voor -ar) of -iendo (voor -er/-ir). Stamveranderingen: e→i (pedir → pidiendo), o→u (dormir → durmiendo). Onregelmatig: decir → diciendo, leer → leyendo, oír → oyendo, ir → yendo, poder → pudiendo.',
+  imperativo_afirmativo_con_pronombre:
+    'Imperativo afirmativo + enclitisch objectpronomen (me/te/se/nos/os). Het pronomen wordt achteraan geplakt met accent op de beklemtoonde lettergreep (háblame, dímelo, háblanos).',
+  imperativo_negativo_con_pronombre:
+    'Imperativo negativo + proclitisch objectpronomen (me/te/se/nos/os). Het pronomen staat voor de vorm: "no" + pronomen + subjuntivo presente (no me hables, no me digas).',
 };
 
 export const STEM_CHANGE_RULES: Record<string, string> = {

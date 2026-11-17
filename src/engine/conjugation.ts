@@ -434,6 +434,55 @@ export class ConjugationEngine {
       };
     }
 
+    // Imperativo afirmativo con pronombre: imperativo tú + enclitisch pronomen (háblame)
+    if (tenseKey === 'imperativo_afirmativo_con_pronombre') {
+      if (person !== Person.Tu) return null; // alleen tú-vorm
+      const impResult = this.conjugate(verb, 'imperativo_afirmativo', person);
+      if (!impResult) return null;
+      // Voeg accent toe op de beklemtoonde lettergreep en plak 'me' erachter
+      const base = impResult.form;
+      let accented = base;
+      // Heuristiek: als het woord 2+ lettergrepen heeft, accent op de eerste lettergreep
+      // (habla → háblame, come → cómeme, vive → víveme)
+      // Bij 1 lettergreep (di, da, ve) accent op die lettergreep (dime → dímelo)
+      const vowels = 'aeiouáéíóú';
+      let firstVowelIdx = -1;
+      for (let i = 0; i < base.length; i++) {
+        if (vowels.includes(base[i].toLowerCase())) {
+          firstVowelIdx = i;
+          break;
+        }
+      }
+      if (firstVowelIdx !== -1 && base.length > 2) {
+        // Accent op de eerste klinker als het woord 2+ lettergrepen heeft
+        const ch = base[firstVowelIdx];
+        const accentedCh = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' }[ch.toLowerCase()] ?? ch;
+        accented = base.slice(0, firstVowelIdx) + accentedCh + base.slice(firstVowelIdx + 1);
+      } else if (firstVowelIdx !== -1) {
+        // 1 lettergreep: accent op die klinker
+        const ch = base[firstVowelIdx];
+        const accentedCh = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' }[ch.toLowerCase()] ?? ch;
+        accented = base.slice(0, firstVowelIdx) + accentedCh + base.slice(firstVowelIdx + 1);
+      }
+      return {
+        form: `${accented}me`,
+        explanation: `Imperativo afirmativo con pronombre: "${impResult.form}" + enclitisch "me" → "${accented}me".`,
+        formalExplanation: `${TENSE_RULES['imperativo_afirmativo_con_pronombre'] ?? ''}`,
+      };
+    }
+
+    // Imperativo negativo con pronombre: "no" + pronomen + subjuntivo presente
+    if (tenseKey === 'imperativo_negativo_con_pronombre') {
+      if (person !== Person.Tu) return null; // alleen tú-vorm
+      const subjResult = this.conjugate(verb, 'subjuntivo_presente', person);
+      if (!subjResult) return null;
+      return {
+        form: `no me ${subjResult.form}`,
+        explanation: `Imperativo negativo con pronombre: "no" + "me" + subjuntivo presente ("${subjResult.form}").`,
+        formalExplanation: `${TENSE_RULES['imperativo_negativo_con_pronombre'] ?? ''}`,
+      };
+    }
+
     // reflexieven van ser/estar/ir (serse bestaat niet, maar evt. toekomst)
     const baseInf = verb.infinitive.replace(/se$/, '');
     if (baseInf !== verb.infinitive) {

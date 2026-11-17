@@ -82,6 +82,9 @@ export async function buildCards(): Promise<void> {
         if (t.mood === 'imperativo' && p === Person.Yo) continue;
         // Gerundio is onpersoonlijk: alleen één kaart per werkwoord
         if (t.mood === 'gerundio' && p !== Person.Yo) continue;
+        // Imperativo con pronombre: alleen tú-vorm
+        if (t.name_es === 'Afirmativo con pronombre' && p !== Person.Tu) continue;
+        if (t.name_es === 'Negativo con pronombre' && p !== Person.Tu) continue;
         const result = engine.conjugate(v, tenseKey, p);
         if (!result) continue;
         const key = `${v.id}:${t.id}:${p}`;

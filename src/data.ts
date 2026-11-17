@@ -280,6 +280,23 @@ export const TENSES: Tense[] = [
     sort_order: 27,
     is_pro_only: false,
   },
+  // ── Imperativo con pronombre ──
+  {
+    id: 28,
+    mood: 'imperativo',
+    name_es: 'Afirmativo con pronombre',
+    name_nl: 'Gebiedende wijs bevestigend met pronomen (háblame)',
+    sort_order: 28,
+    is_pro_only: false,
+  },
+  {
+    id: 29,
+    mood: 'imperativo',
+    name_es: 'Negativo con pronombre',
+    name_nl: 'Gebiedende wijs ontkennend met pronomen (no me hables)',
+    sort_order: 29,
+    is_pro_only: false,
+  },
 ];
 
 /** Parse example sentences CSV into a map: verb_id -> ExampleSentence[]. */
