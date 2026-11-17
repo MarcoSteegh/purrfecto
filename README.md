@@ -11,7 +11,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 ### Functionaliteiten
 
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
-- 🇪🇸 **Peninsulair Spaans** — inclusief vosotros, geen vos/ustedes
+- 🇪🇸 **Peninsulair Spaans (Spanje)** — inclusief vosotros, geen vos/ustedes; ontworpen voor Spaans zoals in Spanje gesproken wordt, niet Latijns-Amerikaans
 - 📚 **26 tijden** — Presente, Pretérito indefinido, Pretérito imperfecto, Futuro simple, Condicional simple, Subjuntivo presente, Subjuntivo pretérito imperfecto (-ra / -se), Imperativo afirmativo, Imperativo negativo, Pretérito perfecto, Pretérito pluscuamperfecto, Futuro perfecto, Condicional perfecto, Subjuntivo presente perfecto, Subjuntivo futuro, Presente progresivo, Pretérito imperfecto progresivo, Futuro progresivo, Condicional progresivo, Subjuntivo presente progresivo, Subjuntivo pretérito imperfecto progresivo (-ra), Pretérito anterior, Futuro (-ra) (subjuntivo); C1-C2 tijden zijn standaard uitgeschakeld (pro only)
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)

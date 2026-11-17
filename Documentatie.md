@@ -52,6 +52,7 @@ Purrfecto is een **standalone SPA** (Single Page Application) gebouwd met Vite +
 5. **Event delegation** — één click/change listener op de container, geen per-element listeners
 6. **SR-state only opslag** — alleen SR-state velden in localStorage (v2), rest on-demand gereconstrueerd
 7. **Hybrid audio** — Web Speech API (primary) + espeak-ng (fallback) voor betrouwbare, consistente uitspraak
+8. **Peninsulair Spaans** — de app richt zich op het Spaans zoals in Spanje gesproken wordt (vosotros, es-ES uitspraak). Latijns-Amerikaanse varianten (ustedes, vos) zijn niet inbegrepen.
 
 ---
 
