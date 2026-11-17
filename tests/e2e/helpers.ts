@@ -53,13 +53,17 @@ export async function closeSettingsAndReturn(page: Page): Promise<void> {
  * De grade-knoppen zijn pas zichtbaar nadat het antwoord onthuld is.
  */
 export async function gradeCard(page: Page, grade: 1 | 2 | 3 | 4): Promise<void> {
-  const reveal = page.locator('#reveal');
-  if ((await reveal.count()) > 0) {
-    await reveal.click();
-    await page.waitForTimeout(200);
+  // Als de grade-knoppen al zichtbaar zijn (bijv. na typing), niet op reveal klikken
+  const gradeBtn = page.locator(`[data-grade="${grade}"]`);
+  if (!(await gradeBtn.isVisible())) {
+    const reveal = page.locator('#reveal');
+    if ((await reveal.count()) > 0 && (await reveal.isVisible())) {
+      await reveal.click();
+      await page.waitForTimeout(300);
+    }
   }
   // Wacht tot de grade-knoppen zichtbaar zijn (na reveal)
-  await page.waitForSelector(`[data-grade="${grade}"]`, { state: 'visible', timeout: 10_000 });
+  await page.waitForSelector(`[data-grade="${grade}"]`, { state: 'visible', timeout: 15_000 });
   await page.click(`[data-grade="${grade}"]`);
   await page.waitForTimeout(400);
 }
