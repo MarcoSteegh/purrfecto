@@ -318,8 +318,7 @@ function renderPractice(): string {
     ${answerHtml}
   </div>
   <div class="queueinfo muted">${state.queue.length} kaarten in de wachtrij</div>
-  ${progressBar}
-</div>`;
+`;
 }
 
 function renderSettings(): string {
