@@ -1,8 +1,9 @@
 import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
-import { initState } from './state';
+import { initState, state } from './state';
 import { escapeHtml } from './renderer';
 import { registerSW } from 'virtual:pwa-register';
+import { preloadEspeak } from './audio';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
 window.addEventListener('error', (event) => {
@@ -37,9 +38,10 @@ const updateSW = registerSW({
 async function init(): Promise<void> {
   try {
     await initState();
+    if (state.settings.audioEnabled) void preloadEspeak();
     await loadVerbs();
     await loadSentences();
-    buildCards();
+    await buildCards();
     nextCard();
   } catch (err) {
     console.error('[Purrfecto] Fout bij initialiseren:', err);

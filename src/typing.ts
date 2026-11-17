@@ -41,7 +41,6 @@ export function submitTyped(): void {
   const want = normalize(state.current.form);
   if (got === want) {
     state.typingFeedback = 'correct';
-    state.lastTypedCorrect = true;
     state.revealed = true;
     renderSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     return;
@@ -63,7 +62,6 @@ export function submitCloze(): void {
   const want = normalize(state.current.cloze_answer ?? state.current.form);
   if (got === want) {
     state.typingFeedback = 'correct';
-    state.lastTypedCorrect = true;
     state.revealed = true;
     renderSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     return;

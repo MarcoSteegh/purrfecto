@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
 
 /**
  * Wacht tot de app volledig geladen is en de eerste oefenkaart zichtbaar is.
@@ -53,19 +53,28 @@ export async function closeSettingsAndReturn(page: Page): Promise<void> {
  * De grade-knoppen zijn pas zichtbaar nadat het antwoord onthuld is.
  */
 export async function gradeCard(page: Page, grade: 1 | 2 | 3 | 4): Promise<void> {
-  // Als de grade-knoppen al zichtbaar zijn (bijv. na typing), niet op reveal klikken
   const gradeBtn = page.locator(`[data-grade="${grade}"]`);
+  const revealBtn = page.locator('#reveal');
+
+  // Wacht met auto-retry op een stabiele kaart: ofwel al grade-knoppen (bijv. na
+  // een correct getypt antwoord), ofwel de reveal-knop van een nieuwe kaart.
+  // Dit voorkomt dat we klikken terwijl de grading-animatie van de vorige kaart
+  // nog loopt (de app gebruikt een 220 ms setTimeout vóór nextCard()).
+  await expect(gradeBtn.or(revealBtn).first()).toBeVisible({ timeout: 30_000 });
+
+  // Onthul het antwoord alleen als de grade-knoppen nog niet zichtbaar zijn.
   if (!(await gradeBtn.isVisible())) {
-    const reveal = page.locator('#reveal');
-    if ((await reveal.count()) > 0 && (await reveal.isVisible())) {
-      await reveal.click();
-      await page.waitForTimeout(300);
-    }
+    await revealBtn.click();
+    await expect(gradeBtn).toBeVisible({ timeout: 15_000 });
   }
-  // Wacht tot de grade-knoppen zichtbaar zijn (na reveal)
-  await page.waitForSelector(`[data-grade="${grade}"]`, { state: 'visible', timeout: 15_000 });
-  await page.click(`[data-grade="${grade}"]`);
-  await page.waitForTimeout(400);
+  await gradeBtn.click();
+
+  // Wacht tot de grading guard (220 ms) is afgelopen én de volgende kaart volledig
+  // gerenderd is (reveal-knop weer zichtbaar). Zonder deze synchronisatie kan een
+  // volgende aanroep op een oude kaart klikken, die door nextCard() wordt vervangen
+  // waardoor de grade-knoppen verdwijnen en de test timeout krijgt.
+  await expect(gradeBtn).toBeHidden({ timeout: 15_000 });
+  await expect(revealBtn).toBeVisible({ timeout: 15_000 });
 }
 
 /** Typ een antwoord in het typing-veld en dien het in. */

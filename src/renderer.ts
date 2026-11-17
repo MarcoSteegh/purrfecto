@@ -42,6 +42,8 @@ const icons = {
   star: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
   export:
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  import:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>',
   reset:
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
 };
@@ -164,8 +166,7 @@ export function render(): void {
     Je bent offline — de app werkt nog, maar nieuwe zinnen worden niet geladen.
   </div>`;
 
-  const skipLink = `<a href="#main-content" class="skip-link">Ga direct naar inhoud</a>`;
-  state.app.innerHTML = `${offlineBanner}${skipLink}${nav}<main id="main-content">${body}</main>`;
+  state.app.innerHTML = `${offlineBanner}${nav}<main id="main-content">${body}</main>`;
   try {
     bindEvents();
   } catch (err) {
@@ -292,7 +293,7 @@ function renderPractice(): string {
     <div class="progress-container" aria-label="Dagdoel voortgang">
       <span class="progress-label">${answered} / ${dailyGoal} kaarten</span>
       <div class="progress-bar">
-        <div class="progress-fill" style="width: ${pct}%"${goalDone ? ' class="done"' : ''}></div>
+        <div class="progress-fill${goalDone ? ' done' : ''}" style="width: ${pct}%"></div>
       </div>
       ${goalDone ? '<span class="progress-goal-meta" aria-live="polite">Dagdoel gehaald! 🎉</span>' : ''}
     </div>`;
@@ -387,6 +388,8 @@ function renderSettings(): string {
     </select>
     <div class="spacer"></div>
     <button id="btn-export">${icons.export} Exporteer voortgang (JSON)</button>
+    <button id="btn-import">${icons.import} Importeer voortgang (JSON)</button>
+    <input type="file" id="btn-import-input" accept="application/json,.json" hidden />
     <button id="btn-reset" class="danger">${icons.reset} Reset voortgang</button>
   </div>`;
 }
@@ -594,7 +597,7 @@ function renderTables(): string {
       'Pretérito imperfecto (-se) (subjuntivo)',
       'Pretérito pluscuamperfecto (-ra) (subjuntivo)',
       'Pretérito pluscuamperfecto (-se) (subjuntivo)',
-      'Subjuntivo futuro (indicativo)',
+      'Subjuntivo futuro (subjuntivo)',
       'Presente progresivo (subjuntivo)',
       'Pretérito imperfecto progresivo (-ra) (subjuntivo)',
     ],

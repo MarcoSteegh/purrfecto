@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { loadSettings, saveSettings, loadCards, saveCards } from './storage';
+import {
+  loadSettings,
+  saveSettings,
+  loadCards,
+  saveCards,
+  exportData,
+  importData,
+} from './storage';
 import { Card, Person, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
 
 function makeCard(overrides: Partial<Card> = {}): Card {
@@ -143,6 +150,76 @@ describe('storage migration', () => {
       const parsed = JSON.parse(raw as string);
       expect(parsed.length).toBe(1);
       expect(parsed[0].key).toBe('test:1:1');
+    });
+  });
+
+  describe('SR-state person restore (regression)', () => {
+    it('restores person from the card key when loading SR-state', () => {
+      localStorage.setItem(
+        'conjugato.cards',
+        JSON.stringify([
+          {
+            key: '1:2:4',
+            easeFactor: 2.5,
+            intervalDays: 0,
+            repetitions: 0,
+            lastReviewed: null,
+            nextReview: 0,
+            totalCorrect: 0,
+            totalIncorrect: 0,
+            streakCorrect: 0,
+          },
+        ])
+      );
+
+      const cards = loadCards();
+      expect(cards.get('1:2:4')!.person).toBe(Person.Nosotros);
+    });
+
+    it('uses person 0 for a malformed key (card will be filtered by the queue)', () => {
+      localStorage.setItem(
+        'conjugato.cards',
+        JSON.stringify([{ key: 'invalid', easeFactor: 2.5 }])
+      );
+
+      const cards = loadCards();
+      expect(cards.get('invalid')!.person).toBe(0);
+    });
+  });
+
+  describe('importData', () => {
+    it('round-trips an export and restores person + SR state', () => {
+      const card = makeCard({ key: 'test:1:1', totalCorrect: 7, easeFactor: 2.7 });
+      const settings = { ...DEFAULT_SETTINGS, dailyGoal: 42 };
+      const json = exportData(new Map([[card.key, card]]), settings);
+
+      const imported = importData(json);
+      expect(imported.settings.dailyGoal).toBe(42);
+      expect(imported.cards.size).toBe(1);
+      const restored = imported.cards.get('test:1:1')!;
+      expect(restored.person).toBe(Person.Yo);
+      expect(restored.totalCorrect).toBe(7);
+      expect(restored.easeFactor).toBe(2.7);
+    });
+
+    it('migrates settings from an older backup', () => {
+      const json = JSON.stringify({
+        version: 1,
+        settings: { ...DEFAULT_SETTINGS, storageVersion: 1, dailyGoal: 15 },
+        cards: [{ key: '1:1:2' }],
+      });
+
+      const imported = importData(json);
+      expect(imported.settings.storageVersion).toBe(STORAGE_VERSION);
+      expect(imported.cards.get('1:1:2')!.person).toBe(Person.Tu);
+    });
+
+    it('rejects invalid, missing or too-new backups', () => {
+      expect(() => importData('not-json')).toThrow(/geldige JSON/);
+      expect(() => importData('{}')).toThrow(/Geen kaarten/);
+      expect(() => importData(JSON.stringify({ version: 99, cards: [] }))).toThrow(
+        /niet ondersteund/
+      );
     });
   });
 });

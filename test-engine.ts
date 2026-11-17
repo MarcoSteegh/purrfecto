@@ -281,6 +281,70 @@ const cases: [string, string | undefined, string][] = [
   // Condicional onregelmatige stammen
   ['tener condicional yo', g('tener', 1, tenseKey('indicativo', 'Condicional simple')), 'tendría'],
   ['hacer condicional yo', g('hacer', 1, tenseKey('indicativo', 'Condicional simple')), 'haría'],
+  // Subjuntivo futuro: preterite-stam + accent bij nosotros (RAE: habláremos)
+  ['hablar subj futuro nosotros', g('hablar', 4, KSF), 'habláremos'],
+  ['tener subj futuro nosotros', g('tener', 4, KSF), 'tuviéremos'],
+  // Reflexieve werkwoorden in eenvoudige tijden (groep 4 in de CSV)
+  ['lavarse presente yo', g('lavarse', 1, K), 'me lavo'],
+  ['lavarse indef yo', g('lavarse', 1, KI), 'me lavé'],
+  [
+    'lavarse imperfecto nosotros',
+    g('lavarse', 4, tenseKey('indicativo', 'Pretérito imperfecto')),
+    'nos lavábamos',
+  ],
+  ['lavarse subj presente tú', g('lavarse', 2, tenseKey('subjuntivo', 'Presente')), 'te laves'],
+  ['lavarse futuro yo', g('lavarse', 1, tenseKey('indicativo', 'Futuro simple')), 'me lavaré'],
+  ['lavarse gerundio', g('lavarse', 1, tenseKey('gerundio', 'Gerundio')), 'lavándose'],
+  ['lavarse imperativo tú', g('lavarse', 2, tenseKey('imperativo', 'Afirmativo')), 'lávate'],
+  [
+    'lavarse imperativo nosotros',
+    g('lavarse', 4, tenseKey('imperativo', 'Afirmativo')),
+    'lavémonos',
+  ],
+  ['lavarse imperativo vosotros', g('lavarse', 5, tenseKey('imperativo', 'Afirmativo')), 'lavaos'],
+  [
+    'lavarse imperativo negativo tú',
+    g('lavarse', 2, tenseKey('imperativo', 'Negativo')),
+    'no te laves',
+  ],
+  [
+    'lavarse imperativo con pronombre tú',
+    g('lavarse', 2, tenseKey('imperativo', 'Afirmativo con pronombre')),
+    'lávate',
+  ],
+  [
+    'lavarse imperativo negativo con pronombre tú',
+    g('lavarse', 2, tenseKey('imperativo', 'Negativo con pronombre')),
+    'no te laves',
+  ],
+  ['lavarse subj futuro nosotros', g('lavarse', 4, KSF), 'nos laváremos'],
+  // Gerundio-vormen met y en onregelmatige stammen (ook in progresieve tijden)
+  [
+    'leer presente progresivo yo',
+    g('leer', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy leyendo',
+  ],
+  [
+    'traer presente progresivo yo',
+    g('traer', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy trayendo',
+  ],
+  [
+    'oír presente progresivo yo',
+    g('oír', 1, tenseKey('indicativo', 'Presente progresivo')),
+    'estoy oyendo',
+  ],
+  // -se vormen van volledig onregelmatige werkwoorden
+  [
+    'ser subj imperfecto se nosotros',
+    g('ser', 4, tenseKey('subjuntivo', 'Pretérito imperfecto se')),
+    'fuésemos',
+  ],
+  [
+    'estar subj imperfecto se nosotros',
+    g('estar', 4, tenseKey('subjuntivo', 'Pretérito imperfecto se')),
+    'estuviésemos',
+  ],
 ];
 
 let fail = 0;

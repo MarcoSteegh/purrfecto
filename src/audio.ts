@@ -9,6 +9,8 @@ let voiceCache: SpeechSynthesisVoice | null = null;
 function pickVoice(): SpeechSynthesisVoice | null {
   if (voiceCache) return voiceCache;
   const voices = speechSynthesis.getVoices();
+  // Nog niet geladen? Dan geen cache aanleggen; probeer het later opnieuw.
+  if (!voices.length) return null;
   voiceCache =
     voices.find((v) => v.lang === 'es-ES') ?? voices.find((v) => v.lang.startsWith('es')) ?? null;
   return voiceCache;

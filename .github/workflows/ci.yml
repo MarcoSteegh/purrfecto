@@ -32,11 +32,14 @@ jobs:
       - name: Format check (Prettier)
         run: npm run format:check
 
+      - name: Data-consistentie-audit
+        run: npm run audit
+
       - name: Unit tests (Vitest)
         run: npm run test
 
       - name: Conjugatie-engine tests (standalone)
-        run: npx tsx test-engine.ts
+        run: npm run test:engine
 
       - name: Production build
         run: npm run build

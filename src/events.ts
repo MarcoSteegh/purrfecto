@@ -24,7 +24,7 @@ function bindDelegatedEvents(): void {
   state.listenersBound = true;
 
   // ── Gedelegeerde click-handler (één listener op de container) ──
-  state.app.addEventListener('click', (e) => {
+  state.app.addEventListener('click', async (e) => {
     const target = e.target as HTMLElement;
 
     // View-navigatie
@@ -87,7 +87,7 @@ function bindDelegatedEvents(): void {
 
     // Audio-knop
     if (target.closest('#btn-audio')) {
-      if (state.current) {
+      if (state.current && state.settings.audioEnabled) {
         speakEs(
           state.revealed
             ? `${personEs(state.current.person)} ${state.current.form}`
@@ -143,6 +143,12 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Importeer voortgang uit een JSON-backup
+    if (target.closest('#btn-import')) {
+      state.app.querySelector<HTMLInputElement>('#btn-import-input')?.click();
+      return;
+    }
+
     // Exporteer statistieken
     if (target.closest('#btn-export-stats')) {
       const blob = new Blob([storage.exportStats(state.cards, state.settings)], {
@@ -161,23 +167,58 @@ function bindDelegatedEvents(): void {
     if (target.closest('#btn-reset')) {
       if (confirm('Alle voortgang wissen?')) {
         state.cards = new Map();
-        void storage.saveCardsWithBackup(state.cards, state.settings);
-        void buildCards();
         // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
         state.session = null;
         state.showSummaryView = false;
         state.current = null;
         state.queue = [];
         state.revealed = false;
-        nextCard();
+        // buildCards() vult de kaarten opnieuw en schrijft de lege SR-state weg.
+        // Pas daarna de wachtrij vullen, anders wordt er een lege wachtrij gepakt.
+        void buildCards().then(() => {
+          state.queue = [];
+          state.current = null;
+          nextCard();
+        });
       }
       return;
     }
   });
 
   // ── Gedelegeerde change-handler (voor selects en checkboxes) ──
-  state.app.addEventListener('change', (e) => {
+  state.app.addEventListener('change', async (e) => {
     const target = e.target as HTMLElement;
+
+    // Importeer backupbestand
+    if (target.id === 'btn-import-input') {
+      const input = target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!confirm('Huidige voortgang vervangen door de inhoud van dit bestand?')) {
+        input.value = '';
+        return;
+      }
+      try {
+        const imported = storage.importData(await file.text());
+        state.settings = imported.settings;
+        storage.saveSettings(state.settings);
+        state.cards = imported.cards;
+        // buildCards() vult de kaarten met de nieuwe settings opnieuw en bewaart
+        // de geïmporteerde SR-state voor de kaarten die nog bestaan.
+        await buildCards();
+        state.queue = [];
+        state.current = null;
+        state.revealed = false;
+        nextCard();
+        alert('Voortgang geïmporteerd.');
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        alert(`Importeren mislukt: ${message}`);
+      } finally {
+        input.value = '';
+      }
+      return;
+    }
 
     // Tense-checkboxes
     const tenseCb = target.closest<HTMLInputElement>('[data-tense]');
@@ -282,8 +323,6 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-filter') {
       const select = target as HTMLSelectElement;
       state.queueFilter = select.value as QueueFilter;
-      state.settings.queueFilter = state.queueFilter;
-      storage.saveSettings(state.settings);
       refillQueue();
       nextCard();
       return;

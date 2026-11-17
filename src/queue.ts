@@ -9,7 +9,10 @@ import * as storage from './storage';
 
 export function refillQueue(): void {
   const now = Date.now();
-  let candidates = [...state.cards.values()];
+  // Filter ongeldige kaarten (bijv. SR-state entries zonder verb/tense data)
+  let candidates = [...state.cards.values()].filter(
+    (c) => c.verb.id > 0 && c.tense.id > 0 && c.person >= 1 && c.person <= 6
+  );
   if (state.queueFilter === 'due') {
     candidates = candidates.filter((c) => isDue(c, now));
   } else if (state.queueFilter === 'hard') {
@@ -56,7 +59,6 @@ export function nextCard(): void {
   state.revealed = false;
   state.typedAnswer = '';
   state.typingFeedback = 'none';
-  state.lastTypedCorrect = false;
   renderSafe();
   if (state.settings.typingMode && state.current) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
@@ -65,13 +67,14 @@ export function nextCard(): void {
 
 let grading = false;
 
-export async function gradeCurrent(grade: Grade, wasTypedCorrect = false): Promise<void> {
+export async function gradeCurrent(grade: Grade): Promise<void> {
   if (!state.current || grading) return; // guard tegen dubbele klikken binnen de animatie-window
   grading = true;
-  const typedCorrect = wasTypedCorrect || state.lastTypedCorrect;
-  state.lastTypedCorrect = false;
-  recordGrade(grade, typedCorrect);
-  state.cards.set(state.current.key, updateSr(state.current, grade));
+  recordGrade(grade);
+  const updated = updateSr(state.current, grade);
+  state.cards.set(state.current.key, updated);
+  // "Opnieuw" betekent: toon deze kaart meteen opnieuw (SR zet hem al due).
+  if (grade === Grade.Again) state.queue.unshift(updated);
   void storage.saveCardsWithBackup(state.cards, state.settings);
   // feedback-animatie op de huidige kaart vóór de wissel
   const cardEl = state.app.querySelector('.card');

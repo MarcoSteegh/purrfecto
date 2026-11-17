@@ -17,10 +17,12 @@ export function startSession(): void {
   state.showSummaryView = false;
 }
 
-export function recordGrade(grade: Grade, wasTypedCorrect: boolean): void {
+export function recordGrade(grade: Grade): void {
   if (!state.session) startSession();
   state.session!.answered += 1;
-  if (wasTypedCorrect) state.session!.correct += 1;
+  // "Vlot juist" = de antwoorden die als goed/makkelijk zijn beoordeeld.
+  // Geldt voor zowel typmodus als reveal-modus (daar beoordeelt de gebruiker zichzelf).
+  if (grade === Grade.Good || grade === Grade.Easy) state.session!.correct += 1;
   switch (grade) {
     case Grade.Again:
       state.session!.again += 1;
@@ -38,12 +40,22 @@ export function recordGrade(grade: Grade, wasTypedCorrect: boolean): void {
   updateStreak();
 }
 
+/** Lokale datum als YYYY-MM-DD (zomertijd-vriendelijk, in tegenstelling tot toISOString). */
+function isoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 /** Update de daily streak (niet-opdringerig — geen straf bij missen). */
 function updateStreak(): void {
-  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const today = isoDate(new Date());
   if (state.settings.lastPracticeDate === today) return; // al geteld vandaag
 
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const yesterdayDate = new Date();
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = isoDate(yesterdayDate);
   if (state.settings.lastPracticeDate === yesterday) {
     state.settings.currentStreak += 1;
   } else {

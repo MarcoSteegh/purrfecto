@@ -19,620 +19,620 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 18,empezar,beginnen,1,stem_change_e_ie_zc,15,false
 19,seguir,volgen,3,stem_change_e_i_gu,16,false
 20,conocer,kennen (persoon/plek),2,go_verb_zc,17,false
-21,abandonar,"verlaten, achterlaten; opgeven",1,,1,false
-22,abordar,"instappen, naboorden; benaderen, aanspreken",1,,2,false
-23,abortar,"afbreken, misdragen; een miskraam krijgen",1,,3,false
-24,abrazar,"omhelzen, knuffelen",1,,4,false
-25,abrir,openen,3,,5,false
-26,aburrir,"vervelen; moe maken, uitputten",3,,6,false
-27,aburrirse,"zich vervelen, verveeld raken",4,,7,false
-28,abusar,"te ver gaan, misbruik maken",1,,8,false
-29,acabar,"eindigen, afmaken",1,,9,false
-30,acampar,kamperen,1,,10,false
-31,aceptar,"accepteren, goedkeuren; instemmen met",1,,11,false
-32,acercar,dichterbij brengen,1,,12,false
-33,acercarse,"benaderen, naderen",4,,13,false
-34,acompañar,"begeleiden, met gaan, escorten",1,,14,false
-35,aconsejar,"adviseren, raadplegen",1,,15,false
-36,acontecer,"gebeuren, gebeuren, plaatsvinden",2,,16,false
+21,abandonar,"verlaten, achterlaten; opgeven",1,regular,1,false
+22,abordar,"instappen, naboorden; benaderen, aanspreken",1,regular,2,false
+23,abortar,"afbreken, misdragen; een miskraam krijgen",1,regular,3,false
+24,abrazar,"omhelzen, knuffelen",1,regular,4,false
+25,abrir,openen,3,regular,5,false
+26,aburrir,"vervelen; moe maken, uitputten",3,regular,6,false
+27,aburrirse,"zich vervelen, verveeld raken",4,regular,7,false
+28,abusar,"te ver gaan, misbruik maken",1,regular,8,false
+29,acabar,"eindigen, afmaken",1,regular,9,false
+30,acampar,kamperen,1,regular,10,false
+31,aceptar,"accepteren, goedkeuren; instemmen met",1,regular,11,false
+32,acercar,dichterbij brengen,1,regular,12,false
+33,acercarse,"benaderen, naderen",4,regular,13,false
+34,acompañar,"begeleiden, met gaan, escorten",1,regular,14,false
+35,aconsejar,"adviseren, raadplegen",1,regular,15,false
+36,acontecer,"gebeuren, gebeuren, plaatsvinden",2,regular,16,false
 37,acordar,"beslissen, besluiten, het eens worden",1,stem_change_o_ue,17,false
 38,acordarse,zich herinneren,4,stem_change_o_ue,18,false
-39,acortar,verkorten,1,,19,false
+39,acortar,verkorten,1,regular,19,false
 40,acostar,iemand naar bed brengen,1,stem_change_o_ue,20,false
 41,acostarse,naar bed gaan,4,stem_change_o_ue,21,false
-42,acostumbrar,wennen; gewend zijn,1,,22,false
-43,acostumbrarse,wennen aan,4,,23,false
-44,actuar,"handelen, optreden",1,,24,false
-45,adivinar,"raden, voorspellen",1,,25,false
-46,admirar,bewonderen,1,,26,false
-47,admitir,"toegeven, toelaten",3,,27,false
-48,adorar,aanbidden,1,,28,false
-49,adornar,versieren,1,,29,false
+42,acostumbrar,wennen; gewend zijn,1,regular,22,false
+43,acostumbrarse,wennen aan,4,regular,23,false
+44,actuar,"handelen, optreden",1,regular,24,false
+45,adivinar,"raden, voorspellen",1,regular,25,false
+46,admirar,bewonderen,1,regular,26,false
+47,admitir,"toegeven, toelaten",3,regular,27,false
+48,adorar,aanbidden,1,regular,28,false
+49,adornar,versieren,1,regular,29,false
 50,advertir,"waarschuwen, opmerken",3,stem_change_e_ie,30,false
-51,afeitar,scheren,1,,31,false
-52,afeitarse,zich scheren,4,,32,false
-53,afirmar,"bevestigen, stellen",1,,33,false
-54,afligir,verdriet aandoen,3,,34,false
-55,agorar,voorspellen,1,,35,false
-56,agradar,behagen,1,,36,false
-57,agradecer,dankbaar zijn voor,2,,37,false
-58,aguantar,"verdragen, uithouden",1,,38,false
-59,ahorcar,"hangen, ophangen",1,,39,false
-60,ahorrar,sparen,1,,40,false
-61,alcanzar,"bereiken, inhalen",1,,41,false
-62,alegrar,blij maken,1,,42,false
-63,alegrarse,blij zijn,4,,43,false
+51,afeitar,scheren,1,regular,31,false
+52,afeitarse,zich scheren,4,regular,32,false
+53,afirmar,"bevestigen, stellen",1,regular,33,false
+54,afligir,verdriet aandoen,3,regular,34,false
+55,agorar,voorspellen,1,regular,35,false
+56,agradar,behagen,1,regular,36,false
+57,agradecer,dankbaar zijn voor,2,regular,37,false
+58,aguantar,"verdragen, uithouden",1,regular,38,false
+59,ahorcar,"hangen, ophangen",1,regular,39,false
+60,ahorrar,sparen,1,regular,40,false
+61,alcanzar,"bereiken, inhalen",1,regular,41,false
+62,alegrar,blij maken,1,regular,42,false
+63,alegrarse,blij zijn,4,regular,43,false
 64,alentar,aanmoedigen,1,stem_change_e_ie,44,false
-65,aliviar,verlichten,1,,45,false
+65,aliviar,verlichten,1,regular,45,false
 66,almorzar,lunchen,1,stem_change_o_ue,46,false
-67,alquilar,huren,1,,47,false
-68,amanecer,aanbreken (dag),2,,48,false
-69,amar,"houden van, liefhebben",1,,49,false
-70,amenazar,dreigen,1,,50,false
-71,andar,lopen,1,,52,false
-72,anhelar,verlangen naar,1,,53,false
-73,anunciar,"aankondigen, mededelen",1,,54,false
+67,alquilar,huren,1,regular,47,false
+68,amanecer,aanbreken (dag),2,regular,48,false
+69,amar,"houden van, liefhebben",1,regular,49,false
+70,amenazar,dreigen,1,regular,50,false
+71,andar,lopen,1,regular,52,false
+72,anhelar,verlangen naar,1,regular,53,false
+73,anunciar,"aankondigen, mededelen",1,regular,54,false
 74,apagar,"uitdoven, uitzetten",1,go_verb,55,false
-75,aparecer,verschijnen,2,,56,false
-76,aplaudir,applaudisseren,3,,57,false
-77,aplicar,toepassen,1,,58,false
+75,aparecer,verschijnen,2,regular,56,false
+76,aplaudir,applaudisseren,3,regular,57,false
+77,aplicar,toepassen,1,regular,58,false
 78,apostar,"gokken, inzetten",1,stem_change_o_ue,59,false
-79,apoyar,steunen,1,,60,false
-80,apreciar,waarderen,1,,61,false
-81,aprender,leren,2,,62,false
+79,apoyar,steunen,1,regular,60,false
+80,apreciar,waarderen,1,regular,61,false
+81,aprender,leren,2,regular,62,false
 82,apretar,"aanduwen, aanspannen",1,stem_change_e_ie,63,false
 83,aprobar,goedkeuren,1,stem_change_o_ue,64,false
-84,arreglar,"repareren, regelen",1,,65,false
+84,arreglar,"repareren, regelen",1,regular,65,false
 85,arrepentirse,berouw hebben,4,stem_change_e_ie,66,false
-86,arrojar,gooien,1,,67,false
-87,asistir,bijwonen,3,,68,false
-88,asociar,associëren,1,,69,false
-89,aspirar,inademen; streven naar,1,,70,false
-90,asustar,bang maken,1,,71,false
-91,asustarse,schrikken,4,,72,false
-92,atacar,aanvallen,1,,73,false
+86,arrojar,gooien,1,regular,67,false
+87,asistir,bijwonen,3,regular,68,false
+88,asociar,associëren,1,regular,69,false
+89,aspirar,inademen; streven naar,1,regular,70,false
+90,asustar,bang maken,1,regular,71,false
+91,asustarse,schrikken,4,regular,72,false
+92,atacar,aanvallen,1,regular,73,false
 93,atender,"helpen, bijstaan",2,stem_change_e_ie,74,false
 94,atraer,aantrekken,2,go_verb,75,false
 95,atravesar,doorkruisen,1,stem_change_e_ie,76,false
-96,atreverse,durven,4,,77,false
-97,aumentar,"verhogen, toenemen",1,,78,false
-98,avanzar,"voortschrijden, vooruitgaan",1,,79,false
-99,averiguar,achterhalen,1,,80,false
-100,avisar,"waarschuwen, melden",1,,81,false
-101,ayudar,helpen,1,,82,false
-102,añadir,toevoegen,3,,51,false
-103,bailar,dansen,1,,83,false
-104,bajar,"afdalen, omlaag gaan",1,,84,false
-105,barrer,vegen,2,,87,false
-106,batir,"kloppen, slaan",3,,88,false
-107,bautizar,dopen,1,,89,false
-108,bañar,in bad doen,1,,85,false
-109,bañarse,"in bad gaan, douchen",4,,86,false
-110,beber,drinken,2,,90,false
+96,atreverse,durven,4,regular,77,false
+97,aumentar,"verhogen, toenemen",1,regular,78,false
+98,avanzar,"voortschrijden, vooruitgaan",1,regular,79,false
+99,averiguar,achterhalen,1,regular,80,false
+100,avisar,"waarschuwen, melden",1,regular,81,false
+101,ayudar,helpen,1,regular,82,false
+102,añadir,toevoegen,3,regular,51,false
+103,bailar,dansen,1,regular,83,false
+104,bajar,"afdalen, omlaag gaan",1,regular,84,false
+105,barrer,vegen,2,regular,87,false
+106,batir,"kloppen, slaan",3,regular,88,false
+107,bautizar,dopen,1,regular,89,false
+108,bañar,in bad doen,1,regular,85,false
+109,bañarse,"in bad gaan, douchen",4,regular,86,false
+110,beber,drinken,2,regular,90,false
 111,bendecir,zegennen,3,go_verb,91,false
-112,besar,kussen,1,,92,false
-113,bordar,borduren,1,,93,false
-114,borrar,"wissen, uitgummen",1,,94,false
-115,brillar,"stralen, glimmen",1,,95,false
-116,brindar,toosten,1,,96,false
-117,broncearse,bruinen,4,,97,false
-118,bucear,duiken,1,,98,false
-119,burlar,bedriegen,1,,99,false
-120,burlarse,spotten (met),4,,100,false
-121,buscar,zoeken,1,,101,false
-122,caber,passen (in),2,,102,false
+112,besar,kussen,1,regular,92,false
+113,bordar,borduren,1,regular,93,false
+114,borrar,"wissen, uitgummen",1,regular,94,false
+115,brillar,"stralen, glimmen",1,regular,95,false
+116,brindar,toosten,1,regular,96,false
+117,broncearse,bruinen,4,regular,97,false
+118,bucear,duiken,1,regular,98,false
+119,burlar,bedriegen,1,regular,99,false
+120,burlarse,spotten (met),4,regular,100,false
+121,buscar,zoeken,1,regular,101,false
+122,caber,passen (in),2,regular,102,false
 123,caer,vallen,2,go_verb,103,false
-124,calcular,berekenen,1,,104,false
+124,calcular,berekenen,1,regular,104,false
 125,calentar,verwarmen,1,stem_change_e_ie,105,false
 126,calentarse,zich verwarmen,4,stem_change_e_ie,106,false
-127,callar,zwijgen,1,,107,false
-128,callarse,zwijgen (blijven),4,,108,false
-129,calmar,kalmeren,1,,109,false
-130,calmarse,kalmeren,4,,110,false
-131,caminar,"lopen, wandelen",1,,111,false
-132,cancelar,annuleren,1,,112,false
-133,cansar,moe maken,1,,113,false
-134,cansarse,moe worden,4,,114,false
-135,caracterizar,karakteriseren,1,,115,false
+127,callar,zwijgen,1,regular,107,false
+128,callarse,zwijgen (blijven),4,regular,108,false
+129,calmar,kalmeren,1,regular,109,false
+130,calmarse,kalmeren,4,regular,110,false
+131,caminar,"lopen, wandelen",1,regular,111,false
+132,cancelar,annuleren,1,regular,112,false
+133,cansar,moe maken,1,regular,113,false
+134,cansarse,moe worden,4,regular,114,false
+135,caracterizar,karakteriseren,1,regular,115,false
 136,cargar,laden,1,go_verb,116,false
-137,casar,trouwen (met iemand),1,,117,false
-138,casarse,trouwen,4,,118,false
+137,casar,trouwen (met iemand),1,regular,117,false
+138,casarse,trouwen,4,regular,118,false
 139,castigar,straffen,1,go_verb,119,false
-140,causar,veroorzaken,1,,120,false
-141,cazar,jagen,1,,121,false
-142,celebrar,vieren,1,,122,false
-143,cenar,avondeten,1,,123,false
-144,censurar,censureren,1,,124,false
-145,cepillar,borstelen,1,,125,false
+140,causar,veroorzaken,1,regular,120,false
+141,cazar,jagen,1,regular,121,false
+142,celebrar,vieren,1,regular,122,false
+143,cenar,avondeten,1,regular,123,false
+144,censurar,censureren,1,regular,124,false
+145,cepillar,borstelen,1,regular,125,false
 146,cerrar,"sluiten, dichtdoen",1,stem_change_e_ie,126,false
-147,cesar,"stoppen, ophouden",1,,127,false
-148,charlar,kletsen,1,,128,false
-149,chismear,roddelen,1,,129,false
-150,chocar,botsen; schokken,1,,130,false
-151,civilizar,beschaven,1,,131,false
-152,clarificar,verhelderen,1,,132,false
-153,clasificar,classificeren,1,,133,false
-154,cobrar,"incasseren, ontvangen",1,,134,false
-155,cocinar,koken,1,,135,false
-156,coger,"pakken, vangen",2,,136,false
+147,cesar,"stoppen, ophouden",1,regular,127,false
+148,charlar,kletsen,1,regular,128,false
+149,chismear,roddelen,1,regular,129,false
+150,chocar,botsen; schokken,1,regular,130,false
+151,civilizar,beschaven,1,regular,131,false
+152,clarificar,verhelderen,1,regular,132,false
+153,clasificar,classificeren,1,regular,133,false
+154,cobrar,"incasseren, ontvangen",1,regular,134,false
+155,cocinar,koken,1,regular,135,false
+156,coger,"pakken, vangen",2,regular,136,false
 157,colgar,ophangen,1,go_verb,137,false
-158,colocar,plaatsen,1,,138,false
-159,colonizar,koloniseren,1,,139,false
-160,combatir,bestrijden,3,,140,false
+158,colocar,plaatsen,1,regular,138,false
+159,colonizar,koloniseren,1,regular,139,false
+160,combatir,bestrijden,3,regular,140,false
 161,comenzar,beginnen,1,stem_change_e_ie,141,false
-162,compartir,delen,3,,143,false
+162,compartir,delen,3,regular,143,false
 163,competir,"wedijveren, concurreren",3,stem_change_e_i,144,false
 164,componer,"componeren, samenstellen",2,go_verb,145,false
-165,comprar,kopen,1,,146,false
-166,comprender,begrijpen,2,,147,false
-167,comunicar,communiceren,1,,148,false
-168,comunicarse,communiceren (met elkaar),4,,149,false
-169,condenar,veroordelen,1,,150,false
-170,conducir,"rijden, besturen",3,,151,false
+165,comprar,kopen,1,regular,146,false
+166,comprender,begrijpen,2,regular,147,false
+167,comunicar,communiceren,1,regular,148,false
+168,comunicarse,communiceren (met elkaar),4,regular,149,false
+169,condenar,veroordelen,1,regular,150,false
+170,conducir,"rijden, besturen",3,regular,151,false
 171,confesar,bekennen,1,stem_change_e_ie,152,false
-172,confiar,vertrouwen,1,,153,false
-173,confirmar,bevestigen,1,,154,false
-174,confiscar,in beslag nemen,1,,155,false
+172,confiar,vertrouwen,1,regular,153,false
+173,confirmar,bevestigen,1,regular,154,false
+174,confiscar,in beslag nemen,1,regular,155,false
 175,conjugar,vervoegen,1,go_verb,156,false
-176,conquistar,veroveren,1,,158,false
+176,conquistar,veroveren,1,regular,158,false
 177,conseguir,"krijgen, verkrijgen",3,go_verb,159,false
 178,consentir,toestaan,3,stem_change_e_ie,160,false
-179,conservar,bewaren,1,,161,false
-180,consistir,bestaan (uit),3,,162,false
-181,constituir,"vormen, uitmaken",3,,163,false
-182,construir,"bouwen, construeren",3,,164,false
-183,consumir,consumeren,3,,165,false
-184,contaminar,vervuilen,1,,166,false
+179,conservar,bewaren,1,regular,161,false
+180,consistir,bestaan (uit),3,regular,162,false
+181,constituir,"vormen, uitmaken",3,regular,163,false
+182,construir,"bouwen, construeren",3,regular,164,false
+183,consumir,consumeren,3,regular,165,false
+184,contaminar,vervuilen,1,regular,166,false
 185,contar,tellen; vertellen,1,stem_change_o_ue,167,false
 186,contener,"bevatten, houden",2,go_verb,168,false
-187,contestar,antwoorden,1,,169,false
-188,continuar,"doorgaan, voortzetten",1,,170,false
-189,contribuir,bijdragen,3,,171,false
-190,controlar,controleren,1,,172,false
-191,convencer,overtuigen,2,,173,false
+187,contestar,antwoorden,1,regular,169,false
+188,continuar,"doorgaan, voortzetten",1,regular,170,false
+189,contribuir,bijdragen,3,regular,171,false
+190,controlar,controleren,1,regular,172,false
+191,convencer,overtuigen,2,regular,173,false
 192,convenir,"passen, geschikt zijn",3,go_verb,174,false
-193,conversar,praten,1,,175,false
+193,conversar,praten,1,regular,175,false
 194,convertir,"veranderen, omzetten",3,stem_change_e_ie,176,false
-195,convidar,uitnodigen,1,,177,false
-196,copiar,kopiëren,1,,178,false
+195,convidar,uitnodigen,1,regular,177,false
+196,copiar,kopiëren,1,regular,178,false
 197,corregir,corrigeren,3,stem_change_e_i,179,false
-198,correr,rennen,2,,180,false
-199,cortar,snijden,1,,181,false
-200,coser,naaien,2,,182,false
+198,correr,rennen,2,regular,180,false
+199,cortar,snijden,1,regular,181,false
+200,coser,naaien,2,regular,182,false
 201,costar,kosten,1,stem_change_o_ue,183,false
-202,crear,creëren,1,,184,false
-203,crecer,groeien,2,,185,false
-204,creer,geloven,2,,186,false
-205,criar,grootbrengen,1,,187,false
-206,criarse,opgroeien,4,,188,false
-207,criticar,kritiseren,1,,189,false
-208,crucificar,kruisigen,1,,190,false
-209,cruzar,"kruisen, oversteken",1,,191,false
-210,cubrir,"bedekken, dekken",3,,192,false
-211,cuidar,zorgen voor,1,,193,false
-212,culpar,de schuld geven,1,,194,false
-213,cultivar,"verbouwen, cultiveren",1,,195,false
-214,cumplir,"nakomen, vervullen",3,,196,false
-215,curar,genezen,1,,197,false
-216,dar,geven,1,,198,false
-217,deber,moeten; verschuldigd zijn,2,,199,false
-218,decidir,beslissen,3,,200,false
-219,decidirse,besluiten (tot),4,,201,false
-220,declarar,verklaren,1,,203,false
-221,decorar,decoreren,1,,204,false
-222,dedicar,wijden,1,,205,false
-223,dedicarse,zich wijden aan,4,,206,false
+202,crear,creëren,1,regular,184,false
+203,crecer,groeien,2,regular,185,false
+204,creer,geloven,2,regular,186,false
+205,criar,grootbrengen,1,regular,187,false
+206,criarse,opgroeien,4,regular,188,false
+207,criticar,kritiseren,1,regular,189,false
+208,crucificar,kruisigen,1,regular,190,false
+209,cruzar,"kruisen, oversteken",1,regular,191,false
+210,cubrir,"bedekken, dekken",3,regular,192,false
+211,cuidar,zorgen voor,1,regular,193,false
+212,culpar,de schuld geven,1,regular,194,false
+213,cultivar,"verbouwen, cultiveren",1,regular,195,false
+214,cumplir,"nakomen, vervullen",3,regular,196,false
+215,curar,genezen,1,regular,197,false
+216,dar,geven,1,regular,198,false
+217,deber,moeten; verschuldigd zijn,2,regular,199,false
+218,decidir,beslissen,3,regular,200,false
+219,decidirse,besluiten (tot),4,regular,201,false
+220,declarar,verklaren,1,regular,203,false
+221,decorar,decoreren,1,regular,204,false
+222,dedicar,wijden,1,regular,205,false
+223,dedicarse,zich wijden aan,4,regular,206,false
 224,defender,verdedigen,2,stem_change_e_ie,207,false
-225,dejar,laten; achterlaten,1,,208,false
+225,dejar,laten; achterlaten,1,regular,208,false
 226,demostrar,"demonstreren, tonen",1,stem_change_o_ue,209,false
-227,depender,afhangen van,2,,210,false
-228,depositar,storten,1,,211,false
-229,deprimir,"neerdrukken, depressief maken",3,,212,false
+227,depender,afhangen van,2,regular,210,false
+228,depositar,storten,1,regular,211,false
+229,deprimir,"neerdrukken, depressief maken",3,regular,212,false
 230,derretir,smelten,3,stem_change_e_i,213,false
-231,desagradar,misperfallen,1,,214,false
-232,desagradecer,ondankbaar zijn voor,2,,215,false
-233,desaparecer,verdwijnen,2,,216,false
-234,desarrollar,ontwikkelen,1,,217,false
-235,desarrollarse,zich ontwikkelen,4,,218,false
-236,desayunar,ontbijten,1,,219,false
-237,descansar,uitrusten,1,,220,false
+231,desagradar,misperfallen,1,regular,214,false
+232,desagradecer,ondankbaar zijn voor,2,regular,215,false
+233,desaparecer,verdwijnen,2,regular,216,false
+234,desarrollar,ontwikkelen,1,regular,217,false
+235,desarrollarse,zich ontwikkelen,4,regular,218,false
+236,desayunar,ontbijten,1,regular,219,false
+237,descansar,uitrusten,1,regular,220,false
 238,descender,afdalen,2,stem_change_e_ie,221,false
-239,describir,beschrijven,3,,222,false
-240,descubrir,ontdekken,3,,223,false
-241,desear,"wensen, verlangen",1,,224,false
+239,describir,beschrijven,3,regular,222,false
+240,descubrir,ontdekken,3,regular,223,false
+241,desear,"wensen, verlangen",1,regular,224,false
 242,deshacer,ongedaan maken,2,go_verb,225,false
 243,despedir,ontslagen; afscheid nemen,3,stem_change_e_i,226,false
 244,despertar,wekken,1,stem_change_e_ie,227,false
 245,despertarse,wakker worden,4,stem_change_e_ie,228,false
-246,destruir,vernietigen,3,,229,false
+246,destruir,vernietigen,3,regular,229,false
 247,detener,stoppen; arresteren,2,go_verb,230,false
 248,detenerse,stoppen (met lopen),4,go_verb,231,false
-249,detestar,verachten,1,,232,false
+249,detestar,verachten,1,regular,232,false
 250,devolver,teruggeven,2,stem_change_o_ue,233,false
-251,devorar,verslinden,1,,234,false
-252,dibujar,tekenen,1,,235,false
-253,dirigir,"leiden, richten",3,,236,false
-254,diseñar,ontwerpen,1,,237,false
-255,disfrutar,genieten van,1,,238,false
-256,disgustar,misperfallen,1,,239,false
-257,disminuir,verminderen,3,,240,false
+251,devorar,verslinden,1,regular,234,false
+252,dibujar,tekenen,1,regular,235,false
+253,dirigir,"leiden, richten",3,regular,236,false
+254,diseñar,ontwerpen,1,regular,237,false
+255,disfrutar,genieten van,1,regular,238,false
+256,disgustar,misperfallen,1,regular,239,false
+257,disminuir,verminderen,3,regular,240,false
 258,distinguir,onderscheiden,3,go_verb,241,false
-259,distribuir,verdelen,3,,242,false
+259,distribuir,verdelen,3,regular,242,false
 260,divertir,"vermaken, ontspannen",3,stem_change_e_ie,243,false
 261,divertirse,zich vermaken,4,stem_change_e_ie,244,false
-262,divorciar,scheiden,1,,245,false
-263,divorciarse,scheiden (van elkaar),4,,246,false
-264,doblar,vouwen; dubbel maken,1,,247,false
+262,divorciar,scheiden,1,regular,245,false
+263,divorciarse,scheiden (van elkaar),4,regular,246,false
+264,doblar,vouwen; dubbel maken,1,regular,247,false
 265,doler,pijn doen,2,stem_change_o_ue,248,false
 266,dormirse,inslapen,4,stem_change_o_ue,250,false
-267,duchar,onder de douche zetten,1,,251,false
-268,ducharse,douchen,4,,252,false
-269,dudar,twijfelen,1,,253,false
-270,durar,duren,1,,254,false
-271,echar,"gooien, werpen",1,,255,false
-272,echarse,gaan liggen,4,,256,false
-273,educar,opvoeden,1,,257,false
-274,efectuar,uitvoeren,1,,258,false
-275,ejercer,uitoefenen,2,,259,false
+267,duchar,onder de douche zetten,1,regular,251,false
+268,ducharse,douchen,4,regular,252,false
+269,dudar,twijfelen,1,regular,253,false
+270,durar,duren,1,regular,254,false
+271,echar,"gooien, werpen",1,regular,255,false
+272,echarse,gaan liggen,4,regular,256,false
+273,educar,opvoeden,1,regular,257,false
+274,efectuar,uitvoeren,1,regular,258,false
+275,ejercer,uitoefenen,2,regular,259,false
 276,elegir,kiezen,3,stem_change_e_i,260,false
-277,eliminar,verwijderen,1,,261,false
-278,emborrachar,dronken maken,1,,262,false
-279,emborracharse,dronken worden,4,,263,false
-280,emigrar,emigreren,1,,264,false
-281,emplear,gebruiken; in dienst nemen,1,,266,false
-282,enamorar,verliefd maken,1,,267,false
-283,enamorarse,verliefd worden,4,,268,false
-284,encantar,betoveren; heerlijk vinden,1,,269,false
+277,eliminar,verwijderen,1,regular,261,false
+278,emborrachar,dronken maken,1,regular,262,false
+279,emborracharse,dronken worden,4,regular,263,false
+280,emigrar,emigreren,1,regular,264,false
+281,emplear,gebruiken; in dienst nemen,1,regular,266,false
+282,enamorar,verliefd maken,1,regular,267,false
+283,enamorarse,verliefd worden,4,regular,268,false
+284,encantar,betoveren; heerlijk vinden,1,regular,269,false
 285,encender,"aansteken, aanzetten",2,stem_change_e_ie,270,false
 286,encontrar,"vinden, tegenkomen",1,stem_change_o_ue,271,false
-287,enfadar,kwaad maken,1,,272,false
-288,enfadarse,boos worden,4,,273,false
-289,enfermar,ziek maken,1,,274,false
-290,enfermarse,ziek worden,4,,275,false
-291,enflaquecer,mager maken,2,,276,false
-292,enflaquecerse,mager worden,4,,277,false
-293,engañar,bedriegen,1,,278,false
-294,enojar,kwaad maken,1,,279,false
-295,enojarse,boos worden,4,,280,false
-296,enriquecer,verrijken,2,,281,false
-297,enriquecerse,rijk worden,4,,282,false
-298,enseñar,"leren, tonen",1,,283,false
-299,ensuciar,vuil maken,1,,284,false
+287,enfadar,kwaad maken,1,regular,272,false
+288,enfadarse,boos worden,4,regular,273,false
+289,enfermar,ziek maken,1,regular,274,false
+290,enfermarse,ziek worden,4,regular,275,false
+291,enflaquecer,mager maken,2,regular,276,false
+292,enflaquecerse,mager worden,4,regular,277,false
+293,engañar,bedriegen,1,regular,278,false
+294,enojar,kwaad maken,1,regular,279,false
+295,enojarse,boos worden,4,regular,280,false
+296,enriquecer,verrijken,2,regular,281,false
+297,enriquecerse,rijk worden,4,regular,282,false
+298,enseñar,"leren, tonen",1,regular,283,false
+299,ensuciar,vuil maken,1,regular,284,false
 300,entender,begrijpen,2,stem_change_e_ie,285,false
-301,enterarse,te weten komen,4,,286,false
-302,entrar,binnenkomen,1,,287,false
+301,enterarse,te weten komen,4,regular,286,false
+302,entrar,binnenkomen,1,regular,287,false
 303,entregar,"leveren, overhandigen",1,go_verb,288,false
 304,entretener,"vermaken, ontspannen",2,go_verb,289,false
-305,entrevistar,interviewen,1,,290,false
-306,entusiasmar,enthousiasmeren,1,,291,false
-307,entusiasmarse,enthousiast worden,4,,292,false
-308,envejecer,verouderen,2,,293,false
-309,envejecerse,ouder worden,4,,294,false
-310,enviar,"zenden, sturen",1,,295,false
-311,equivocar,verwarren,1,,296,false
-312,equivocarse,zich vergissen,4,,297,false
-313,errar,fout gaan,1,,298,false
-314,escoger,kiezen,2,,299,false
-315,esconder,"verbergen, verstoppen",2,,300,false
-316,esconderse,zich verstoppen,4,,301,false
-317,escribir,schrijven,3,,302,false
-318,escuchar,luisteren,1,,303,false
-319,esperar,hopen,1,,304,false
-320,esquiar,skiën,1,,305,false
-321,establecer,"vestigen, vaststellen",2,,306,false
-322,estimar,schatting; waarderen,1,,308,false
-323,estudiar,studeren,1,,309,false
-324,evacuar,ontruimen,1,,310,false
-325,evitar,vermijden,1,,311,false
-326,exhibir,tentoonstellen,3,,312,false
-327,exigir,"eisen, vereisen",3,,313,false
-328,explicar,uitleggen,1,,314,false
-329,explorar,verkennen,1,,315,false
-330,explotar,exploiteren; ontploffen,1,,316,false
+305,entrevistar,interviewen,1,regular,290,false
+306,entusiasmar,enthousiasmeren,1,regular,291,false
+307,entusiasmarse,enthousiast worden,4,regular,292,false
+308,envejecer,verouderen,2,regular,293,false
+309,envejecerse,ouder worden,4,regular,294,false
+310,enviar,"zenden, sturen",1,regular,295,false
+311,equivocar,verwarren,1,regular,296,false
+312,equivocarse,zich vergissen,4,regular,297,false
+313,errar,fout gaan,1,regular,298,false
+314,escoger,kiezen,2,regular,299,false
+315,esconder,"verbergen, verstoppen",2,regular,300,false
+316,esconderse,zich verstoppen,4,regular,301,false
+317,escribir,schrijven,3,regular,302,false
+318,escuchar,luisteren,1,regular,303,false
+319,esperar,hopen,1,regular,304,false
+320,esquiar,skiën,1,regular,305,false
+321,establecer,"vestigen, vaststellen",2,regular,306,false
+322,estimar,schatting; waarderen,1,regular,308,false
+323,estudiar,studeren,1,regular,309,false
+324,evacuar,ontruimen,1,regular,310,false
+325,evitar,vermijden,1,regular,311,false
+326,exhibir,tentoonstellen,3,regular,312,false
+327,exigir,"eisen, vereisen",3,regular,313,false
+328,explicar,uitleggen,1,regular,314,false
+329,explorar,verkennen,1,regular,315,false
+330,explotar,exploiteren; ontploffen,1,regular,316,false
 331,exponer,blootstellen; exposeren,2,go_verb,317,false
-332,exportar,exporteren,1,,318,false
-333,expresar,"uiten, uitdrukken",1,,319,false
+332,exportar,exporteren,1,regular,318,false
+333,expresar,"uiten, uitdrukken",1,regular,319,false
 334,extender,"uitstrekken, uitbreiden",2,stem_change_e_ie,320,false
 335,extinguir,"doven, uitroeien",3,go_verb,321,false
-336,fabricar,"fabrieken, vervaardigen",1,,322,false
-337,faltar,"ontbreken, missen",1,,323,false
-338,fascinar,fascineren,1,,324,false
-339,felicitar, feliciteren,1,,325,false
-340,fijar,"vastmaken, bevestigen",1,,326,false
-341,fingir,veinst,3,,327,false
-342,firmar,ondertekenen,1,,328,false
-343,florecer,bloeien,2,,329,false
-344,formar,vormen,1,,330,false
-345,fortalecer,versterken,2,,331,false
-346,freír,"bakken, frituren",4,,332,false
-347,fumar,roken,1,,333,false
-348,funcionar,"functioneren, werken",1,,334,false
-349,ganar,"winnen, verdienen",1,,335,false
-350,gastar,uitgeven,1,,336,false
-351,generalizar,veralgemenen,1,,337,false
-352,glorificar,verheerlijken,1,,338,false
+336,fabricar,"fabrieken, vervaardigen",1,regular,322,false
+337,faltar,"ontbreken, missen",1,regular,323,false
+338,fascinar,fascineren,1,regular,324,false
+339,felicitar, feliciteren,1,regular,325,false
+340,fijar,"vastmaken, bevestigen",1,regular,326,false
+341,fingir,veinst,3,regular,327,false
+342,firmar,ondertekenen,1,regular,328,false
+343,florecer,bloeien,2,regular,329,false
+344,formar,vormen,1,regular,330,false
+345,fortalecer,versterken,2,regular,331,false
+346,freír,"bakken, frituren",4,regular,332,false
+347,fumar,roken,1,regular,333,false
+348,funcionar,"functioneren, werken",1,regular,334,false
+349,ganar,"winnen, verdienen",1,regular,335,false
+350,gastar,uitgeven,1,regular,336,false
+351,generalizar,veralgemenen,1,regular,337,false
+352,glorificar,verheerlijken,1,regular,338,false
 353,gobernar,regeren,1,stem_change_e_ie,339,false
-354,graduar,"afstuderen, promoveren",1,,340,false
-355,graduarse,"afstuderen, promoveren",4,,341,false
-356,gritar,schreeuwen,1,,342,false
-357,gruñir,grommelen,3,,343,false
-358,guardar,"bewaren, opbergen",1,,344,false
-359,guiar,"leiden, begeleiden",1,,345,false
-360,gustar,"bevallen, smaken",1,,346,false
-361,hallar,vinden,1,,349,false
-362,hallarse,zich bevinden,4,,350,false
+354,graduar,"afstuderen, promoveren",1,regular,340,false
+355,graduarse,"afstuderen, promoveren",4,regular,341,false
+356,gritar,schreeuwen,1,regular,342,false
+357,gruñir,grommelen,3,regular,343,false
+358,guardar,"bewaren, opbergen",1,regular,344,false
+359,guiar,"leiden, begeleiden",1,regular,345,false
+360,gustar,"bevallen, smaken",1,regular,346,false
+361,hallar,vinden,1,regular,349,false
+362,hallarse,zich bevinden,4,regular,350,false
 363,helar,bevriezen,1,stem_change_e_ie,351,false
-364,heredar,erven,1,,352,false
+364,heredar,erven,1,regular,352,false
 365,herir,verwonden,3,stem_change_e_ie,353,false
 366,hervir,koken,3,stem_change_e_ie,354,false
-367,huir,vluchten,3,,355,false
-368,ilustrar,illustreren,1,,356,false
-369,importar,importeren,1,,357,false
-370,imprimir,"printen, afdrukken",3,,358,false
-371,incluir,"opnemen, bevatten",3,,359,false
-372,indicar,aangeven,1,,360,false
-373,inducir,"induceren, aanzetten",3,,361,false
-374,influir,beïnvloeden,3,,362,false
-375,informar,informeren,1,,363,false
-376,iniciar,"starten, beginnen",1,,364,false
-377,inmigrar,immigreren,1,,365,false
-378,insistir,aandringen,3,,366,false
-379,instalar,installeren,1,,367,false
-380,insultar,beledigen,1,,368,false
-381,intentar,"proberen, poging doen",1,,369,false
-382,interesar,interesseren,1,,370,false
-383,interpretar,interpreteren,1,,371,false
-384,introducir,"invoeren, binnenbrengen",3,,372,false
-385,invadir,binnenvallen,3,,373,false
-386,inventar,uitvinden,1,,374,false
+367,huir,vluchten,3,regular,355,false
+368,ilustrar,illustreren,1,regular,356,false
+369,importar,importeren,1,regular,357,false
+370,imprimir,"printen, afdrukken",3,regular,358,false
+371,incluir,"opnemen, bevatten",3,regular,359,false
+372,indicar,aangeven,1,regular,360,false
+373,inducir,"induceren, aanzetten",3,regular,361,false
+374,influir,beïnvloeden,3,regular,362,false
+375,informar,informeren,1,regular,363,false
+376,iniciar,"starten, beginnen",1,regular,364,false
+377,inmigrar,immigreren,1,regular,365,false
+378,insistir,aandringen,3,regular,366,false
+379,instalar,installeren,1,regular,367,false
+380,insultar,beledigen,1,regular,368,false
+381,intentar,"proberen, poging doen",1,regular,369,false
+382,interesar,interesseren,1,regular,370,false
+383,interpretar,interpreteren,1,regular,371,false
+384,introducir,"invoeren, binnenbrengen",3,regular,372,false
+385,invadir,binnenvallen,3,regular,373,false
+386,inventar,uitvinden,1,regular,374,false
 387,invertir,investeren,3,stem_change_e_ie,375,false
 388,investigar,onderzoeken,1,go_verb,376,false
-389,invitar,uitnodigen,1,,377,false
-390,invocar,aanroepen,1,,378,false
+389,invitar,uitnodigen,1,regular,377,false
+390,invocar,aanroepen,1,regular,378,false
 391,ir,gaan,3,fully_irregular,379,false
-392,irse,weggaan,4,,380,false
-393,jactarse,opscheppen,4,,381,false
-394,juntar,"verzamelen, samenvoegen",1,,383,false
-395,juntarse,samenkomen,4,,384,false
-396,jurar,"zweren, eden",1,,385,false
-397,ladrar,blaffen,1,,386,false
-398,lamentar,betreuren,1,,387,false
-399,lanzar,"gooien, werpen",1,,388,false
-400,lastimar,kwetsen; medelijden,1,,389,false
-401,lavar,wassen,1,,390,false
-402,lavarse,zich wassen,4,,391,false
-403,leer,lezen,2,,392,false
-404,legalizar,legaliseren,1,,393,false
-405,levantar,"opheffen, tillen",1,,394,false
-406,levantarse,opstaan,4,,395,false
-407,limpiar,schoonmaken,1,,396,false
-408,llamar,noemen; bellen,1,,397,false
-409,llamarse,heten,4,,398,false
+392,irse,weggaan,4,regular,380,false
+393,jactarse,opscheppen,4,regular,381,false
+394,juntar,"verzamelen, samenvoegen",1,regular,383,false
+395,juntarse,samenkomen,4,regular,384,false
+396,jurar,"zweren, eden",1,regular,385,false
+397,ladrar,blaffen,1,regular,386,false
+398,lamentar,betreuren,1,regular,387,false
+399,lanzar,"gooien, werpen",1,regular,388,false
+400,lastimar,kwetsen; medelijden,1,regular,389,false
+401,lavar,wassen,1,regular,390,false
+402,lavarse,zich wassen,4,regular,391,false
+403,leer,lezen,2,regular,392,false
+404,legalizar,legaliseren,1,regular,393,false
+405,levantar,"opheffen, tillen",1,regular,394,false
+406,levantarse,opstaan,4,regular,395,false
+407,limpiar,schoonmaken,1,regular,396,false
+408,llamar,noemen; bellen,1,regular,397,false
+409,llamarse,heten,4,regular,398,false
 410,llegar,aankomen,1,go_verb,399,false
-411,llenar,vullen,1,,400,false
-412,llevar,dragen; meenemen,1,,401,false
-413,llorar,huilen,1,,402,false
+411,llenar,vullen,1,regular,400,false
+412,llevar,dragen; meenemen,1,regular,401,false
+413,llorar,huilen,1,regular,402,false
 414,llover,regenen,2,stem_change_o_ue,403,false
-415,lograr,"bereiken, slagen in",1,,404,false
-416,luchar,"vechten, strijden",1,,405,false
-417,madurar,rijpen,1,,406,false
-418,mandar,"bestellen, ordenen",1,,407,false
-419,manejar,"rijden, besturen",1,,408,false
+415,lograr,"bereiken, slagen in",1,regular,404,false
+416,luchar,"vechten, strijden",1,regular,405,false
+417,madurar,rijpen,1,regular,406,false
+418,mandar,"bestellen, ordenen",1,regular,407,false
+419,manejar,"rijden, besturen",1,regular,408,false
 420,mantener,onderhouden,2,go_verb,409,false
-421,maquillar,cosmetica aanbrengen,1,,410,false
-422,maquillarse,zich opmaken,4,,411,false
-423,marcar,"markeren, aangeven",1,,412,false
-424,masticar,kauwen,1,,413,false
-425,matar,doden,1,,414,false
-426,matricular,inschrijven,1,,415,false
-427,matricularse,zich inschrijven,4,,416,false
+421,maquillar,cosmetica aanbrengen,1,regular,410,false
+422,maquillarse,zich opmaken,4,regular,411,false
+423,marcar,"markeren, aangeven",1,regular,412,false
+424,masticar,kauwen,1,regular,413,false
+425,matar,doden,1,regular,414,false
+426,matricular,inschrijven,1,regular,415,false
+427,matricularse,zich inschrijven,4,regular,416,false
 428,medir,meten,3,stem_change_e_i,417,false
 429,mentir,liegen,3,stem_change_e_ie,418,false
-430,merecer,verdienen,2,,419,false
+430,merecer,verdienen,2,regular,419,false
 431,merendar,tussendoor eten,1,stem_change_e_ie,420,false
-432,meter,"stoppen, plaatsen",2,,421,false
-433,mezclar,mengen,1,,422,false
-434,mirar,kijken,1,,423,false
-435,modificar,"wijzigen, aanpassen",1,,424,false
-436,molestar,"storen, lastigvallen",1,,425,false
-437,montar,monteer; berijden,1,,426,false
+432,meter,"stoppen, plaatsen",2,regular,421,false
+433,mezclar,mengen,1,regular,422,false
+434,mirar,kijken,1,regular,423,false
+435,modificar,"wijzigen, aanpassen",1,regular,424,false
+436,molestar,"storen, lastigvallen",1,regular,425,false
+437,montar,monteer; berijden,1,regular,426,false
 438,morir,sterven,3,stem_change_o_ue,427,false
 439,mostrar,tonen,1,stem_change_o_ue,428,false
 440,mover,bewegen,2,stem_change_o_ue,429,false
 441,moverse,zich bewegen,4,stem_change_o_ue,430,false
-442,mudar,veranderen,1,,431,false
-443,mudarse,verhuizen,4,,432,false
-444,nacer,geboren worden,2,,433,false
-445,nadar,zwemmen,1,,434,false
+442,mudar,veranderen,1,regular,431,false
+443,mudarse,verhuizen,4,regular,432,false
+444,nacer,geboren worden,2,regular,433,false
+445,nadar,zwemmen,1,regular,434,false
 446,navegar,"varen, navigeren",1,go_verb,435,false
-447,necesitar,"nodig hebben, vereisen",1,,436,false
+447,necesitar,"nodig hebben, vereisen",1,regular,436,false
 448,negar,ontkennen,1,go_verb,437,false
 449,negarse,weigeren,4,go_verb,438,false
-450,negociar,onderhandelen,1,,439,false
+450,negociar,onderhandelen,1,regular,439,false
 451,nevar,sneeuwen,1,stem_change_e_ie,440,false
-452,notar,opmerken,1,,441,false
-453,obedecer,gehoorzamen,2,,442,false
+452,notar,opmerken,1,regular,441,false
+453,obedecer,gehoorzamen,2,regular,442,false
 454,obligar,verplichten,1,go_verb,443,false
 455,obtener,"verkrijgen, krijgen",2,go_verb,444,false
-456,ocurrir,"plaatsvinden, gebeuren",3,,445,false
-457,odiar,hatten,1,,446,false
-458,ofender,beledigen,2,,447,false
-459,ofrecer,aanbieden,2,,448,false
+456,ocurrir,"plaatsvinden, gebeuren",3,regular,445,false
+457,odiar,hatten,1,regular,446,false
+458,ofender,beledigen,2,regular,447,false
+459,ofrecer,aanbieden,2,regular,448,false
 460,oler,ruiken,2,stem_change_o_ue,450,false
-461,olvidar,vergeten,1,,451,false
-462,olvidarse,vergeten,4,,452,false
+461,olvidar,vergeten,1,regular,451,false
+462,olvidarse,vergeten,4,regular,452,false
 463,oponer,tegenwerpen,2,go_verb,453,false
 464,oponerse,zich verzetten,4,go_verb,454,false
-465,organizar,organiseren,1,,455,false
+465,organizar,organiseren,1,regular,455,false
 466,oír,horen,4,go_verb,449,false
-467,padecer,lijden (aan),2,,456,false
+467,padecer,lijden (aan),2,regular,456,false
 468,pagar,betalen,1,go_verb,457,false
-469,parar,"stoppen, halteren",1,,458,false
-470,parecer,"lijken, schijnen",2,,459,false
-471,participar,deelnemen,1,,460,false
-472,pasar,passeren; gebeuren,1,,461,false
-473,patinar,"schaatsen, glijden",1,,462,false
+469,parar,"stoppen, halteren",1,regular,458,false
+470,parecer,"lijken, schijnen",2,regular,459,false
+471,participar,deelnemen,1,regular,460,false
+472,pasar,passeren; gebeuren,1,regular,461,false
+473,patinar,"schaatsen, glijden",1,regular,462,false
 474,pegar,plakken; slaan,1,go_verb,464,false
-475,peinar,kammen,1,,465,false
-476,peinarse,zich kammen,4,,466,false
-477,pelear,vechten,1,,467,false
+475,peinar,kammen,1,regular,465,false
+476,peinarse,zich kammen,4,regular,466,false
+477,pelear,vechten,1,regular,467,false
 478,pensar,denken,1,stem_change_e_ie,468,false
 479,perder,verliezen,2,stem_change_e_ie,469,false
-480,perdonar,vergeven,1,,470,false
-481,permanecer,"blijven, verblijven",2,,471,false
-482,permitir,"toestaan, toelaten",3,,472,false
+480,perdonar,vergeven,1,regular,470,false
+481,permanecer,"blijven, verblijven",2,regular,471,false
+482,permitir,"toestaan, toelaten",3,regular,472,false
 483,perseguir,achtervolgen,3,go_verb,473,false
-484,pertenecer,behoren (tot),2,,474,false
-485,pesar,wegen,1,,475,false
-486,pescar,vissen,1,,476,false
-487,picar,"steken, prikken",1,,477,false
-488,pintar,schilderen,1,,478,false
-489,planchar,strijken,1,,479,false
-490,plantar,planten,1,,480,false
-491,platicar,"praten, kletsen",1,,481,false
+484,pertenecer,behoren (tot),2,regular,474,false
+485,pesar,wegen,1,regular,475,false
+486,pescar,vissen,1,regular,476,false
+487,picar,"steken, prikken",1,regular,477,false
+488,pintar,schilderen,1,regular,478,false
+489,planchar,strijken,1,regular,479,false
+490,plantar,planten,1,regular,480,false
+491,platicar,"praten, kletsen",1,regular,481,false
 492,ponerse,aantrekken; worden,4,go_verb,484,false
-493,practicar,"beoefenen, oefenen",1,,485,false
+493,practicar,"beoefenen, oefenen",1,regular,485,false
 494,predecir,voorspellen,3,go_verb,486,false
 495,preferir,"verkiezen, liever hebben",3,stem_change_e_ie,487,false
-496,preguntar,vragen,1,,488,false
-497,preguntarse,zich afvragen,4,,489,false
-498,preparar,voorbereiden,1,,490,false
-499,prepararse,zich voorbereiden,4,,491,false
-500,presentar,"voorstellen, presenteren",1,,492,false
+496,preguntar,vragen,1,regular,488,false
+497,preguntarse,zich afvragen,4,regular,489,false
+498,preparar,voorbereiden,1,regular,490,false
+499,prepararse,zich voorbereiden,4,regular,491,false
+500,presentar,"voorstellen, presenteren",1,regular,492,false
 501,presentir,aanvoelen,3,stem_change_e_ie,493,false
-502,preservar,behouden,1,,494,false
-503,prever,vooruitzien,2,,495,false
+502,preservar,behouden,1,regular,494,false
+503,prever,vooruitzien,2,regular,495,false
 504,probar,"proberen, proeven",1,stem_change_o_ue,496,false
-505,producir,produceren,3,,497,false
-506,prohibir,verbieden,3,,498,false
-507,prometer,beloven,2,,499,false
+505,producir,produceren,3,regular,497,false
+506,prohibir,verbieden,3,regular,498,false
+507,prometer,beloven,2,regular,499,false
 508,proponer,voorstellen,2,go_verb,500,false
 509,proseguir,voortzetten,3,go_verb,501,false
-510,proteger,beschermen,2,,502,false
-511,protestar,protesteren,1,,503,false
-512,provocar,"uitlokken, provoceren",1,,504,false
-513,publicar,publiceren,1,,505,false
-514,purificar,zuiveren,1,,506,false
+510,proteger,beschermen,2,regular,502,false
+511,protestar,protesteren,1,regular,503,false
+512,provocar,"uitlokken, provoceren",1,regular,504,false
+513,publicar,publiceren,1,regular,505,false
+514,purificar,zuiveren,1,regular,506,false
 515,quebrar,breken; failliet gaan,1,stem_change_e_ie,507,false
 516,quebrarse,breken,4,stem_change_e_ie,508,false
-517,quedar,blijven; achterblijven,1,,509,false
-518,quedarse,blijven,4,,510,false
-519,quejarse,klagen,4,,511,false
-520,quemar,verbranden,1,,512,false
-521,quemarse,verbranden (zich),4,,513,false
-522,realizar,verwezenlijken,1,,515,false
-523,rechazar,afwijzen,1,,516,false
-524,recibir,ontvangen,3,,517,false
-525,reciclar,recyclen,1,,518,false
-526,recoger,"ophalen, verzamelen",2,,519,false
+517,quedar,blijven; achterblijven,1,regular,509,false
+518,quedarse,blijven,4,regular,510,false
+519,quejarse,klagen,4,regular,511,false
+520,quemar,verbranden,1,regular,512,false
+521,quemarse,verbranden (zich),4,regular,513,false
+522,realizar,verwezenlijken,1,regular,515,false
+523,rechazar,afwijzen,1,regular,516,false
+524,recibir,ontvangen,3,regular,517,false
+525,reciclar,recyclen,1,regular,518,false
+526,recoger,"ophalen, verzamelen",2,regular,519,false
 527,recomendar,aanbevelen,1,stem_change_e_ie,520,false
-528,reconocer,herkennen,2,,521,false
+528,reconocer,herkennen,2,regular,521,false
 529,recordar,herinneren; herdenken,1,stem_change_o_ue,522,false
-530,reducir,"verkleinen, verminderen",3,,523,false
-531,regalar,cadeau geven,1,,524,false
+530,reducir,"verkleinen, verminderen",3,regular,523,false
+531,regalar,cadeau geven,1,regular,524,false
 532,regar,begieten,1,go_verb,525,false
-533,regatear,afdingen,1,,526,false
+533,regatear,afdingen,1,regular,526,false
 534,regir,"besturen, beheersen",3,stem_change_e_i,527,false
-535,registrar,registreren; fouilleren,1,,528,false
-536,registrarse,zich registreren,4,,529,false
-537,regresar,"terugkeren, teruggaan",1,,530,false
-538,regular,reguleren,1,,531,false
-539,rehusar,weigeren,1,,532,false
-540,reinar,regneren,1,,533,false
-541,renacer,wedergeboren worden,2,,535,false
+535,registrar,registreren; fouilleren,1,regular,528,false
+536,registrarse,zich registreren,4,regular,529,false
+537,regresar,"terugkeren, teruggaan",1,regular,530,false
+538,regular,reguleren,1,regular,531,false
+539,rehusar,weigeren,1,regular,532,false
+540,reinar,regneren,1,regular,533,false
+541,renacer,wedergeboren worden,2,regular,535,false
 542,renovar,vernieuwen,1,stem_change_o_ue,537,false
-543,renunciar,afzien van; ontslag nemen,1,,538,false
-544,reparar,repareren,1,,539,false
-545,repasar,"herhalen, nalezen",1,,540,false
+543,renunciar,afzien van; ontslag nemen,1,regular,538,false
+544,reparar,repareren,1,regular,539,false
+545,repasar,"herhalen, nalezen",1,regular,540,false
 546,repetir,herhalen,3,stem_change_e_i,541,false
-547,replicar,"antwoorden, replikeer",1,,542,false
-548,reportar,rapporteren,1,,543,false
+547,replicar,"antwoorden, replikeer",1,regular,542,false
+548,reportar,rapporteren,1,regular,543,false
 549,requerir,"vereisen, nodig hebben",3,stem_change_e_ie,544,false
-550,reservar,reserveren,1,,545,false
+550,reservar,reserveren,1,regular,545,false
 551,resolver,"oplossen, oplossen",2,stem_change_o_ue,546,false
-552,respetar,respecteren,1,,547,false
-553,respirar,ademen,1,,548,false
-554,responder,antwoorden,2,,549,false
-555,resultar,"blijken, resulteren",1,,550,false
-556,revelar,onthullen,1,,551,false
-557,rezar,bidden,1,,552,false
-558,reír,lachen,4,,534,false
+552,respetar,respecteren,1,regular,547,false
+553,respirar,ademen,1,regular,548,false
+554,responder,antwoorden,2,regular,549,false
+555,resultar,"blijken, resulteren",1,regular,550,false
+556,revelar,onthullen,1,regular,551,false
+557,rezar,bidden,1,regular,552,false
+558,reír,lachen,4,regular,534,false
 559,reñir,"schelden, uitkafferen",3,stem_change_e_i,536,false
-560,robar,stelen,1,,553,false
+560,robar,stelen,1,regular,553,false
 561,rogar,"smeken, verzoeken",1,go_verb,554,false
-562,romper,breken,2,,555,false
-563,sacar,"halen, eruit halen",1,,557,false
-564,sacrificar,offeren,1,,558,false
-565,sacudir,schudden,3,,559,false
-566,saltar,springen,1,,561,false
-567,saludar,groeten,1,,562,false
-568,salvar,redden,1,,563,false
-569,satirizar,satiriseren,1,,564,false
+562,romper,breken,2,regular,555,false
+563,sacar,"halen, eruit halen",1,regular,557,false
+564,sacrificar,offeren,1,regular,558,false
+565,sacudir,schudden,3,regular,559,false
+566,saltar,springen,1,regular,561,false
+567,saludar,groeten,1,regular,562,false
+568,salvar,redden,1,regular,563,false
+569,satirizar,satiriseren,1,regular,564,false
 570,satisfacer,tevreden stellen,2,go_verb,565,false
-571,secar,drogen,1,,566,false
-572,secarse,zich afdrogen,4,,567,false
+571,secar,drogen,1,regular,566,false
+572,secarse,zich afdrogen,4,regular,567,false
 573,sentar,laten zitten,1,stem_change_e_ie,570,false
 574,sentarse,gaan zitten,4,stem_change_e_ie,571,false
 575,sentir,voelen; betreuren,3,stem_change_e_ie,572,false
 576,sentirse,voelen,4,stem_change_e_ie,573,false
 577,servir,"dienen, serveren",3,stem_change_e_i,575,false
-578,señalar,"aangeven, wijzen",1,,569,false
-579,significar,betekenen,1,,576,false
-580,simbolizar,symboliseren,1,,577,false
-581,situar,"situeren, plaatsen",1,,578,false
-582,sobrevivir,overleven,3,,579,false
+578,señalar,"aangeven, wijzen",1,regular,569,false
+579,significar,betekenen,1,regular,576,false
+580,simbolizar,symboliseren,1,regular,577,false
+581,situar,"situeren, plaatsen",1,regular,578,false
+582,sobrevivir,overleven,3,regular,579,false
 583,soler,gewoon zijn te,2,stem_change_o_ue,580,false
 584,sonar,klinken; rinkelen,1,stem_change_o_ue,581,false
-585,sonreír,glimlachen,4,,583,false
-586,soportar,verdragen,1,,584,false
-587,sorprender,verassen,2,,585,false
+585,sonreír,glimlachen,4,regular,583,false
+586,soportar,verdragen,1,regular,584,false
+587,sorprender,verassen,2,regular,585,false
 588,soñar,dromen,1,stem_change_o_ue,582,false
-589,subir,"opgaan, klimmen",3,,586,false
-590,suceder,gebeuren; opvolgen,2,,587,false
-591,sufrir,lijden,3,,588,false
+589,subir,"opgaan, klimmen",3,regular,586,false
+590,suceder,gebeuren; opvolgen,2,regular,587,false
+591,sufrir,lijden,3,regular,588,false
 592,sugerir,suggereer,3,stem_change_e_ie,589,false
 593,suponer,veronderstellen,2,go_verb,590,false
-594,surgir,"ontstaan, opduiken",3,,591,false
-595,suspirar,zuchten,1,,592,false
-596,sustituir,vervangen,3,,593,false
-597,tapar,afdekken,1,,595,false
-598,tardar,"duren, traag zijn",1,,596,false
-599,tañer,spelen,2,,594,false
-600,temer,vrezen,2,,597,false
-601,terminar,"eindigen, afmaken",1,,600,false
+594,surgir,"ontstaan, opduiken",3,regular,591,false
+595,suspirar,zuchten,1,regular,592,false
+596,sustituir,vervangen,3,regular,593,false
+597,tapar,afdekken,1,regular,595,false
+598,tardar,"duren, traag zijn",1,regular,596,false
+599,tañer,spelen,2,regular,594,false
+600,temer,vrezen,2,regular,597,false
+601,terminar,"eindigen, afmaken",1,regular,600,false
 602,teñir,verven,3,stem_change_e_i,599,false
-603,tirar,gooien; trekken,1,,601,false
-604,tocar,aanraken; bespelen,1,,602,false
-605,tomar,"nemen, drinken",1,,603,false
+603,tirar,gooien; trekken,1,regular,601,false
+604,tocar,aanraken; bespelen,1,regular,602,false
+605,tomar,"nemen, drinken",1,regular,603,false
 606,torcer,"draaien, verdraaien",2,stem_change_o_ue,604,false
-607,toser,hoesten,2,,605,false
-608,trabajar,werken,1,,606,false
-609,traducir,vertalen,3,,607,false
+607,toser,hoesten,2,regular,605,false
+608,trabajar,werken,1,regular,606,false
+609,traducir,vertalen,3,regular,607,false
 610,traer,"brengen, meebrengen",2,go_verb,608,false
 611,tragar,inslikken,1,go_verb,609,false
-612,tratar,"behandelen, hanteren",1,,610,false
-613,triunfar,triomferen,1,,611,false
+612,tratar,"behandelen, hanteren",1,regular,610,false
+613,triunfar,triomferen,1,regular,611,false
 614,tropezar,struikelen,1,stem_change_e_ie,612,false
-615,ubicar,"situeren, plaatsen",1,,613,false
-616,unir,verenigen,3,,614,false
-617,untar,besmeren,1,,615,false
-618,usar,gebruiken,1,,616,false
-619,utilizar,gebruiken,1,,617,false
-620,vaciar,legen,1,,618,false
+615,ubicar,"situeren, plaatsen",1,regular,613,false
+616,unir,verenigen,3,regular,614,false
+617,untar,besmeren,1,regular,615,false
+618,usar,gebruiken,1,regular,616,false
+619,utilizar,gebruiken,1,regular,617,false
+620,vaciar,legen,1,regular,618,false
 621,valer,waard zijn,2,go_verb,619,false
-622,variar,variëren,1,,620,false
-623,vencer,overwinnen,2,,621,false
-624,vender,verkopen,2,,622,false
-625,ver,zien,2,,624,false
-626,verificar,"verifiëren, controleren",1,,625,false
+622,variar,variëren,1,regular,620,false
+623,vencer,overwinnen,2,regular,621,false
+624,vender,verkopen,2,regular,622,false
+625,ver,zien,2,regular,624,false
+626,verificar,"verifiëren, controleren",1,regular,625,false
 627,vestir,kleden,3,stem_change_e_i,626,false
-628,vestirse,zich aankleden,4,,627,false
-629,viajar,reizen,1,,628,false
-630,violar,schenden; verkrachten,1,,629,false
-631,visitar,bezoeken,1,,630,false
+628,vestirse,zich aankleden,4,regular,627,false
+629,viajar,reizen,1,regular,628,false
+630,violar,schenden; verkrachten,1,regular,629,false
+631,visitar,bezoeken,1,regular,630,false
 632,volar,vliegen,1,stem_change_o_ue,632,false
 633,volver,"terugkeren, teruggaan",2,stem_change_o_ue,633,false
-634,vomitar,"braken, overgeven",1,,634,false
-635,votar,stemmen,1,,635,false
-636,yacer,liggen,2,,636,false
-637,zambullirse,"duiken, plonsen",4,,637,false
+634,vomitar,"braken, overgeven",1,regular,634,false
+635,votar,stemmen,1,regular,635,false
+636,yacer,liggen,2,regular,636,false
+637,zambullirse,"duiken, plonsen",4,regular,637,false

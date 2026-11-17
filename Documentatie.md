@@ -75,14 +75,23 @@ src/
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → nextCard
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
-├── test-engine.ts     # Standalone conjugatie-test (83 gevallen)
-├── engine/
-│   ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
-│   ├── irregular.ts           # Volledig onregelmatige werkwoorden (15) + 44 onregelmatige participia
-│   ├── spacedRepetition.ts   # SM-2 algoritme
-│   └── spacedRepetition.test.ts  # Unit tests (16)
-├── typing.test.ts            # Unit tests (8)
-└── storage.test.ts           # Unit tests (9) (opslag + migratie)
+├── typing.test.ts     # Unit tests (8)
+├── storage.test.ts    # Unit tests (14) (opslag, migratie, import)
+├── cards.test.ts      # Unit tests (3) (kaartopbouw, person-herstel)
+├── session.test.ts    # Unit tests (3) (grading, Again-requeue)
+└── engine/
+    ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
+    ├── irregular.ts           # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
+    ├── spacedRepetition.ts   # SM-2 algoritme
+    └── spacedRepetition.test.ts  # Unit tests (16)
+```
+
+Buiten `src/`:
+
+```
+test-engine.ts        # Standalone conjugatie-test (185 cases)
+scripts/audit.ts      # Consistentie-audit van data, tijden en formele regels
+tests/e2e/            # Playwright end-to-end tests
 ```
 
 ### Module-verantwoordelijkheden
@@ -101,7 +110,7 @@ src/
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `state.ts`, `events.ts` |
 | `events.ts` | Event delegation, keyboard handlers, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts` |
-| `main.ts` | Init-orchestration | `cards.ts`, `queue.ts` |
+| `main.ts` | Init-orchestration | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts` |
 
 ---
 
@@ -165,11 +174,14 @@ interface UserSettings {
   proOnly: boolean;          // pro-werkwoorden tonen
   dailyGoal: number;         // kaarten per dag
   theme: 'light' | 'dark' | 'system';
-  autoAdvance: boolean;
+  autoBackupEnabled: boolean; // automatische backup naar IndexedDB
   typingMode: boolean;       // typen i.p.v. multiple choice
   audioEnabled: boolean;
   showSentences: boolean;    // voorbeeldzinnen tonen
   clozeMode: boolean;        // cloze-modus (invuloefening)
+  currentStreak: number;
+  longestStreak: number;
+  lastPracticeDate: string;  // YYYY-MM-DD
   storageVersion: number;    // schema-versie voor migratie
 }
 ```
@@ -187,13 +199,16 @@ export const STORAGE_VERSION = 2;
 
 ### Bestand: `src/engine/conjugation.ts`
 
-De engine genereert vervoegingen voor alle 26 tijden (ids 1–26). De flow:
+De engine genereert vervoegingen voor alle 29 tijden (ids 1–29). De flow:
 
-1. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
-2. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
-3. **Imperativo negativo** → "no" + subjuntivo presente
-4. **Subjuntivo futuro** → eindingen op de volledige infinitive
-5. **Regelmatige werkwoorden** → stam + eindingen per groep (-ar, -er, -ir)
+1. **Gerundio / progresieve tijden** → gerundio, eventueel met reflexief pronomen
+2. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
+3. **Subjuntivo futuro** → stam uit pretérito indefinido 3pl (hablaron → hablare, habláremos)
+4. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
+5. **Imperativo** → "no" + subjuntivo presente (negativo) of stam + enclitisch pronomen
+6. **Regelmatige werkwoorden** → stam + eindingen per groep (-ar, -er, -ir)
+
+Reflexieve pronomen (`me`, `te`, `se`, `nos`, `os`) worden door de engine toegevoegd; de UI toont alleen de gegenereerde vorm.
 
 ### Stamveranderingen
 
@@ -205,7 +220,7 @@ De engine genereert vervoegingen voor alle 26 tijden (ids 1–26). De flow:
 | u→ue | jugar → juego | u → ue in de stam (niet nosotros/vosotros) |
 | o→u | dormir → durmió | o → u in 3s/3p van de indefinido |
 | go | tener → tengo | -go vervoeging in 1e persoon presente |
-| zc | conocer → conozco | z → c voor 1e persoon presente |
+| zc | conocer → conozco | c → zc in de 1e persoon presente |
 | gu→g | seguir → sigo | gu → g en e → i voor 1e persoon presente |
 
 ### Samengestelde tijden
@@ -236,17 +251,17 @@ Samengestelde tijden (perfecto, pluscuamperfecto, futuro perfecto, condicional p
 | oír | oído | oigo, oí, oiré, oiga |
 | leer | leído | leo, leí, leeré, lea |
 
-### Onregelmatige participia (44)
+### Onregelmatige participia (45)
 
 abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, descubierto, deshecho, devuelto, dispuesto, encubierto, envuelto, escrito, estado, expuesto, frito, habido, hecho, dicho, ido, impreso, impuesto, leído, maldito, muerto, oído, opuesto, podido, predicho, propuesto, puesto, querido, resuelto, revuelto, roto, sabido, salido, satisfecho, sido, supuesto, traído, visto, vuelto
 
 ### Formele grammaticale regels
 
 `src/formalRules.ts` bevat:
-- **`TENSE_RULES`** — formele beschrijving van 26 tijden
+- **`TENSE_RULES`** — formele beschrijving van 29 tijden
 - **`STEM_CHANGE_RULES`** — formele beschrijving van 8 stamveranderingstypes
-- **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 44 onregelmatige participia
-- **`EXAMPLE_CONJUGATION_TABLES`** — 7 statische conjugation tables
+- **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 45 onregelmatige participia
+- **`EXAMPLE_CONJUGATION_TABLES`** — 21 statische vervoegingstabellen
 
 ---
 
@@ -367,7 +382,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ## 9. Toegankelijkheid
 
 - `:focus-visible` outline (3px accentkleur) — WCAG 2.4.7
-- Skip-to-content link — WCAG 2.4.1
+- Skip-to-content link naar `<main id="main-content">` — WCAG 2.4.1
 - `aria-label` op alle interactieve elementen — WCAG 4.1.2
 - `for`/`id` koppeling op labels — WCAG 1.3.1
 - Focus management bij view-wisseling — WCAG 2.4.3
@@ -380,22 +395,28 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests)
+### Vitest (unit tests) — 44 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 8 tests (normalisatie, Levenshtein)
-- `src/storage.test.ts` — 9 tests (opslag, migratie, localStorage mock)
+- `src/storage.test.ts` — 14 tests (opslag, migratie, import, person-herstel uit key)
+- `src/cards.test.ts` — 3 tests (kaartopbouw, person-herstel, SR-state behouden)
+- `src/session.test.ts` — 3 tests (grading-statistieken, Again-requeue)
 
-### Standalone test script
-- `src/test-engine.ts` — 83 conjugatie-tests (via `npx tsx`)
-- Testt: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo negativo, subjuntivo futuro, reflexieve participia, onregelmatige participia
+### Standalone test scripts
+- `test-engine.ts` — 185 conjugatie-tests (`npm run test:engine`)
+- `scripts/audit.ts` — 20 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
+- Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
 
 ### CI/CD
 GitHub Actions draait bij elke push/PR:
 1. Type-check (`tsc --noEmit`)
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
-4. Unit tests (`vitest run`)
-5. Production build (`vite build`)
+4. Data-consistentie-audit (`npm run audit`)
+5. Unit tests (`vitest run`)
+6. Conjugatie-engine tests (`npm run test:engine`)
+7. Production build (`vite build`)
+8. Playwright E2E tests (`npm run e2e`)
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
@@ -408,7 +429,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 - Trigger: push en pull_request naar `main`
 - Runner: `ubuntu-latest`
 - Node.js 22 met npm-cache
-- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, vitest, vite build
+- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, audit, vitest, engine-tests, vite build, Playwright E2E
 
 ---
 

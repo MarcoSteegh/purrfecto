@@ -18,7 +18,7 @@ export const TENSE_RULES: Record<string, string> = {
   imperativo_afirmativo:
     'Regelmatige vervoeging: stam + eindingen (a, e, emos, ad, en voor -ar; e, a, amos, id, an voor -er/-ir). Geen 1e persoon (yo). Onregelmatige vormen: ir (ve, vaya, vamos, id, vayan), ser (sé, sea, seamos, sed, sean), enz.',
   subjuntivo_futuro:
-    'Regelmatige vervoeging: infinitief + eindingen (e, es, e, emos, eis, en). Zeldzaam in modern Spaans, voornamelijk in juridische/formele teksten.',
+    'Gevormd uit de 3e persoon meervoud van het pretérito indefinido: stam (minus -ron) + eindingen (e, es, e, emos, eis, en), met accent op de stam bij nosotros (habláremos). Zeldzaam in modern Spaans, voornamelijk in juridische/formele teksten.',
   // Samengestelde tijden
   indicativo_preterito_perfecto:
     'Samengestelde tijd: haber (presente) + participio. Participio regelmatig: -ar → -ado, -er/-ir → -ido. Onregelmatige participia: hecho, dicho, puesto, visto, escrito, muerto, roto, vuelto, etc.',
@@ -54,7 +54,7 @@ export const TENSE_RULES: Record<string, string> = {
   indicativo_preterito_anterior:
     'Samengestelde tijd: haber (pretérito indefinido) + participio. Zeldzaam, voornamelijk in literaire teksten.',
   'subjuntivo_futuro_(-ra)':
-    'Regelmatige vervoeging: infinitief + eindingen (e, es, e, emos, eis, en). Zeldzaam in modern Spaans.',
+    'Gevormd uit de 3e persoon meervoud van het pretérito indefinido: stam (minus -ron) + eindingen (e, es, e, emos, eis, en), met accent bij nosotros (habláremos). Zeldzaam in modern Spaans.',
   gerundio_gerundio:
     'Onvoltooid deelwoord: stam + -ando (voor -ar) of -iendo (voor -er/-ir). Stamveranderingen: e→i (pedir → pidiendo), o→u (dormir → durmiendo). Onregelmatig: decir → diciendo, leer → leyendo, oír → oyendo, ir → yendo, poder → pudiendo.',
   imperativo_afirmativo_con_pronombre:
@@ -70,7 +70,7 @@ export const STEM_CHANGE_RULES: Record<string, string> = {
   u_ue: 'Stamverandering u → ue: de u in de stam verandert in ue in alle personen behalve nosotros en vosotros (jugar → juego, juegas, juega, jugamos, jugáis, juegan).',
   o_u: 'Stamverandering o → u: in de 3e persoon enkelvoud en meervoud van de pretérito indefinido (dormir → durmió, durmieron).',
   go: 'Onregelmatige -go vervoeging: in de 1e persoon van de presente wordt de stam uitgebreid met -go (tener → tengo, poner → pongo, salir → salgo).',
-  zc: 'z → c vervoeging: in de 1e persoon van de presente verandert z in c (conocer → conozco, empezar → empiezo).',
+  zc: 'c → zc vervoeging: in de 1e persoon van de presente krijgt de stam een z vóór de c (conocer → conozco). Bij empezar komt daar de e→ie stamverandering bij (empiezo).',
   gu_g: 'gu → g vervoeging: in de 1e persoon van de presente verandert gu in g en e in i (seguir → sigo).',
 };
 

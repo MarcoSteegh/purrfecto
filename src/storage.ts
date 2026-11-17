@@ -27,20 +27,34 @@ function openIDB(): Promise<IDBDatabase> {
   });
 }
 
+/** Wacht tot een IndexedDB-transactie is voltooid (of afgebroken). */
+function txDone(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/** Wacht op het resultaat van een IndexedDB-request. */
+function reqDone<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
 /** Schrijf settings en cards naar IndexedDB (alleen als autoBackupEnabled). */
 export async function backupToIDB(cards: Map<string, Card>, settings: UserSettings): Promise<void> {
   if (!settings.autoBackupEnabled) return;
   try {
     const db = await openIDB();
-    const tx = db.transaction(
-      [IDB_STORE_SETTINGS, IDB_STORE_CARDS],
-      'readwrite'
-    ) as IDBTransaction & { done: Promise<void> };
+    const tx = db.transaction([IDB_STORE_SETTINGS, IDB_STORE_CARDS], 'readwrite');
     tx.objectStore(IDB_STORE_SETTINGS).put({ id: 'current', ...settings });
     for (const c of cards.values()) {
       tx.objectStore(IDB_STORE_CARDS).put(c);
     }
-    await tx.done;
+    await txDone(tx);
     db.close();
   } catch (err) {
     console.error('[Purrfecto] IndexedDB backup mislukt:', err);
@@ -54,23 +68,14 @@ export async function restoreFromIDB(): Promise<{
 } | null> {
   try {
     const db = await openIDB();
-    const tx = db.transaction(
-      [IDB_STORE_SETTINGS, IDB_STORE_CARDS],
-      'readonly'
-    ) as IDBTransaction & { done: Promise<void> };
+    const tx = db.transaction([IDB_STORE_SETTINGS, IDB_STORE_CARDS], 'readonly');
     const settingsReq = tx.objectStore(IDB_STORE_SETTINGS).get('current');
     const cardsReq = tx.objectStore(IDB_STORE_CARDS).getAll();
-    await tx.done;
+    // Handlers vóór het wachten zetten: de success-events kunnen al zijn afgevuurd.
+    const settingsRaw = (await reqDone(settingsReq)) as UserSettings | undefined;
+    const cardsRaw = (await reqDone(cardsReq)) as Record<string, unknown>[];
+    await txDone(tx);
     db.close();
-
-    const settingsRaw = await new Promise<UserSettings | undefined>((resolve) => {
-      settingsReq.onsuccess = () => resolve(settingsReq.result);
-      settingsReq.onerror = () => resolve(undefined);
-    });
-    const cardsRaw = await new Promise<Record<string, unknown>[] | undefined>((resolve) => {
-      cardsReq.onsuccess = () => resolve(cardsReq.result);
-      cardsReq.onerror = () => resolve(undefined);
-    });
 
     if (!settingsRaw || !cardsRaw || cardsRaw.length === 0) return null;
 
@@ -166,8 +171,11 @@ export async function saveSettingsWithBackup(s: UserSettings): Promise<void> {
 
 /** Maak een Card-object met alleen SR-state (verb/tense/form/explanation worden in buildCards ingevuld). */
 function makeSrCard(raw: Record<string, unknown>): Card {
+  const key = (raw.key as string) ?? '';
+  // person staat niet in de SR-state; haal het uit de key (${verbId}:${tenseId}:${person})
+  const personFromKey = Number(key.split(':')[2]);
   return {
-    key: (raw.key as string) ?? '',
+    key,
     verb: {
       id: 0,
       infinitive: '',
@@ -178,7 +186,10 @@ function makeSrCard(raw: Record<string, unknown>): Card {
       is_pro: false,
     },
     tense: { id: 0, mood: '', name_es: '', name_nl: '', sort_order: 0, is_pro_only: false },
-    person: 0 as Card['person'],
+    person:
+      personFromKey >= 1 && personFromKey <= 6
+        ? (personFromKey as Card['person'])
+        : (0 as Card['person']),
     form: '',
     explanation: '',
     easeFactor: (raw.easeFactor as number) ?? 2.5,
@@ -294,6 +305,40 @@ export function exportData(cards: Map<string, Card>, settings: UserSettings): st
     null,
     2
   );
+}
+
+/**
+ * Lees een JSON-backup (zoals door exportData gemaakt) en return de SR-state.
+ * Valideert het formaat zodat een willekeurig JSON-bestand de app niet corrumpeert.
+ */
+export function importData(json: string): { settings: UserSettings; cards: Map<string, Card> } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    throw new Error('Het bestand bevat geen geldige JSON.');
+  }
+  if (!parsed || typeof parsed !== 'object') throw new Error('Onbekend backupformaat.');
+  const data = parsed as {
+    version?: number;
+    settings?: Partial<UserSettings>;
+    cards?: Record<string, unknown>[];
+  };
+  if (!Array.isArray(data.cards)) throw new Error('Geen kaarten gevonden in het bestand.');
+  if (data.version !== undefined && data.version > STORAGE_VERSION) {
+    throw new Error(`Backupversie ${data.version} wordt niet ondersteund.`);
+  }
+
+  const settings = migrateSettings({
+    ...DEFAULT_SETTINGS,
+    ...(data.settings ?? {}),
+  } as UserSettings);
+  const cards = new Map<string, Card>();
+  for (const raw of data.cards) {
+    if (!raw || typeof raw.key !== 'string' || raw.key.length === 0) continue;
+    cards.set(raw.key, makeSrCard(raw));
+  }
+  return { settings, cards };
 }
 
 const PERSON_LABEL_NL: Record<number, string> = {

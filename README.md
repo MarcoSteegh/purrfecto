@@ -12,7 +12,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
 - 🇪🇸 **Peninsulair Spaans (Spanje)** — inclusief vosotros, geen vos/ustedes; ontworpen voor Spaans zoals in Spanje gesproken wordt, niet Latijns-Amerikaans
-- 📚 **26 tijden** — Presente, Pretérito indefinido, Pretérito imperfecto, Futuro simple, Condicional simple, Subjuntivo presente, Subjuntivo pretérito imperfecto (-ra / -se), Imperativo afirmativo, Imperativo negativo, Pretérito perfecto, Pretérito pluscuamperfecto, Futuro perfecto, Condicional perfecto, Subjuntivo presente perfecto, Subjuntivo futuro, Presente progresivo, Pretérito imperfecto progresivo, Futuro progresivo, Condicional progresivo, Subjuntivo presente progresivo, Subjuntivo pretérito imperfecto progresivo (-ra), Pretérito anterior, Futuro (-ra) (subjuntivo); C1-C2 tijden zijn standaard uitgeschakeld (pro only)
+- 📚 **29 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; C1-C2-tijden zijn standaard uitgeschakeld (pro only)
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, Escape voor onthullen
@@ -62,7 +62,10 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (33 tests) |
+| `npm run test` | Draai Vitest unit tests (44 tests) |
+| `npm run test:engine` | Draai de standalone conjugatie-engine tests (185 cases) |
+| `npm run audit` | Controleer consistentie van data, tijden en formele regels |
+| `npm run e2e` | Draai Playwright end-to-end tests |
 | `npm run lint` | ESLint op `src/` (`--ext .ts`) |
 | `npm run lint:fix` | ESLint met auto-fix |
 | `npm run format` | Prettier op `src/**/*.ts` |
@@ -73,8 +76,10 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (33 tests)
-npx tsx test-engine.ts    # Conjugatie-engine tests (83 tests)
+npm run test              # Vitest unit tests (44 tests)
+npm run test:engine       # Conjugatie-engine tests (185 cases)
+npm run audit             # Consistentie-audit van data/tijden/regels
+npm run e2e               # Playwright end-to-end tests
 ```
 
 ## Projectstructuur
@@ -84,37 +89,38 @@ conjugato-web/
 ├── public/
 │   ├── content/
 │   │   ├── verbs_new.csv              # 637 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
-│   │   ├── example_sentences.csv      # 63 voorbeeldzinnen (cloze-modus)
+│   │   ├── example_sentences.csv      # 57 voorbeeldzinnen (cloze-modus)
 │   │   └── verbs_new.csv.bak          # backup van werkwoorden
 │   └── Vrolijke Spaanse Kat met Waaier.ico  # app-icoon (kat)
 ├── src/
 │   ├── types.ts                       # Domein-types, UserSettings, DEFAULT_SETTINGS, APP_NAME, APP_VERSION, STORAGE_VERSION
 │   ├── state.ts                       # Gedeelde mutable state (state-object)
-│   ├── storage.ts                     # localStorage opslag + schema-migratie (v1→v2)
+│   ├── storage.ts                     # localStorage opslag, migratie (v1→v2), export/import
 │   ├── data.ts                        # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
-│   ├── formalRules.ts                 # Formele grammaticale regels, conjugation tables, irregular participles
+│   ├── formalRules.ts                 # Formele grammaticale regels, vervoegingstabellen, onregelmatige participia
 │   ├── audio.ts                       # Hybrid audio: Web Speech API + espeak-ng (WASM)
 │   ├── cards.ts                       # Werkwoorden laden, kaarten bouwen, zinnen koppelen
 │   ├── queue.ts                       # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
 │   ├── session.ts                     # Sessie-statistieken
 │   ├── typing.ts                      # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 │   ├── renderer.ts                    # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
-│   ├── events.ts                      # Event delegation, keyboard handlers, offline-status
+│   ├── events.ts                      # Event delegation, keyboard handlers, import/export, offline-status
 │   ├── main.ts                        # Init: loadVerbs → loadSentences → buildCards → nextCard
 │   ├── style.css                      # Styling (thema, responsive, toegankelijkheid, animaties)
 │   ├── setupTests.ts                  # DOM + localStorage mock voor Vitest
-│   ├── test-engine.ts                 # Standalone conjugatie-test (83 gevallen)
+│   ├── typing.test.ts                 # Unit tests (8)
+│   ├── storage.test.ts                # Unit tests (14: opslag, migratie, import)
+│   ├── cards.test.ts                  # Unit tests (3: kaartopbouw, person-herstel)
+│   ├── session.test.ts                # Unit tests (3: grading, Again-requeue)
 │   └── engine/
 │       ├── conjugation.ts             # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
-│       ├── irregular.ts               # Volledig onregelmatige werkwoorden (15) + 44 onregelmatige participia
+│       ├── irregular.ts               # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
 │       ├── spacedRepetition.ts        # SM-2 algoritme
-│       ├── spacedRepetition.test.ts   # Unit tests (16)
-│       └── typing.test.ts             # Unit tests (8)
+│       └── spacedRepetition.test.ts   # Unit tests (16)
 ├── scripts/
-│   ├── validate.ts                    # Validatiescript
-│   ├── translations.ts                # Vertalingen (onderhoud)
-│   ├── fix.ts                         # CSV-hulpscript
-│   └── apply_translations.ts          # Vertalingen toepassen
+│   └── audit.ts                       # Consistentie-audit van data, tijden en formele regels
+├── test-engine.ts                     # Standalone conjugatie-test (185 cases)
+├── tests/e2e/                         # Playwright end-to-end tests
 ├── .github/workflows/ci.yml           # GitHub Actions CI-pijplijn
 ├── eslint.config.js                   # ESLint flat config
 ├── .prettierrc                        # Prettier configuratie
@@ -140,14 +146,16 @@ loadVerbs() → loadSentences() → buildCards() → nextCard() → render() →
 
 ### Conjugatie-engine
 
-- **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met eindingen voor 26 tijden
+- **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met eindingen voor 29 tijden
 - **Stamveranderingen**: e→ie, o→ue, e→i, u→ue, o→u (indefinido 3s/3p)
 - **Onregelmatige 1e persoon**: go/zc/gu-g (tener→tengo, conocer→conozco, seguir→sigo)
 - **Volledig onregelmatige werkwoorden**: per-vorm tabellen (ser, estar, ir, haber, hacer, decir, poder, querer, saber, poner, salir, traer, ver, oír, leer)
 - **Samengestelde tijden**: haber + participio (he hablado, había comido, enz.)
 - **Imperativo negativo**: "no" + subjuntivo presente (no hables)
-- **Subjuntivo futuro**: eindingen op de volledige infinitive (hablare)
-- **Onregelmatige participia**: 44 (abierto, escrito, muerto, roto, vuelto, enz.)
+- **Subjuntivo futuro**: gevormd uit de 3e persoon meervoud van het pretérito indefinido (hablaron → hablare, habláremos)
+- **Reflexieve werkwoorden**: pronomen worden door de engine geproduceerd (me lavo, lávate, lavándose)
+- **Progresieve tijden**: `estar` + gerundio (estoy hablando, nos lavábamos → nos estábamos lavando)
+- **Onregelmatige participia**: 45 (abierto, escrito, muerto, roto, vuelto, enz.)
 
 ### Spaced repetition (SM-2)
 
@@ -175,7 +183,8 @@ Grading: Again (0), Hard (1), Good (2), Easy (3).
 ### Toegankelijkheid (WCAG 2.1 AA)
 
 - `:focus-visible` outline (3px accentkleur)
-- Skip-to-content link
+- Skip-to-content link (WCAG 2.4.1)
+- Semantische `<main>`-structuur en focus management
 - `aria-label` op alle interactieve elementen
 - `for`/`id` koppeling op labels
 - Focus management bij view-wisseling
@@ -189,8 +198,11 @@ GitHub Actions draait bij elke push en PR:
 1. Type-check (`tsc --noEmit`)
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
-4. Unit tests (`vitest run`)
-5. Production build (`vite build`)
+4. Data-consistentie-audit (`npm run audit`)
+5. Unit tests (`vitest run`)
+6. Conjugatie-engine tests (`npm run test:engine`)
+7. Production build (`vite build`)
+8. Playwright E2E tests (`npm run e2e`)
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 

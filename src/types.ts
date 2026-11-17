@@ -91,8 +91,6 @@ export interface UserSettings {
   audioEnabled: boolean;
   showSentences: boolean;
   clozeMode: boolean;
-  /** Queue-filter; bewust meegenomen in settings zodat hij na herstart bewaard blijft. */
-  queueFilter: QueueFilter;
   /** Automatische backup naar IndexedDB bij wijziging (valveiligheid bij localStorage-verlies). */
   autoBackupEnabled: boolean;
   // Gamification (niet-opdringerig)
@@ -114,7 +112,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
   audioEnabled: true,
   showSentences: true,
   clozeMode: false,
-  queueFilter: 'due',
   autoBackupEnabled: true,
   currentStreak: 0,
   longestStreak: 0,

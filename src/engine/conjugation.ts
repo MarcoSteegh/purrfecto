@@ -117,7 +117,7 @@ const SUBJ_IMP_SE: Record<'ar' | 'er' | 'ir', Endings> = {
 };
 const IMPERATIVO: Record<'ar' | 'er' | 'ir', Endings> = {
   ar: { [P.Tu]: 'a', [P.El]: 'e', [P.Nosotros]: 'emos', [P.Vosotros]: 'ad', [P.Ellos]: 'en' },
-  er: { [P.Tu]: 'e', [P.El]: 'a', [P.Nosotros]: 'amos', [P.Vosotros]: 'id', [P.Ellos]: 'an' },
+  er: { [P.Tu]: 'e', [P.El]: 'a', [P.Nosotros]: 'amos', [P.Vosotros]: 'ed', [P.Ellos]: 'an' },
   ir: { [P.Tu]: 'e', [P.El]: 'a', [P.Nosotros]: 'amos', [P.Vosotros]: 'id', [P.Ellos]: 'an' },
 };
 const FUTURO: Endings = {
@@ -236,6 +236,99 @@ const GO_WITH_E_IE = new Set([
   'prever',
 ]);
 
+/** Reflexieve pronomen per persoon (lavarse → me lavo, te lavas, ...). */
+const REFLEXIVE_PRONOUNS: Record<Person, string> = {
+  [Person.Yo]: 'me',
+  [Person.Tu]: 'te',
+  [Person.El]: 'se',
+  [Person.Nosotros]: 'nos',
+  [Person.Vosotros]: 'os',
+  [Person.Ellos]: 'se',
+};
+
+function reflexivePronounFor(person: Person): string {
+  return REFLEXIVE_PRONOUNS[person] ?? '';
+}
+
+function isReflexive(verb: Verb): boolean {
+  return verb.infinitive.endsWith('se');
+}
+
+/** Infinitief zonder reflexieve 'se' (lavarse → lavar). */
+function bareInfinitive(verb: Verb): string {
+  return isReflexive(verb) ? verb.infinitive.slice(0, -2) : verb.infinitive;
+}
+
+const ACCENTED_VOWELS: Record<string, string> = {
+  a: 'á',
+  e: 'é',
+  i: 'í',
+  o: 'ó',
+  u: 'ú',
+};
+
+/** Zet een accent op de klinker op de gegeven positie (indien aanwezig). */
+function accentAt(word: string, index: number): string {
+  const ch = word[index]?.toLowerCase();
+  if (!ch || !ACCENTED_VOWELS[ch]) return word;
+  return word.slice(0, index) + ACCENTED_VOWELS[ch] + word.slice(index + 1);
+}
+
+/** Accentueer de laatste klinker van de stam (lavemo → lavémo). */
+function accentLastStemVowel(stem: string): string {
+  for (let i = stem.length - 1; i >= 0; i--) {
+    if (ACCENTED_VOWELS[stem[i].toLowerCase()]) return accentAt(stem, i);
+  }
+  return stem;
+}
+
+/** Accentueer de eerste klinker (habla → hábla, come → cóme). */
+function accentFirstVowel(word: string): string {
+  const index = word.search(/[aeiouáéíóú]/i);
+  return index === -1 ? word : accentAt(word, index);
+}
+
+/** Reflexief gerundium: lavando → lavándose, comiendo → comiéndose. */
+function reflexiveGerundio(gerundio: string): string {
+  return accentAt(gerundio, Math.max(0, gerundio.length - 4)) + 'se';
+}
+
+/** Alleen meerlettergrepige vormen hebben een accent nodig bij een enclitisch pronomen. */
+function accentForEnclitic(form: string): string {
+  const vowels = form.match(/[aeiouáéíóú]/gi)?.length ?? 0;
+  return vowels > 1 ? accentFirstVowel(form) : form;
+}
+
+/** Gebiedende wijs met enclitisch reflexief pronomen (lávate, lavémonos, lavaos). */
+function reflexiveImperative(person: Person, form: string): string {
+  switch (person) {
+    case Person.Tu:
+    case Person.El:
+    case Person.Ellos:
+      return accentForEnclitic(form) + reflexivePronounFor(person);
+    case Person.Nosotros:
+      // form eindigt op -mos: lavemos → lavémonos, vamos → vámonos
+      return accentAt(form, form.length - 4).slice(0, -1) + 'nos';
+    case Person.Vosotros: {
+      // form eindigt op -d: lavad → lavaos, comed → comeos, id → íos
+      const bareStem = form.slice(0, -1);
+      return bareStem.endsWith('i')
+        ? accentAt(bareStem, bareStem.length - 1) + 'os'
+        : bareStem + 'os';
+    }
+    default:
+      return form;
+  }
+}
+
+/** Voeg het reflexieve pronomen op de juiste plek toe. */
+function withReflexive(verb: Verb, tenseKey: string, person: Person, form: string): string {
+  if (!isReflexive(verb)) return form;
+  if (tenseKey === 'gerundio_gerundio') return reflexiveGerundio(form);
+  if (tenseKey === 'imperativo_afirmativo') return reflexiveImperative(person, form);
+  return `${reflexivePronounFor(person)} ${form}`;
+}
+
 /** Map van samengestelde tenseKey → tenseKey van het hulpwerkwoord "haber". */
 const COMPOUND_TENSE_MAP: Record<string, string> = {
   indicativo_preterito_perfecto: 'indicativo_presente', // he hablado
@@ -266,6 +359,86 @@ function getParticiple(infinitive: string): string | null {
   return null;
 }
 
+/** Bereken het gerundio (ook voor de progresieve tijden), inclusief onregelmatige vormen. */
+function gerundioFor(verb: Verb): string | null {
+  const base = bareInfinitive(verb);
+  const stem = base.slice(0, -2);
+  const ending = base
+    .slice(-2)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (ending === 'ar') return stem + 'ando';
+  if (ending !== 'er' && ending !== 'ir') return null;
+
+  const irr = verb.irregularity_type ?? '';
+  let gStem = stem;
+  if (base === 'ir') return 'yendo';
+  if (base === 'poder') return 'pudiendo';
+  // freír → friendo, reír → riendo
+  if (base.endsWith('eír')) gStem = gStem.slice(0, -1);
+  if (irr.includes('e_i') || irr.includes('e_i_gu')) {
+    const idx = gStem.lastIndexOf('e');
+    if (idx !== -1) gStem = gStem.slice(0, idx) + 'i' + gStem.slice(idx + 1);
+  } else if (irr.includes('o_ue')) {
+    const idx = gStem.lastIndexOf('o');
+    if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
+  }
+  // Werkwoorden op een klinker krijgen een 'y' tussen stam en -endo
+  // (leer → leyendo, traer → trayendo, oír → oyendo).
+  if (/[aeiouáéíóú]$/i.test(gStem)) return gStem + 'yendo';
+  return gStem + 'iendo';
+}
+
+/** Onregelmatige stammen van de tener-/venir-familie (ook met prefix). */
+function tenerVenirStem(base: string): { preterite: string; subj: string } | null {
+  if (base.endsWith('tener')) {
+    const prefix = base.slice(0, -5);
+    return { preterite: `${prefix}tuv`, subj: `${prefix}teng` };
+  }
+  if (base.endsWith('venir')) {
+    const prefix = base.slice(0, -5);
+    return { preterite: `${prefix}vin`, subj: `${prefix}veng` };
+  }
+  return null;
+}
+
+/** Onregelmatige futuro-stam (ook voor afgeleide werkwoorden: contener → contendr-). */
+const FUTURO_STEM_EXACT: Record<string, string> = {
+  tener: 'tendr',
+  poner: 'pondr',
+  salir: 'saldr',
+  hacer: 'har',
+  poder: 'podr',
+  saber: 'sabr',
+  querer: 'querr',
+  venir: 'vendr',
+  decir: 'dir',
+  haber: 'habr',
+};
+
+function futureStem(base: string): string | undefined {
+  const exact = FUTURO_STEM_EXACT[base];
+  if (exact) return exact;
+  const suffixes: [string, string][] = [
+    ['tener', 'tendr'],
+    ['venir', 'vendr'],
+    ['poner', 'pondr'],
+    ['hacer', 'har'],
+    ['decir', 'dir'],
+    ['poder', 'podr'],
+    ['saber', 'sabr'],
+    ['querer', 'querr'],
+    ['salir', 'saldr'],
+    ['haber', 'habr'],
+  ];
+  for (const [suffix, stem] of suffixes) {
+    if (base.endsWith(suffix) && base.length > suffix.length) {
+      return base.slice(0, -suffix.length) + stem;
+    }
+  }
+  return undefined;
+}
+
 export function tenseKey(mood: string, nameEs: string): string {
   return `${mood}_${nameEs
     .toLowerCase()
@@ -285,34 +458,12 @@ export class ConjugationEngine {
   ): { form: string; explanation: string; formalExplanation: string } | null {
     // 0. Gerundio (onpersoonlijke vorm: -ando/-iendo)
     if (tenseKey === 'gerundio_gerundio') {
-      const base = verb.infinitive.endsWith('se') ? verb.infinitive.slice(0, -2) : verb.infinitive;
-      const stem = base.slice(0, -2);
-      const ending = base.slice(-2);
-      let gerundio: string | null = null;
-      if (ending === 'ar') {
-        gerundio = stem + 'ando';
-      } else if (ending === 'er' || ending === 'ir') {
-        const irr = verb.irregularity_type ?? '';
-        let gStem = stem;
-        if (irr.includes('e_i') || irr.includes('e_i_gu')) {
-          const idx = gStem.lastIndexOf('e');
-          if (idx !== -1) gStem = gStem.slice(0, idx) + 'i' + gStem.slice(idx + 1);
-        } else if (irr.includes('o_ue')) {
-          const idx = gStem.lastIndexOf('o');
-          if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
-        }
-        // Onregelmatige gerundia
-        if (verb.infinitive === 'decir') gerundio = 'diciendo';
-        else if (verb.infinitive === 'leer') gerundio = 'leyendo';
-        else if (verb.infinitive === 'oír') gerundio = 'oyendo';
-        else if (verb.infinitive === 'ir') gerundio = 'yendo';
-        else if (verb.infinitive === 'poder') gerundio = 'pudiendo';
-        else gerundio = gStem + 'iendo';
-      }
+      const gerundio = gerundioFor(verb);
       if (!gerundio) return null;
+      const form = withReflexive(verb, tenseKey, person, gerundio);
       return {
-        form: gerundio,
-        explanation: `Gerundio van "${verb.infinitive}": ${gerundio}.`,
+        form,
+        explanation: `Gerundio van "${verb.infinitive}": ${form}.`,
         formalExplanation: 'Onvoltooid deelwoord (-ando voor -ar, -iendo voor -er/-ir).',
       };
     }
@@ -320,44 +471,13 @@ export class ConjugationEngine {
     // 0a. Progresieve tijden: estar + gerundio
     const estarTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (estarTenseKey && tenseKey.includes('progresivo')) {
-      const base = verb.infinitive.endsWith('se') ? verb.infinitive.slice(0, -2) : verb.infinitive;
-      const stem = base.slice(0, -2);
-      const ending = base.slice(-2);
-      let gerundio: string | null = null;
-      if (ending === 'ar') {
-        gerundio = stem + 'ando';
-      } else if (ending === 'er' || ending === 'ir') {
-        const irr = verb.irregularity_type ?? '';
-        let gStem = stem;
-        if (irr.includes('e_i') || irr.includes('e_i_gu')) {
-          // pedir → pidiendo, seguir → siguiendo
-          const idx = gStem.lastIndexOf('e');
-          if (idx !== -1) gStem = gStem.slice(0, idx) + 'i' + gStem.slice(idx + 1);
-        } else if (irr.includes('o_ue')) {
-          // dormir → durmiendo, morir → muriendo
-          const idx = gStem.lastIndexOf('o');
-          if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
-        }
-        gerundio = gStem + 'iendo';
-      }
+      const gerundio = gerundioFor(verb);
       if (!gerundio) return null;
       const estarLookup = lookupIrregular('estar', estarTenseKey, person);
       if (!estarLookup) return null;
       // Reflexieve werkwoorden: voeg het reflexief pronomen toe (lavarse → me estoy lavando)
-      const isReflexive = verb.infinitive.endsWith('se');
-      const reflexivePronoun = isReflexive
-        ? ({
-            [Person.Yo]: 'me',
-            [Person.Tu]: 'te',
-            [Person.El]: 'se',
-            [Person.Nosotros]: 'nos',
-            [Person.Vosotros]: 'os',
-            [Person.Ellos]: 'se',
-          }[person] ?? '')
-        : '';
-      const form = reflexivePronoun
-        ? `${reflexivePronoun} ${estarLookup.form} ${gerundio}`
-        : `${estarLookup.form} ${gerundio}`;
+      const pron = isReflexive(verb) ? `${reflexivePronounFor(person)} ` : '';
+      const form = `${pron}${estarLookup.form} ${gerundio}`;
       return {
         form,
         explanation: `Progresieve tijd: "${estarLookup.form}" + gerundio "${gerundio}".`,
@@ -374,21 +494,8 @@ export class ConjugationEngine {
       if (!participle) return null;
       const haberLookup = lookupIrregular('haber', haberTenseKey, person);
       if (!haberLookup) return null;
-      // Reflexieve werkwoorden: voeg het reflexief pronomen toe (lavarse → me he lavado, te has lavado, se ha lavado, enz.)
-      const isReflexive = verb.infinitive.endsWith('se');
-      const reflexivePronoun = isReflexive
-        ? ({
-            [Person.Yo]: 'me',
-            [Person.Tu]: 'te',
-            [Person.El]: 'se',
-            [Person.Nosotros]: 'nos',
-            [Person.Vosotros]: 'os',
-            [Person.Ellos]: 'se',
-          }[person] ?? '')
-        : '';
-      const form = reflexivePronoun
-        ? `${reflexivePronoun} ${haberLookup.form} ${participle}`
-        : `${haberLookup.form} ${participle}`;
+      // Reflexieve werkwoorden: voeg het reflexief pronomen toe (lavarse → me he lavado, ...)
+      const form = withReflexive(verb, tenseKey, person, `${haberLookup.form} ${participle}`);
       return {
         form,
         explanation: `Samengestelde tijd: "${haberLookup.form}" + participio "${participle}".`,
@@ -401,50 +508,66 @@ export class ConjugationEngine {
       const endings = tenseKey === 'indicativo_futuro_simple' ? FUTURO : CONDICIONAL;
       const suffix = endings[person];
       if (suffix === undefined) return null;
-      // Onregelmatige stammen voor futuro/condicional
-      const FUTURO_STEMS: Record<string, string> = {
-        tener: 'tendr',
-        poner: 'pondr',
-        salir: 'saldr',
-        hacer: 'har',
-        poder: 'podr',
-        saber: 'sabr',
-        querer: 'querr',
-        venir: 'vendr',
-        decir: 'dir',
-        haber: 'habr',
-      };
-      const irregularStem = FUTURO_STEMS[verb.infinitive];
-      const base = irregularStem ? irregularStem : verb.infinitive;
+      // Onregelmatige stammen voor futuro/condicional (ook bij afgeleide werkwoorden)
+      const irregularStem = futureStem(bareInfinitive(verb));
+      const base = irregularStem ?? bareInfinitive(verb);
+      const form = withReflexive(verb, tenseKey, person, `${base}${suffix}`);
       return {
-        form: `${base}${suffix}`,
-        explanation: `${tenseKey === 'indicativo_futuro_simple' ? 'Futuro simple' : 'Condicional simple'}: "${base}" + "${suffix}".`,
+        form,
+        explanation: `${tenseKey === 'indicativo_futuro_simple' ? 'Futuro simple' : 'Condicional simple'}: "${base}" + "${suffix}".${isReflexive(verb) ? ` Reflexief: ${reflexivePronounFor(person)}.` : ''}`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }
 
-    // Subjuntivo futuro: eindingen worden toegevoegd aan de volledige infinitive (niet de stem)
+    // Subjuntivo futuro: gevormd uit de 3e persoon meervoud van het pretérito indefinido
     if (tenseKey === 'subjuntivo_futuro' || tenseKey === 'subjuntivo_futuro_(-ra)') {
-      const SUBJ_FUT_ENDINGS: Endings = {
-        [P.Yo]: 'e',
-        [P.Tu]: 'es',
-        [P.El]: 'e',
-        [P.Nosotros]: 'emos',
-        [P.Vosotros]: 'eis',
-        [P.Ellos]: 'en',
-      };
-      const suffix = SUBJ_FUT_ENDINGS[person];
-      if (suffix === undefined) return null;
+      const base = bareInfinitive(verb);
+      const stem0 = base.slice(0, -2);
+      const ending = base.slice(-2);
+      const tv = tenerVenirStem(base);
+      let preterite3pl: string | null = null;
+      const irr = lookupIrregular(base, 'indicativo_preterito_indefinido', Person.Ellos);
+      if (tv) preterite3pl = tv.preterite + 'ieron';
+      else if (irr) preterite3pl = irr.form;
+      else if (ending === 'ar') preterite3pl = stem0 + 'aron';
+      else preterite3pl = stem0 + 'ieron';
+      if (!preterite3pl) return null;
+      const stem = preterite3pl.replace(/ron$/, '');
+      let bareForm: string;
+      switch (person) {
+        case Person.Yo:
+        case Person.El:
+          bareForm = stem + 're';
+          break;
+        case Person.Tu:
+          bareForm = stem + 'res';
+          break;
+        case Person.Nosotros:
+          bareForm = accentLastStemVowel(stem) + 'remos';
+          break;
+        case Person.Vosotros:
+          bareForm = stem + 'reis';
+          break;
+        case Person.Ellos:
+          bareForm = stem + 'ren';
+          break;
+        default:
+          return null;
+      }
+      const form = withReflexive(verb, tenseKey, person, bareForm);
       return {
-        form: `${verb.infinitive}${suffix}`,
-        explanation: `Subjuntivo futuro: "${verb.infinitive}" + "${suffix}".`,
+        form,
+        explanation:
+          'Subjuntivo futuro: uit pretérito indefinido 3pl ' + preterite3pl + ' -> ' + form + '.',
         formalExplanation: `${TENSE_RULES[tenseKey] ?? TENSE_RULES['subjuntivo_futuro'] ?? ''}`,
       };
     }
 
     // 1. Volledig onregelmatige werkwoorden (ser/estar/ir/haber) uit tabellen
     const irrLookup = lookupIrregular(verb.infinitive, tenseKey, person);
-    if (irrLookup) return irrLookup;
+    if (irrLookup) {
+      return { ...irrLookup, form: withReflexive(verb, tenseKey, person, irrLookup.form) };
+    }
     if (verb.irregularity_type === 'fully_irregular') return null; // geen tabel → overslaan
 
     // Imperativo negativo: "no" + subjuntivo presente
@@ -464,34 +587,13 @@ export class ConjugationEngine {
       if (person !== Person.Tu) return null; // alleen tú-vorm
       const impResult = this.conjugate(verb, 'imperativo_afirmativo', person);
       if (!impResult) return null;
-      // Voeg accent toe op de beklemtoonde lettergreep en plak 'me' erachter
-      const base = impResult.form;
-      let accented = base;
-      // Heuristiek: als het woord 2+ lettergrepen heeft, accent op de eerste lettergreep
-      // (habla → háblame, come → cómeme, vive → víveme)
-      // Bij 1 lettergreep (di, da, ve) accent op die lettergreep (dime → dímelo)
-      const vowels = 'aeiouáéíóú';
-      let firstVowelIdx = -1;
-      for (let i = 0; i < base.length; i++) {
-        if (vowels.includes(base[i].toLowerCase())) {
-          firstVowelIdx = i;
-          break;
-        }
-      }
-      if (firstVowelIdx !== -1 && base.length > 2) {
-        // Accent op de eerste klinker als het woord 2+ lettergrepen heeft
-        const ch = base[firstVowelIdx];
-        const accentedCh = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' }[ch.toLowerCase()] ?? ch;
-        accented = base.slice(0, firstVowelIdx) + accentedCh + base.slice(firstVowelIdx + 1);
-      } else if (firstVowelIdx !== -1) {
-        // 1 lettergreep: accent op die klinker
-        const ch = base[firstVowelIdx];
-        const accentedCh = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' }[ch.toLowerCase()] ?? ch;
-        accented = base.slice(0, firstVowelIdx) + accentedCh + base.slice(firstVowelIdx + 1);
-      }
+      // Bij reflexieve werkwoorden is het enclitische pronomen al het reflexieve
+      // pronomen (lavarse → lávate), dus de uitkomst is identiek aan de gewone
+      // imperativo. Bij andere werkwoorden plakken we 'me' achteraan.
+      const form = isReflexive(verb) ? impResult.form : `${accentForEnclitic(impResult.form)}me`;
       return {
-        form: `${accented}me`,
-        explanation: `Imperativo afirmativo con pronombre: "${impResult.form}" + enclitisch "me" → "${accented}me".`,
+        form,
+        explanation: `Imperativo afirmativo con pronombre: "${impResult.form}" + enclitisch "${isReflexive(verb) ? reflexivePronounFor(person) : 'me'}" → "${form}".`,
         formalExplanation: `${TENSE_RULES['imperativo_afirmativo_con_pronombre'] ?? ''}`,
       };
     }
@@ -501,28 +603,32 @@ export class ConjugationEngine {
       if (person !== Person.Tu) return null; // alleen tú-vorm
       const subjResult = this.conjugate(verb, 'subjuntivo_presente', person);
       if (!subjResult) return null;
+      const pron = isReflexive(verb) ? '' : 'me '; // reflexief pronomen zit al in subjResult.form
       return {
-        form: `no me ${subjResult.form}`,
-        explanation: `Imperativo negativo con pronombre: "no" + "me" + subjuntivo presente ("${subjResult.form}").`,
+        form: `no ${pron}${subjResult.form}`,
+        explanation: `Imperativo negativo con pronombre: "no" + "${pron.trim()}" + subjuntivo presente ("${subjResult.form}").`,
         formalExplanation: `${TENSE_RULES['imperativo_negativo_con_pronombre'] ?? ''}`,
       };
     }
 
     // reflexieven van ser/estar/ir (serse bestaat niet, maar evt. toekomst)
-    const baseInf = verb.infinitive.replace(/se$/, '');
+    const baseInf = bareInfinitive(verb);
     if (baseInf !== verb.infinitive) {
       const reflLookup = lookupIrregular(baseInf, tenseKey, person);
-      if (reflLookup) return reflLookup; // pronomen vangt UI op
+      if (reflLookup) {
+        return {
+          ...reflLookup,
+          form: withReflexive(verb, tenseKey, person, reflLookup.form),
+        };
+      }
     }
     // Groep bepalen op basis van de werkelijke uitgang (CSV-groep is soms fout,
-    // bijv. empezar staat op groep 2 maar eindigt op -ar).
-    const inf = verb.infinitive;
-    let group = verb.group;
-    if (group !== 4) {
-      if (inf.endsWith('ar')) group = 1;
-      else if (inf.endsWith('er')) group = 2;
-      else if (inf.endsWith('ir')) group = 3;
-    }
+    // bijv. empezar staat op groep 2 maar eindigt op -ar, reflexieven op 4).
+    const inf = baseInf;
+    let group = 0;
+    if (inf.endsWith('ar')) group = 1;
+    else if (inf.endsWith('er')) group = 2;
+    else if (inf.endsWith('ir')) group = 3;
     const kind = KIND_BY_VERB_GROUP[group];
     if (!kind) return null;
 
@@ -533,20 +639,46 @@ export class ConjugationEngine {
 
     const change = changeFor(verb.irregularity_type, tenseKey, group);
     const irr = verb.irregularity_type ?? '';
+    const tv = tenerVenirStem(inf);
     let stem = inf.slice(0, -2);
 
     const isYo = person === Person.Yo;
     const noChangePerson = person === Person.Nosotros || person === Person.Vosotros;
 
+    // De tener-/venir-familie heeft twee onregelmatige stammen:
+    // pretérito (tuv-/vin-) en subjuntivo/imperativo (teng-/veng-).
+    if (tv) {
+      if (
+        tenseKey === 'indicativo_preterito_indefinido' ||
+        tenseKey.startsWith('subjuntivo_preterito_imperfecto')
+      ) {
+        stem = tv.preterite;
+      } else if (
+        tenseKey === 'subjuntivo_presente' ||
+        tenseKey === 'imperativo_afirmativo' ||
+        tenseKey === 'imperativo_negativo'
+      ) {
+        stem = tv.subj;
+        // "ten", "ven", "tened", "venid" gebruiken de gewone stam
+        if (
+          tenseKey === 'imperativo_afirmativo' &&
+          (person === Person.Tu || person === Person.Vosotros)
+        ) {
+          stem = inf.slice(0, -2);
+        }
+      }
+    }
+
     // 1. Stamverandering (e_ie/o_ue/e_i/u_ue/o_u) — niet in nosotros/vosotros
     const vowelChange =
       change && ['e_ie', 'o_ue', 'e_i', 'u_ue', 'o_u'].includes(change) ? change : undefined;
-    if (vowelChange && !noChangePerson) {
+    if (vowelChange && !noChangePerson && !tv) {
       stem = applyStemChange(stem, vowelChange, person);
     }
 
     // go-verben met stem change (tener→tienes, venir→vienes): e_ie in 2s/3s/3p
-    if (change === 'go' && GO_WITH_E_IE.has(inf) && !noChangePerson && !isYo) {
+    // Alleen in de presente; de andere tijden gebruiken de tv-stammen hierboven.
+    if (tenseKey === 'indicativo_presente' && GO_WITH_E_IE.has(inf) && !noChangePerson && !isYo) {
       stem = applyStemChange(stem, 'e_ie', person);
     }
 
@@ -585,7 +717,8 @@ export class ConjugationEngine {
 
     const formalExplanation =
       `${STEM_CHANGE_RULES[change ?? ''] ?? ''} ${TENSE_RULES[tenseKey] ?? ''}`.trim();
-    return { form: stem + finalSuffix, explanation, formalExplanation };
+    const form = withReflexive(verb, tenseKey, person, stem + finalSuffix);
+    return { form, explanation, formalExplanation };
   }
 }
 

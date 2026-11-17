@@ -65,6 +65,14 @@ const SER_SUBJ_RA = {
   [P.Vosotros]: 'fuerais',
   [P.Ellos]: 'fueran',
 };
+const SER_SUBJ_SE = {
+  [P.Yo]: 'fuese',
+  [P.Tu]: 'fueses',
+  [P.El]: 'fuese',
+  [P.Nosotros]: 'fuésemos',
+  [P.Vosotros]: 'fueseis',
+  [P.Ellos]: 'fuesen',
+};
 const SER_IMP: Partial<Record<Person, string>> = {
   [P.Tu]: 'sé',
   [P.El]: 'sea',
@@ -130,6 +138,14 @@ const ESTAR_SUBJ_RA = {
   [P.Vosotros]: 'estuvierais',
   [P.Ellos]: 'estuvieran',
 };
+const ESTAR_SUBJ_SE = {
+  [P.Yo]: 'estuviese',
+  [P.Tu]: 'estuvieses',
+  [P.El]: 'estuviese',
+  [P.Nosotros]: 'estuviésemos',
+  [P.Vosotros]: 'estuvieseis',
+  [P.Ellos]: 'estuviesen',
+};
 const ESTAR_IMP: Partial<Record<Person, string>> = {
   [P.Tu]: 'está',
   [P.El]: 'esté',
@@ -194,6 +210,14 @@ const IR_SUBJ_RA = {
   [P.Nosotros]: 'fuéramos',
   [P.Vosotros]: 'fuerais',
   [P.Ellos]: 'fueran',
+};
+const IR_SUBJ_SE = {
+  [P.Yo]: 'fuese',
+  [P.Tu]: 'fueses',
+  [P.El]: 'fuese',
+  [P.Nosotros]: 'fuésemos',
+  [P.Vosotros]: 'fueseis',
+  [P.Ellos]: 'fuesen',
 };
 const IR_IMP: Partial<Record<Person, string>> = {
   [P.Tu]: 've',
@@ -1001,6 +1025,7 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
     indicativo_condicional_simple: SER_COND,
     subjuntivo_presente: SER_SUBJ,
     subjuntivo_preterito_imperfecto_ra: SER_SUBJ_RA,
+    subjuntivo_preterito_imperfecto_se: SER_SUBJ_SE,
     imperativo_afirmativo: SER_IMP,
   },
   estar: {
@@ -1011,6 +1036,7 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
     indicativo_condicional_simple: ESTAR_COND,
     subjuntivo_presente: ESTAR_SUBJ,
     subjuntivo_preterito_imperfecto_ra: ESTAR_SUBJ_RA,
+    subjuntivo_preterito_imperfecto_se: ESTAR_SUBJ_SE,
     imperativo_afirmativo: ESTAR_IMP,
   },
   ir: {
@@ -1021,6 +1047,7 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
     indicativo_condicional_simple: IR_COND,
     subjuntivo_presente: IR_SUBJ,
     subjuntivo_preterito_imperfecto_ra: IR_SUBJ_RA,
+    subjuntivo_preterito_imperfecto_se: IR_SUBJ_SE,
     imperativo_afirmativo: IR_IMP,
   },
   haber: {

@@ -1,14 +1,9 @@
 /** Voor cloze-zinnen: vervang het werkwoord in de Spaanse zin door "____". */
 export function clozeSentence(sentence: string, answer: string): string {
   if (!answer) return sentence;
-  // Probeer exacte match (gevoelig voor hoofdletters)
-  if (sentence.includes(answer)) {
-    return sentence.replace(answer, '____');
-  }
-  // Probeer match met hoofdletter aan het begin
-  const capitalized = answer.charAt(0).toUpperCase() + answer.slice(1);
-  if (sentence.includes(capitalized)) {
-    return sentence.replace(capitalized, '____');
-  }
-  return sentence;
+  const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Alleen hele woorden vervangen (niet een deel van een ander woord), en alleen de
+  // eerste overeenkomst. Case-insensitive zodat "Hablo" ook matcht met "hablo".
+  const re = new RegExp(`(?<![\\p{L}\\d])(${escapeRegExp(answer)})(?![\\p{L}\\d])`, 'iu');
+  return re.test(sentence) ? sentence.replace(re, '____') : sentence;
 }

@@ -25,15 +25,14 @@ export async function loadSentences(): Promise<void> {
   }
 }
 
-/** Kies de beste passende zin voor een kaart (voorkeur exacte tense, anders eerste beschikbare). */
+/** Kies de beste passende zin voor een kaart: exacte tense, anders een zin zonder tijd. */
 function pickSentence(verbId: number, tenseId: number): ExampleSentence | undefined {
   const sentences = state.sentences.get(verbId);
-  if (!sentences) return undefined;
-  // Probeer eerst een zin met exacte tense match
+  if (!sentences || sentences.length === 0) return undefined;
   const exact = sentences.find((s) => s.tense_id === tenseId);
   if (exact) return exact;
-  // Anders de eerste beschikbare zin voor dit werkwoord
-  return sentences[0];
+  // Zinnen zonder tijd-markering zijn tijdloos en dus altijd passend.
+  return sentences.find((s) => s.tense_id === undefined);
 }
 
 /** Koppel voorbeeldzinnen aan een kaart (wordt bij nieuwe kaarten en bij herbuild gebruikt). */
@@ -115,9 +114,10 @@ export async function buildCards(): Promise<void> {
           card.formalExplanation = result.formalExplanation;
           card.verb = v;
           card.tense = t;
+          // person zit niet in de SR-state-opslag; zet het expliciet zodat
+          // kaarten die uit localStorage/IndexedDB komen geldig blijven.
+          card.person = p;
         }
-        // Koppel zin aan nieuwe of bestaande kaart
-        attachSentenceToCard(card);
         validKeys.add(key);
       }
     }

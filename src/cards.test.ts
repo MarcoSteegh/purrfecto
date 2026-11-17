@@ -1,0 +1,85 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { buildCards } from './cards';
+import { state } from './state';
+import { TENSES } from './data';
+import { Card, DEFAULT_SETTINGS, Person, Verb } from './types';
+
+const verb: Verb = {
+  id: 1,
+  infinitive: 'hablar',
+  translation_nl: 'spreken',
+  group: 1,
+  irregularity_type: null,
+  frequency_rank: 1,
+  is_pro: false,
+};
+
+/** Kaart zoals die uit localStorage/IndexedDB komt: alleen SR-state, person=0. */
+function srCard(key: string): Card {
+  return {
+    key,
+    verb: { ...verb, id: 0, infinitive: '' },
+    tense: { ...TENSES[0], id: 0, name_es: '' },
+    person: 0 as Person,
+    form: '',
+    explanation: '',
+    easeFactor: 2.5,
+    intervalDays: 0,
+    repetitions: 0,
+    lastReviewed: null,
+    nextReview: 0,
+    totalCorrect: 0,
+    totalIncorrect: 0,
+    streakCorrect: 0,
+  };
+}
+
+describe('buildCards', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    state.settings = {
+      ...DEFAULT_SETTINGS,
+      enabledTenseIds: [1],
+      autoBackupEnabled: false,
+    };
+    state.verbs = [verb];
+    state.sentences = new Map();
+    state.cards = new Map();
+  });
+
+  it('restores person from the key when rebuilding an SR card', async () => {
+    state.cards.set('1:1:4', srCard('1:1:4'));
+
+    await buildCards();
+
+    const card = state.cards.get('1:1:4')!;
+    expect(card.person).toBe(Person.Nosotros);
+    expect(card.verb.infinitive).toBe('hablar');
+    expect(card.tense.id).toBe(1);
+    expect(card.form).toBe('hablamos');
+  });
+
+  it('creates all six persons with the correct person value', async () => {
+    await buildCards();
+
+    expect(state.cards.size).toBe(6);
+    for (const p of [1, 2, 3, 4, 5, 6]) {
+      expect(state.cards.get(`1:1:${p}`)!.person).toBe(p);
+    }
+  });
+
+  it('keeps SR state when rebuilding', async () => {
+    const existing = srCard('1:1:2');
+    existing.easeFactor = 2.9;
+    existing.totalCorrect = 5;
+    state.cards.set(existing.key, existing);
+
+    await buildCards();
+
+    const card = state.cards.get('1:1:2')!;
+    expect(card.person).toBe(Person.Tu);
+    expect(card.easeFactor).toBe(2.9);
+    expect(card.totalCorrect).toBe(5);
+    expect(card.form).toBe('hablas');
+  });
+});
