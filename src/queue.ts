@@ -64,12 +64,12 @@ export function nextCard(): void {
 
 let grading = false;
 
-export function gradeCurrent(grade: Grade, wasTypedCorrect = false): void {
+export async function gradeCurrent(grade: Grade, wasTypedCorrect = false): Promise<void> {
   if (!state.current || grading) return; // guard tegen dubbele klikken binnen de animatie-window
   grading = true;
   recordGrade(grade, wasTypedCorrect);
   state.cards.set(state.current.key, updateSr(state.current, grade));
-  storage.saveCards(state.cards);
+  void storage.saveCardsWithBackup(state.cards, state.settings);
   // feedback-animatie op de huidige kaart vóór de wissel
   const cardEl = state.app.querySelector('.card');
   if (cardEl) {

@@ -67,7 +67,7 @@ function attachSentenceToCard(card: Card): void {
 }
 
 /** Bouw kaarten voor alle verb×tense×person combinaties (met SR-state). */
-export function buildCards(): void {
+export async function buildCards(): Promise<void> {
   const now = Date.now();
   for (const v of state.verbs) {
     if (v.is_pro && !state.settings.proOnly) continue;
@@ -116,5 +116,5 @@ export function buildCards(): void {
     }
   }
   attachSentences();
-  storage.saveCards(state.cards);
+  await storage.saveCardsWithBackup(state.cards, state.settings);
 }

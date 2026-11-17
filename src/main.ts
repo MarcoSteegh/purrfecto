@@ -1,5 +1,6 @@
 import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
+import { initState } from './state';
 import { escapeHtml } from './renderer';
 import { registerSW } from 'virtual:pwa-register';
 
@@ -35,6 +36,7 @@ const updateSW = registerSW({
 // ---------- Init ----------
 async function init(): Promise<void> {
   try {
+    await initState();
     await loadVerbs();
     await loadSentences();
     buildCards();

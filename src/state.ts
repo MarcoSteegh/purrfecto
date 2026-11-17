@@ -1,4 +1,4 @@
-import { Card, UserSettings, QueueFilter, Verb } from './types';
+import { Card, QueueFilter, Verb, DEFAULT_SETTINGS } from './types';
 import { ExampleSentence } from './data';
 import * as storage from './storage';
 
@@ -16,7 +16,7 @@ export interface SessionStats {
 
 export const state = {
   app: document.getElementById('app')!,
-  settings: storage.loadSettings() as UserSettings,
+  settings: { ...DEFAULT_SETTINGS },
   verbs: [] as Verb[],
   sentences: new Map<number, ExampleSentence[]>(),
   cards: new Map<string, Card>(),
@@ -34,3 +34,12 @@ export const state = {
   tablesTab: 'indicativo' as 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
   openTables: new Set<string>(),
 };
+
+/**
+ * Initialiseer state uit localStorage met IndexedDB fallback fallback.
+ * Roep dit aan vóór buildCards() in main.ts init().
+ */
+export async function initState(): Promise<void> {
+  state.settings = await storage.loadSettingsWithFallback();
+  state.cards = await storage.loadCardsWithFallback();
+}

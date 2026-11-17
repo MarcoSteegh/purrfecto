@@ -102,7 +102,7 @@ function bindDelegatedEvents(): void {
     // Grade-knoppen (1-4)
     const gradeBtn = target.closest('[data-grade]');
     if (gradeBtn) {
-      gradeCurrent(Number(gradeBtn.getAttribute('data-grade')));
+      void gradeCurrent(Number(gradeBtn.getAttribute('data-grade')));
       return;
     }
 
@@ -143,8 +143,8 @@ function bindDelegatedEvents(): void {
     if (target.closest('#btn-reset')) {
       if (confirm('Alle voortgang wissen?')) {
         state.cards = new Map();
-        storage.saveCards(state.cards);
-        buildCards();
+        void storage.saveCardsWithBackup(state.cards, state.settings);
+        void buildCards();
         // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
         state.session = null;
         state.showSummaryView = false;
@@ -170,7 +170,7 @@ function bindDelegatedEvents(): void {
       else set.delete(id);
       state.settings.enabledTenseIds = [...set];
       storage.saveSettings(state.settings);
-      buildCards();
+      void buildCards();
       return;
     }
 
@@ -179,7 +179,7 @@ function bindDelegatedEvents(): void {
       const cb = target as HTMLInputElement;
       state.settings.includeReflexive = cb.checked;
       storage.saveSettings(state.settings);
-      buildCards();
+      void buildCards();
       return;
     }
 
@@ -188,7 +188,7 @@ function bindDelegatedEvents(): void {
       const cb = target as HTMLInputElement;
       state.settings.proOnly = cb.checked;
       storage.saveSettings(state.settings);
-      buildCards();
+      void buildCards();
       return;
     }
 
@@ -233,6 +233,18 @@ function bindDelegatedEvents(): void {
       state.settings.clozeMode = cb.checked;
       storage.saveSettings(state.settings);
       renderSafe();
+      return;
+    }
+
+    // Automatische backup (IndexedDB)
+    if (target.id === 'set-autobackup') {
+      const cb = target as HTMLInputElement;
+      state.settings.autoBackupEnabled = cb.checked;
+      storage.saveSettings(state.settings);
+      // Direct een backup maken als de optie wordt ingeschakeld
+      if (cb.checked) {
+        void storage.backupToIDB(state.cards, state.settings);
+      }
       return;
     }
 

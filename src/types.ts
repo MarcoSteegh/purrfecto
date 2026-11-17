@@ -93,6 +93,8 @@ export interface UserSettings {
   clozeMode: boolean;
   /** Queue-filter; bewust meegenomen in settings zodat hij na herstart bewaard blijft. */
   queueFilter: QueueFilter;
+  /** Automatische backup naar IndexedDB bij wijziging (valveiligheid bij localStorage-verlies). */
+  autoBackupEnabled: boolean;
   storageVersion: number;
 }
 
@@ -109,5 +111,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showSentences: true,
   clozeMode: false,
   queueFilter: 'due',
+  autoBackupEnabled: true,
   storageVersion: STORAGE_VERSION,
 };

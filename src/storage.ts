@@ -3,6 +3,89 @@ import { Card, UserSettings, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
 
+// ── IndexedDB configuratie (automatische backup-valveiligheid) ──
+const IDB_NAME = 'purrfecto-backup';
+const IDB_VERSION = 1;
+const IDB_STORE_SETTINGS = 'settings';
+const IDB_STORE_CARDS = 'cards';
+
+function openIDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(IDB_NAME, IDB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(IDB_STORE_SETTINGS)) {
+        db.createObjectStore(IDB_STORE_SETTINGS, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(IDB_STORE_CARDS)) {
+        db.createObjectStore(IDB_STORE_CARDS, { keyPath: 'key' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+/** Schrijf settings en cards naar IndexedDB (alleen als autoBackupEnabled). */
+export async function backupToIDB(cards: Map<string, Card>, settings: UserSettings): Promise<void> {
+  if (!settings.autoBackupEnabled) return;
+  try {
+    const db = await openIDB();
+    const tx = db.transaction(
+      [IDB_STORE_SETTINGS, IDB_STORE_CARDS],
+      'readwrite'
+    ) as IDBTransaction & { done: Promise<void> };
+    tx.objectStore(IDB_STORE_SETTINGS).put({ id: 'current', ...settings });
+    for (const c of cards.values()) {
+      tx.objectStore(IDB_STORE_CARDS).put(c);
+    }
+    await tx.done;
+    db.close();
+  } catch (err) {
+    console.error('[Purrfecto] IndexedDB backup mislukt:', err);
+  }
+}
+
+/** Herstel settings en cards uit IndexedDB. Retourneert null bij fout of leeg. */
+export async function restoreFromIDB(): Promise<{
+  settings: UserSettings;
+  cards: Map<string, Card>;
+} | null> {
+  try {
+    const db = await openIDB();
+    const tx = db.transaction(
+      [IDB_STORE_SETTINGS, IDB_STORE_CARDS],
+      'readonly'
+    ) as IDBTransaction & { done: Promise<void> };
+    const settingsReq = tx.objectStore(IDB_STORE_SETTINGS).get('current');
+    const cardsReq = tx.objectStore(IDB_STORE_CARDS).getAll();
+    await tx.done;
+    db.close();
+
+    const settingsRaw = await new Promise<UserSettings | undefined>((resolve) => {
+      settingsReq.onsuccess = () => resolve(settingsReq.result);
+      settingsReq.onerror = () => resolve(undefined);
+    });
+    const cardsRaw = await new Promise<Record<string, unknown>[] | undefined>((resolve) => {
+      cardsReq.onsuccess = () => resolve(cardsReq.result);
+      cardsReq.onerror = () => resolve(undefined);
+    });
+
+    if (!settingsRaw || !cardsRaw || cardsRaw.length === 0) return null;
+
+    const cards = new Map<string, Card>();
+    for (const entry of cardsRaw) {
+      const card = makeSrCard(entry);
+      cards.set(card.key, card);
+    }
+
+    return { settings: settingsRaw as UserSettings, cards };
+  } catch (err) {
+    console.error('[Purrfecto] IndexedDB restore mislukt:', err);
+    return null;
+  }
+}
+
 /** Migreer settings van elke eerdere versie naar STORAGE_VERSION. */
 function migrateSettings(raw: UserSettings): UserSettings {
   const settings: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
@@ -35,6 +118,20 @@ export function loadSettings(): UserSettings {
   }
 }
 
+/** Herstel settings uit IndexedDB als localStorage leeg of corrupte is. */
+export async function loadSettingsWithFallback(): Promise<UserSettings> {
+  const local = loadSettings();
+  // Als localStorage standaardwaarden teruggeeft (dus niets opgeslagen), probeer IDB
+  if (
+    local.storageVersion === DEFAULT_SETTINGS.storageVersion &&
+    JSON.stringify(local) === JSON.stringify(DEFAULT_SETTINGS)
+  ) {
+    const restored = await restoreFromIDB();
+    if (restored) return restored.settings;
+  }
+  return local;
+}
+
 export function saveSettings(s: UserSettings): void {
   try {
     s.storageVersion = STORAGE_VERSION;
@@ -42,6 +139,12 @@ export function saveSettings(s: UserSettings): void {
   } catch (err) {
     console.error('[Purrfecto] Instellingen opslaan mislukt (quota?):', err);
   }
+}
+
+/** Schrijf settings naar localStorage én (optioneel) IndexedDB. */
+export async function saveSettingsWithBackup(s: UserSettings): Promise<void> {
+  saveSettings(s);
+  // backupToIDB wordt aangeroepen door de aanroepende code samen met saveCards
 }
 
 /** Maak een Card-object met alleen SR-state (verb/tense/form/explanation worden in buildCards ingevuld). */
@@ -124,6 +227,16 @@ export function loadCards(): Map<string, Card> {
   }
 }
 
+/** Herstel cards uit IndexedDB als localStorage leeg is. */
+export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
+  const local = loadCards();
+  if (local.size === 0) {
+    const restored = await restoreFromIDB();
+    if (restored) return restored.cards;
+  }
+  return local;
+}
+
 export function saveCards(cards: Map<string, Card>): void {
   // Sla alleen SR-state op (geen verb/tense/form/explanation) om quota te besparen
   const srEntries = [...cards.values()].map((c) => ({
@@ -142,6 +255,15 @@ export function saveCards(cards: Map<string, Card>): void {
   } catch (err) {
     console.error('[Purrfecto] Voortgang opslaan mislukt (quota?):', err);
   }
+}
+
+/** Schrijf cards naar localStorage én (optioneel) IndexedDB. */
+export async function saveCardsWithBackup(
+  cards: Map<string, Card>,
+  settings: UserSettings
+): Promise<void> {
+  saveCards(cards);
+  await backupToIDB(cards, settings);
 }
 
 export function exportData(cards: Map<string, Card>, settings: UserSettings): string {

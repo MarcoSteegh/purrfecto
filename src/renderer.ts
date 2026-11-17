@@ -342,6 +342,11 @@ function renderSettings(): string {
         aria-label="Cloze-modus (invuloefening)"/>
       Cloze-modus (invuloefening met voorbeeldzinnen)
     </label>
+    <label>
+      <input type="checkbox" id="set-autobackup" ${state.settings.autoBackupEnabled ? 'checked' : ''}
+        aria-label="Automatische backup naar IndexedDB"/>
+      Automatische backup (IndexedDB)
+    </label>
     <label for="set-filter">Queue-filter:</label>
     <select id="set-filter" aria-label="Queue filter selecteren">
       <option value="due" ${state.queueFilter === 'due' ? 'selected' : ''}>Alleen kaarten die aan de beurt zijn (standaard)</option>
