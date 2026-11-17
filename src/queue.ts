@@ -56,6 +56,7 @@ export function nextCard(): void {
   state.revealed = false;
   state.typedAnswer = '';
   state.typingFeedback = 'none';
+  state.lastTypedCorrect = false;
   renderSafe();
   if (state.settings.typingMode && state.current) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
@@ -67,7 +68,9 @@ let grading = false;
 export async function gradeCurrent(grade: Grade, wasTypedCorrect = false): Promise<void> {
   if (!state.current || grading) return; // guard tegen dubbele klikken binnen de animatie-window
   grading = true;
-  recordGrade(grade, wasTypedCorrect);
+  const typedCorrect = wasTypedCorrect || state.lastTypedCorrect;
+  state.lastTypedCorrect = false;
+  recordGrade(grade, typedCorrect);
   state.cards.set(state.current.key, updateSr(state.current, grade));
   void storage.saveCardsWithBackup(state.cards, state.settings);
   // feedback-animatie op de huidige kaart vóór de wissel

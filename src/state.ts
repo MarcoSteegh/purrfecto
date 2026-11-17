@@ -25,6 +25,7 @@ export const state = {
   revealed: false,
   typedAnswer: '',
   typingFeedback: 'none' as 'none' | 'correct' | 'wrong' | 'close',
+  lastTypedCorrect: false,
   view: 'practice' as View,
   session: null as SessionStats | null,
   showSummaryView: false,

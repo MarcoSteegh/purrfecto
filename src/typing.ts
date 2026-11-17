@@ -1,6 +1,4 @@
 import { state } from './state';
-import { Grade } from './types';
-import { gradeCurrent } from './queue';
 import { renderSafe } from './renderer';
 
 /** Vergelijk getypt antwoord met correcte vorm (accent-ongevoelig optie). */
@@ -43,9 +41,9 @@ export function submitTyped(): void {
   const want = normalize(state.current.form);
   if (got === want) {
     state.typingFeedback = 'correct';
+    state.lastTypedCorrect = true;
     state.revealed = true;
-    renderSafe(); // toon de "✓ Correct!"-feedback vóórdat de kaart wisselt
-    gradeCurrent(Grade.Good, true);
+    renderSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     return;
   }
   const dist = levenshtein(got, want);
@@ -65,9 +63,9 @@ export function submitCloze(): void {
   const want = normalize(state.current.cloze_answer ?? state.current.form);
   if (got === want) {
     state.typingFeedback = 'correct';
+    state.lastTypedCorrect = true;
     state.revealed = true;
-    renderSafe(); // toon de "✓ Correct!"-feedback vóórdat de kaart wisselt
-    gradeCurrent(Grade.Good, true);
+    renderSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     return;
   }
   const dist = levenshtein(got, want);
