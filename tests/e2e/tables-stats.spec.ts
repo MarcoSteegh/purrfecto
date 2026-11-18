@@ -35,6 +35,9 @@ test.describe('Tabellen- en stats-view', () => {
     await page.waitForTimeout(300);
 
     await expect(page.locator('#app')).toBeVisible();
+    await expect(page.locator('#app')).toContainText('Lokale inzichten');
+    await expect(page.locator('#app')).toContainText('sessies gestart');
+    await expect(page.locator('#app')).toContainText('Bezoeken');
 
     await page.click('[data-view="practice"]');
   });
@@ -44,7 +47,7 @@ test.describe('Tabellen- en stats-view', () => {
     await page.waitForTimeout(300);
 
     await expect(page.locator('#app')).toContainText('Purrfecto');
-    await expect(page.locator('#app')).toContainText('0.1.0');
+    await expect(page.locator('#app')).toContainText('0.2.0');
 
     await page.click('[data-view="practice"]');
   });

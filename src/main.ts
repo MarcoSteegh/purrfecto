@@ -5,6 +5,7 @@ import { showErrorBoundary, showStatus } from './renderer';
 import { downloadBackup, getStorageDiagnostics, setStorageErrorHandler } from './storage';
 import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
+import { markAppStart, markFirstCard, recordSessionEnd } from './insights';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
 window.addEventListener('error', (event) => {
@@ -57,15 +58,28 @@ const updateSW = registerSW({
   },
 });
 
+// Lokale inzichten: één sessie-einde per pagina, ook bij tab-sluiten/pagehide.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    recordSessionEnd(state.view, state.session?.answered ?? 0);
+  }
+});
+window.addEventListener('pagehide', () => {
+  recordSessionEnd(state.view, state.session?.answered ?? 0);
+});
+
 // ---------- Init ----------
 async function init(): Promise<void> {
+  markAppStart();
   try {
     await initState();
-    if (state.settings.audioEnabled) void preloadEspeak();
     await loadVerbs();
     await loadSentences();
-    await buildCards();
+    await buildCards(false);
     nextCard();
+    markFirstCard();
+    // Audio is niet nodig voor de eerste kaart; uitstellen verlaagt de TBT.
+    if (state.settings.audioEnabled) void preloadEspeak();
   } catch (err) {
     console.error('[Purrfecto] Fout bij initialiseren:', err);
     const message = err instanceof Error ? err.message : String(err);

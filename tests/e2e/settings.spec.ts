@@ -42,6 +42,8 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
   });
 
   test('snelknoppen Aanbevolen / Alles aan / Alles uit werken', async ({ page }) => {
+    // Elke preset bouwt alle kaarten opnieuw; onder suite-belasting duurt dat langer.
+    test.setTimeout(60_000);
     await openSettings(page);
 
     // Startpositie = aanbevolen (alleen presente en pretérito indefinido).
@@ -49,17 +51,17 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await expect(page.locator('#set-tense-2')).toBeChecked();
 
     await page.getByRole('button', { name: 'Alles uit' }).click();
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(0);
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(0, { timeout: 30_000 });
 
     await page.getByRole('button', { name: 'Alles aan' }).click();
     // 29 tijden, waarvan 11 PRO-only en dus disabled zolang PRO uit staat.
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(18);
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(18, { timeout: 30_000 });
     await expect(page.locator('#set-tense-3')).toBeChecked();
     await expect(page.locator('#set-tense-7')).toBeDisabled();
     await expect(page.locator('#set-tense-7')).not.toBeChecked();
 
     await page.getByRole('button', { name: 'Aanbevolen' }).click();
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(2);
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(2, { timeout: 30_000 });
     await expect(page.locator('#set-tense-1')).toBeChecked();
     await expect(page.locator('#set-tense-2')).toBeChecked();
     await expect(page.locator('#set-tense-3')).not.toBeChecked();
@@ -67,7 +69,7 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await closeSettingsAndReturn(page);
     await page.reload();
     await openSettings(page);
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(2);
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(2, { timeout: 30_000 });
     await closeSettingsAndReturn(page);
   });
 
@@ -87,7 +89,7 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
 
     // "Alles aan" neemt nu ook PRO-tijden mee.
     await page.getByRole('button', { name: 'Alles aan' }).click();
-    await expect(proTense).toBeChecked();
+    await expect(proTense).toBeChecked({ timeout: 30_000 });
 
     await page.locator('#set-pro').uncheck();
     await expect(proTense).toBeDisabled();

@@ -86,5 +86,10 @@ test.describe('Export van statistieken', () => {
     expect(Array.isArray(data.hardestVerbs)).toBe(true);
     expect(data.errorCategories).toBeDefined();
     expect(Array.isArray(data.errorCategories)).toBe(true);
+    expect(data.insights).toBeDefined();
+    expect(data.insights.collectedLocally).toBe(true);
+    expect(data.insights.viewCounts).toBeDefined();
+    expect(typeof data.insights.viewCounts.stats).toBe('number');
+    expect(data.insights.sessionsStarted).toBeGreaterThan(0);
   });
 });

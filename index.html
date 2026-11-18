@@ -5,16 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/x-icon" href="/Vrolijke Spaanse Kat met Waaier.ico" />
     <title>Purrfecto — Spaanse vervoeging oefenen</title>
-    <!-- Preconnect voor snellere font-loading -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Nunito (UI) + Lora (Spaanse zinnen) -->
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+    <!-- GEEN externe fonts: de app is offline-first en verstuurt niets naar derden. -->
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <a href="#main-content" class="skip-link">Ga direct naar inhoud</a>
-    <div id="app"></div>
+    <div id="app">
+      <!-- Statische laadstatus: direct zichtbare inhoud terwijl de kaarten worden opgebouwd. -->
+      <nav class="topbar">
+        <img class="logo" src="/Vrolijke Spaanse Kat met Waaier.ico" alt="Purrfecto logo" width="32" height="32" />
+        <h1>Purrfecto</h1>
+      </nav>
+      <main id="main-content" aria-busy="true">
+        <div class="card loading-card">
+          <div class="tense">Purrfecto wordt geladen…</div>
+          <div class="prompt">Spaanse werkwoorden</div>
+          <div class="translation muted">Je oefening verschijnt zo.</div>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

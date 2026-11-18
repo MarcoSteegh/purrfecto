@@ -64,6 +64,7 @@ src/
 ├── state.ts           # Gedeelde mutable state (state-object)
 ├── storage.ts         # IndexedDB (primair), localStorage-cache, schema-migratie, export/import
 ├── storageFootprint.ts # SR-state, byte-schatting en opslagbudgetten
+├── insights.ts        # Lokale, niet-verzonden inzichten (conjugato.insights)
 ├── data.ts            # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 ├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
 ├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
@@ -77,15 +78,17 @@ src/
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → nextCard
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
-├── typing.test.ts     # Unit tests (8)
-├── storage.test.ts    # Unit tests (20) (opslag, IDB-fallback, migratie, import)
-├── cards.test.ts      # Unit tests (3) (kaartopbouw, person-herstel)
-├── session.test.ts    # Unit tests (3) (grading, Again-requeue)
+├── typing.test.ts     # Unit tests (typing, normalisatie, feedback)
+├── storage.test.ts    # Unit tests (opslag, IDB-fallback, migratie, import)
+├── insights.test.ts   # Unit tests (tijd tot eerste kaart, views, sessies, reset)
+├── cards.test.ts      # Unit tests (kaartopbouw, person-herstel)
+├── data.test.ts       # Unit tests (data-consistentie)
+├── session.test.ts    # Unit tests (grading, Again-requeue)
 └── engine/
     ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
     ├── irregular.ts           # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
     ├── spacedRepetition.ts   # SM-2 algoritme
-    └── spacedRepetition.test.ts  # Unit tests (16)
+    └── spacedRepetition.test.ts  # Unit tests (SM-2)
 ```
 
 Buiten `src/`:
@@ -194,7 +197,7 @@ interface UserSettings {
 ### Constanten
 ```typescript
 export const APP_NAME = 'Purrfecto';
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 export const STORAGE_VERSION = 2;
 ```
 
@@ -368,6 +371,15 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `exportData()` genereert een JSON-bestand met version, settings en cards
 - `downloadBackup()` wordt zowel door de export-knop als door de herstelactie bij opslagfouten gebruikt
 - Import wordt ondersteund via de instellingen (bestand selecteren → importeren)
+- `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); de inzichten zijn lokaal en gaan alléén mee via deze door de gebruiker gestarte export
+
+### Lokale inzichten
+
+- `src/insights.ts` bewaart `conjugato.insights` in localStorage: `appStartedAt`, `timeToFirstCardMs`, `viewCounts`, `sessionsStarted`, `sessionsEnded`, `lastSessionEndedIn`, `lastSessionAnswered` en `lastActivityAt`
+- `markAppStart()` vóór `initState()`, `markFirstCard()` na de eerste `nextCard()`; audio-preload gebeurt daarna (lagere TBT)
+- `recordView()` wordt aangeroepen bij echte view-navigatie; `recordSessionStart()` in `startSession()`; `recordSessionEnd()` één keer bij `visibilitychange`/`pagehide`
+- `resetInsights()` wordt aangeroepen bij “Reset voortgang”; corrupte of ontoegankelijke localStorage breekt de app niet
+- Er zijn geen netwerkverzoeken, geen accounts en geen koppeling aan andere data; weergave in `renderStats()` en deelname via stats-export zijn expliciet
 
 ### Foutafhandeling
 
@@ -384,7 +396,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `render()` genereert HTML via template strings en zet `app.innerHTML`
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
 - `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, PRO-badges op geavanceerde tijden en snelknoppen `data-tense-preset` (*Aanbevolen*, *Alles aan*, *Alles uit*)
-- `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie (categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export)
+- `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie + lokale inzichten (categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export)
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI via `showErrorBoundary()`
@@ -447,7 +459,10 @@ GitHub Actions draait bij elke push/PR:
 6. Unit tests (`vitest run`)
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
-9. Playwright E2E tests (`npm run e2e`, 29 tests)
+9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
+10. Playwright E2E tests (`npm run e2e`, 29 tests)
+
+Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
@@ -460,7 +475,8 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 - Trigger: push en pull_request naar `main`
 - Runner: `ubuntu-latest`
 - Node.js 22 met npm-cache
-- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, audit, audit:storage, vitest, engine-tests, vite build, Playwright E2E
+- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, audit, audit:storage, vitest, engine-tests, vite build, Lighthouse CI, Playwright E2E
+- Lighthouse: `lighthouserc.json` gebruikt `staticDistDir: ./dist`, 3 runs met median en drempels (performance ≥ 0.75, accessibility ≥ 0.9, best-practices ≥ 0.9, SEO ≥ 0.9); rapporten gaan naar `lighthouse-report/` (gitignored)
 
 ---
 

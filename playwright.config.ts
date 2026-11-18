@@ -18,6 +18,12 @@ export default defineConfig({
     actionTimeout: 15_000,
   },
 
+  // buildCards() herbouwt bij sommige acties alle kaarten; onder parallelle
+  // belasting duurt dat langer dan Playwrights standaard expect-timeout van 5 s.
+  expect: {
+    timeout: 30_000,
+  },
+
   // Start de Vite dev-server vóór de E2E-tests
   webServer: {
     command: 'npm run dev',

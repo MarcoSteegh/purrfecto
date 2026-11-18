@@ -20,6 +20,7 @@ export async function resetApp(page: Page): Promise<void> {
   await page.evaluate(() => {
     localStorage.removeItem('conjugato.settings');
     localStorage.removeItem('conjugato.cards');
+    localStorage.removeItem('conjugato.insights');
     // Wis ook IndexedDB voor een schone slate per test
     const req = indexedDB.deleteDatabase('purrfecto-backup');
     req.onsuccess = () => {};

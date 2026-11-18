@@ -2,6 +2,7 @@ import { Card, UserSettings, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
 import { errorCategory } from './data';
 import { isDue } from './engine/spacedRepetition';
 import { jsonBytes, LOCAL_CACHE_LIMIT_BYTES, toSrEntry, type SrEntry } from './storageFootprint';
+import { getInsights } from './insights';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
@@ -746,6 +747,12 @@ export function exportStats(cards: Map<string, Card>, settings: UserSettings): s
       hardestCards: hardest,
       hardestVerbs: verbStats,
       errorCategories: categoryStats,
+      insights: {
+        ...getInsights(),
+        collectedLocally: true,
+        privacy:
+          'Deze inzichten blijven op dit apparaat en worden niet verstuurd; ze zijn alléén opgenomen omdat je deze statistieken zelf exporteert.',
+      },
     },
     null,
     2

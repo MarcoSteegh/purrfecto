@@ -65,8 +65,12 @@ function attachSentenceToCard(card: Card): void {
   }
 }
 
-/** Bouw kaarten voor alle verb×tense×person combinaties (met SR-state). */
-export async function buildCards(): Promise<void> {
+/**
+ * Bouw kaarten voor alle verb×tense×person combinaties (met SR-state).
+ * Bij de eerste load hoeft de volledige, uit content afleidbare set nog niet
+ * weggeschreven te worden; alleen SR-state van beoordeelde kaarten is uniek.
+ */
+export async function buildCards(persist = true): Promise<void> {
   const now = Date.now();
   const validKeys = new Set<string>();
   for (const v of state.verbs) {
@@ -131,5 +135,5 @@ export async function buildCards(): Promise<void> {
     if (!validKeys.has(k)) state.cards.delete(k);
   }
   attachSentences();
-  await storage.saveCardsWithBackup(state.cards, state.settings);
+  if (persist) await storage.saveCardsWithBackup(state.cards, state.settings);
 }

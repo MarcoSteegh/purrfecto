@@ -6,6 +6,7 @@ import { Person, Grade, APP_NAME, APP_VERSION } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
 import { cancelGradeTransition } from './transition';
+import { getInsights } from './insights';
 
 export function personEs(p: Person): string {
   return {
@@ -625,6 +626,25 @@ function renderStats(): string {
          </table>`
       : '<p class="muted">Nog geen fouten — goed bezig!</p>';
 
+  const insights = getInsights();
+  const viewLabels: Record<View, string> = {
+    practice: 'Oefenen',
+    settings: 'Instellingen',
+    stats: 'Statistieken',
+    tables: 'Tabellen',
+    about: 'Over',
+  };
+  const viewRows = (Object.keys(viewLabels) as View[])
+    .map((view) => `<tr><td>${viewLabels[view]}</td><td>${insights.viewCounts[view]}</td></tr>`)
+    .join('');
+  const timeToFirstCard =
+    insights.timeToFirstCardMs === null
+      ? '—'
+      : `${(insights.timeToFirstCardMs / 1000).toFixed(1)} s`;
+  const lastSession = insights.lastSessionEndedIn
+    ? `${viewLabels[insights.lastSessionEndedIn]} na ${insights.lastSessionAnswered} antwoorden`
+    : 'Nog geen sessie beëindigd';
+
   return `<div class="panel">
     <h2>Statistieken</h2>
     <div class="statgrid">
@@ -665,6 +685,19 @@ function renderStats(): string {
     <h3>Foutanalyse per categorie</h3>
     <p class="muted">Overzicht van fouten per werkwoordgroep en fouttype.</p>
     ${categoryTable}
+
+    <h3>Lokale inzichten</h3>
+    <p class="muted">Alleen op dit apparaat; niets wordt verstuurd. Ze gaan alléén mee als je deze statistieken exporteert.</p>
+    <div class="statgrid">
+      <div class="stat"><b>${timeToFirstCard}</b><span>tijd tot eerste kaart</span></div>
+      <div class="stat"><b>${insights.sessionsStarted}</b><span>sessies gestart</span></div>
+      <div class="stat"><b>${insights.sessionsEnded}</b><span>sessies beëindigd</span></div>
+      <div class="stat"><b>${escapeHtml(lastSession)}</b><span>laatste sessie</span></div>
+    </div>
+    <table class="stats-table">
+      <thead><tr><th>View</th><th>Bezoeken</th></tr></thead>
+      <tbody>${viewRows}</tbody>
+    </table>
     <div class="spacer"></div>
     <button id="btn-export-stats">${icons.export} Exporteer statistieken (JSON)</button>
   </div>`;

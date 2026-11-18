@@ -8,8 +8,8 @@
   --accent-text: #ffffff;
   --danger: #b3402e;
   --ok: #2e7d4f;
-  --font-ui: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Lora', Georgia, serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
 }
 [data-theme="dark"] {
   --bg: #2a1f18;

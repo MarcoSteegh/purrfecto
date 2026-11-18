@@ -21,9 +21,10 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
 - 🔊 **Uitspraak** — Web Speech API (es-ES) + espeak-ng (WebAssembly) als fallback (hybrid TTS)
 - 🌙 **Donkere modus** — systeem/vaste lichte/donkere thema
-- 💾 **Offline-first** — voortgang in IndexedDB (met begrensde localStorage-cache), geen accounts, geen tracking
+- 💾 **Offline-first** — voortgang in IndexedDB (met begrensde localStorage-cache), geen accounts, geen tracking, geen externe fonts
 - 📤 **Exporteren/Importeren** — JSON backup van je voortgang
-- 📊 **Statistieken** — moeilijkste kaarten, uitsplitsing per werkwoord, nauwkeurigheid, foutanalyse per categorie
+- 📊 **Statistieken** — moeilijkste kaarten, uitsplitsing per werkwoord, nauwkeurigheid, foutanalyse per categorie en lokale inzichten
+- 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
 - 📖 **Voorbeeldzinnen** — context-gebaseerd leren met cloze-modus (____)
 - 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
@@ -63,7 +64,7 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (58 tests) |
+| `npm run test` | Draai Vitest unit tests (62 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (185 cases) |
 | `npm run audit` | Controleer consistentie van data, tijden en formele regels |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
@@ -72,7 +73,7 @@ npm run preview
 | `npm run lint:fix` | ESLint met auto-fix (zelfde scope) |
 | `npm run format` | Prettier op alle TS-bron-, test- en scriptbestanden |
 | `npm run format:check` | Prettier check over dezelfde scope (zonder wijzigingen) |
-| `npm run lighthouse` | Lighthouse CI performance-audit |
+| `npm run lighthouse` | Lighthouse CI tegen `dist/` met drempels voor performance, a11y, best practices en SEO |
 | `npm run prepare` | Husky Git-hooks installeren |
 
 ## Tests
@@ -184,6 +185,12 @@ Grading: Again (0), Hard (1), Good (2), Easy (3).
 
 Worst-case: 637 werkwoorden × 29 tijden × 6 personen = 110.838 kaarten ≈ 19 MB SR-state. Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
 
+### Lokale inzichten
+
+`conjugato.insights` bewaart alleen: tijd tot de eerste kaart, aantallen gestarte/beëindigde sessies, view-bezoeken en waar de laatste sessie eindigde. Er is geen netwerkverzoek, geen tracking en geen koppeling aan een account. De cijfers staan in de stats-view en worden alléén opgenomen als je zelf **Exporteer statistieken (JSON)** klikt. “Reset voortgang” wist ze mee.
+
+De initiële kaartopbouw hoeft de volledige, uit content afleidbare kaartset niet weg te schrijven; alleen unieke SR-state (na beoordelingen) gaat naar IndexedDB. Hierdoor verschijnt de eerste kaart sneller en blijft de Lighthouse-score stabiel.
+
 ### Audio (hybrid TTS)
 
 1. **Web Speech API** (primary): als een Spaanse stem beschikbaar is (es-ES of es-*), gebruik die
@@ -213,7 +220,10 @@ GitHub Actions draait bij elke push en PR:
 6. Unit tests (`vitest run`)
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
-9. Playwright E2E tests (`npm run e2e`)
+9. Lighthouse CI (`npm run lighthouse`, 3 runs + median, drempels in `lighthouserc.json`)
+10. Playwright E2E tests (`npm run e2e`)
+
+Bij een tag `v*.*.*` publiceert `.github/workflows/release.yml` na dezelfde checks een GitHub Release met een zip van `dist/` en automatisch gegenereerde release notes. De tag moet overeenkomen met de versie in `package.json` (bijv. `v0.2.0`).
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 

@@ -47,6 +47,18 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Lighthouse CI (drempels voor kwaliteit)
+        run: npm run lighthouse
+
+      - name: Upload Lighthouse-rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: lighthouse-report/
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 

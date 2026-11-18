@@ -9,6 +9,7 @@ import { speakEs } from './audio';
 import { buildCards } from './cards';
 import { personEs } from './renderer';
 import { TENSES } from './data';
+import { recordView, resetInsights } from './insights';
 
 /** Zet focus op het eerste interactieve element na een view-wisseling. */
 function focusFirstInteractive(): void {
@@ -32,6 +33,7 @@ function bindDelegatedEvents(): void {
     const viewBtn = target.closest('[data-view]');
     if (viewBtn) {
       state.view = viewBtn.getAttribute('data-view') as View;
+      recordView(state.view);
       if (state.view === 'practice' && !state.current) {
         nextCard();
       } else {
@@ -180,6 +182,7 @@ function bindDelegatedEvents(): void {
     // Reset voortgang
     if (target.closest('#btn-reset')) {
       if (confirm('Alle voortgang wissen?')) {
+        resetInsights();
         state.cards = new Map();
         // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
         state.session = null;

@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { waitForPracticeReady } from './helpers';
 
 test.describe('Toegankelijkheid (WCAG 2.1 AA)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('#app', { state: 'visible', timeout: 60_000 });
+    // De statische laadstatus in index.html maakt #app direct zichtbaar; wacht
+    // tot de echte app is gerenderd voordat we elementen inspecteren.
+    await waitForPracticeReady(page);
   });
 
   test('interactieve elementen hebben aria-label of zichtbare tekst', async ({ page }) => {

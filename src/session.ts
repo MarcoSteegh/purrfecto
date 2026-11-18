@@ -3,6 +3,7 @@ import { Grade } from './types';
 import { nextCard } from './queue';
 import { renderSafe } from './renderer';
 import * as storage from './storage';
+import { recordSessionStart } from './insights';
 
 export function startSession(): void {
   state.session = {
@@ -15,6 +16,7 @@ export function startSession(): void {
     startedAt: Date.now(),
   };
   state.showSummaryView = false;
+  recordSessionStart();
 }
 
 export function recordGrade(grade: Grade): void {
