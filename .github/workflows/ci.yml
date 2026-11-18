@@ -35,6 +35,9 @@ jobs:
       - name: Data-consistentie-audit
         run: npm run audit
 
+      - name: Opslag-audit (worst-case footprint)
+        run: npm run audit:storage
+
       - name: Unit tests (Vitest)
         run: npm run test
 

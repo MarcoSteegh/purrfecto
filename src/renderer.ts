@@ -175,8 +175,13 @@ export function render(): void {
   }
 }
 
+export interface StatusAction {
+  label: string;
+  onClick: () => void;
+}
+
 /** Toon een niet-blokkerende statusmelding buiten #app (bijv. bij opslagfouten). */
-export function showStatus(message: string, durationMs = 6000): void {
+export function showStatus(message: string, durationMs = 6000, action?: StatusAction): void {
   let container = document.getElementById('status-toasts');
   if (!container) {
     container = document.createElement('div');
@@ -188,7 +193,20 @@ export function showStatus(message: string, durationMs = 6000): void {
   }
   const toast = document.createElement('div');
   toast.className = 'status-toast';
-  toast.textContent = message;
+  const text = document.createElement('span');
+  text.textContent = message;
+  toast.appendChild(text);
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'status-action';
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      action.onClick();
+      toast.remove();
+    });
+    toast.appendChild(button);
+  }
   container.appendChild(toast);
   window.setTimeout(() => toast.remove(), durationMs);
 }
@@ -462,9 +480,10 @@ function renderSettings(): string {
     <h3>Opslag</h3>
     <label>
       <input type="checkbox" id="set-autobackup" ${state.settings.autoBackupEnabled ? 'checked' : ''}
-        aria-label="Automatische backup naar IndexedDB"/>
-      Automatische backup (IndexedDB)
+        aria-label="Bewaar ook een kleine lokale cache (localStorage)"/>
+      Lokale cache (localStorage)
     </label>
+    <p class="muted">Je voortgang staat altijd veilig in IndexedDB. Met alle tijden aan is de cache te groot en wordt hij automatisch overgeslagen.</p>
 
     <h3>Weergave</h3>
     <label for="set-theme">Thema:</label>

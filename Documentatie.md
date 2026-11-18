@@ -62,7 +62,8 @@ Purrfecto is een **standalone SPA** (Single Page Application) gebouwd met Vite +
 src/
 ├── types.ts           # Domein-types, UserSettings, DEFAULT_SETTINGS, APP_NAME, APP_VERSION, STORAGE_VERSION
 ├── state.ts           # Gedeelde mutable state (state-object)
-├── storage.ts         # localStorage opslag + schema-migratie (v1→v2)
+├── storage.ts         # IndexedDB (primair), localStorage-cache, schema-migratie, export/import
+├── storageFootprint.ts # SR-state, byte-schatting en opslagbudgetten
 ├── data.ts            # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 ├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
 ├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
@@ -77,7 +78,7 @@ src/
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
 ├── typing.test.ts     # Unit tests (8)
-├── storage.test.ts    # Unit tests (14) (opslag, migratie, import)
+├── storage.test.ts    # Unit tests (20) (opslag, IDB-fallback, migratie, import)
 ├── cards.test.ts      # Unit tests (3) (kaartopbouw, person-herstel)
 ├── session.test.ts    # Unit tests (3) (grading, Again-requeue)
 └── engine/
@@ -92,6 +93,7 @@ Buiten `src/`:
 ```
 test-engine.ts        # Standalone conjugatie-test (185 cases)
 scripts/audit.ts      # Consistentie-audit van data, tijden en formele regels
+scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria
 tests/e2e/            # Playwright end-to-end tests
 ```
 
@@ -101,7 +103,8 @@ tests/e2e/            # Playwright end-to-end tests
 |--------|---------------------|------------------|
 | `types.ts` | Types, enums, constanten | — |
 | `state.ts` | Gedeelde mutable state | `types.ts`, `storage.ts` |
-| `storage.ts` | localStorage read/write/migratie | `types.ts` |
+| `storage.ts` | IndexedDB-primary, localStorage-cache, migratie, export/import, dev-diagnose | `types.ts`, `storageFootprint.ts` |
+| `storageFootprint.ts` | SR-state, byte-schatting, budgetconstanten | `types.ts` |
 | `data.ts` | CSV parsing, TENSES, ExampleSentence | `types.ts` |
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
@@ -176,7 +179,7 @@ interface UserSettings {
   proOnly: boolean;          // pro-werkwoorden tonen
   dailyGoal: number;         // kaarten per dag
   theme: 'light' | 'dark' | 'system';
-  autoBackupEnabled: boolean; // automatische backup naar IndexedDB
+  autoBackupEnabled: boolean; // houd ook een begrensde localStorage-cache bij (IDB is altijd primair)
   typingMode: boolean;       // typen i.p.v. multiple choice
   audioEnabled: boolean;
   showSentences: boolean;    // voorbeeldzinnen tonen
@@ -337,28 +340,39 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ### Bestand: `src/storage.ts`
 
-| Key | Inhoud |
-|-----|--------|
-| `conjugato.settings` | JSON van `UserSettings` |
-| `conjugato.cards` | JSON array van SR-state entries (key, easeFactor, intervalDays, repetitions, lastReviewed, nextReview, totalCorrect, totalIncorrect, streakCorrect) |
+| Locatie | Inhoud |
+|---------|--------|
+| IndexedDB `purrfecto-backup`, store `cards` | **Source of truth**: per kaart één SR-state entry (key, easeFactor, intervalDays, repetitions, lastReviewed, nextReview, totalCorrect, totalIncorrect, streakCorrect) |
+| IndexedDB store `settings` | `current` (spiegeling van `UserSettings`) en `meta` (`primaryMigrationDone`) |
+| `localStorage` key `conjugato.settings` | Snel leesbare settings; bij verlies hersteld uit IndexedDB |
+| `localStorage` key `conjugato.cards` | Begrensde cache (2 MB) en legacy-migratiepad; geen source of truth |
 
 ### Schema-migratie
 
 - `STORAGE_VERSION` in `types.ts` (momenteel 2)
 - v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update
-- `migrateSettings()` converteert oude settings naar de huidige versie
-- `migrateCards()` converteert v1-kaarten naar v2 SR-state entries
-- `loadSettings()` en `loadCards()` voeren migratie uit en slaan gemigreerde data op
-- Bij elke `saveSettings()` wordt `storageVersion = STORAGE_VERSION` gezet
+- v2 → IndexedDB-primair: `loadCardsWithFallback()` leest localStorage én de oude IDB-backup, voegt ze met `mergeCardMaps()` samen op basis van voortgang, schrijft ze naar IDB en zet `meta.primaryMigrationDone`
+- Alleen als IndexedDB onbereikbaar is, blijft de app op de localStorage-cache terugvallen (`mode: 'localstorage'` in de diagnose)
+- `migrateSettings()` converteert oude settings naar de huidige versie; `persistSettings()` schrijft ze zowel naar localStorage als naar IndexedDB
+
+### Schrijfpad
+
+- `saveCard(card, settings)` schrijft bij een grade alléén de gewijzigde kaart naar IDB (O(1) per antwoord) en werkt de begrensde cache bij
+- `saveCardsWithBackup()` (kaartopbouw, import, reset) schrijft de volledige Map eenmalig weg
+- Worst-case: 637 × 29 × 6 = 110.838 kaarten ≈ 19 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
+- `scripts/audit-storage.ts` bewaakt de 4 MB-drempel; `npm run audit:storage` rapporteert de worst-case
+- Dev-only: `window.__purrfectoStorage()` geeft `{ mode, migrated, cards, localStorageBytes, cacheBytes, lastGradeWriteMs, cacheLimitBytes }`
 
 ### Export/Import
 
 - `exportData()` genereert een JSON-bestand met version, settings en cards
+- `downloadBackup()` wordt zowel door de export-knop als door de herstelactie bij opslagfouten gebruikt
 - Import wordt ondersteund via de instellingen (bestand selecteren → importeren)
 
 ### Foutafhandeling
 
-- Alle opslagfouten lopen via `reportStorageError()` in `src/storage.ts`; `main.ts` registreert een handler die logt én een niet-blokkerende `role="status"`-toast toont (`showStatus()`)
+- Alle opslagfouten lopen via `reportStorageError(context, err, kind)` met `kind` = `localstorage`, `indexeddb` of `unknown`
+- `main.ts` registreert een handler die logt en een `role="status"`-toast toont (`showStatus()`); bij IDB-fouten bevat de toast een knop **Exporteer voortgang** als herstelactie
 - `showErrorBoundary()` in `src/renderer.ts` deelt de fout-UI voor init- en renderfouten; de reload-knop gebruikt een event listener in plaats van inline `onclick` (CSP-vriendelijk)
 
 ---
@@ -409,10 +423,10 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 53 tests
+### Vitest (unit tests) — 58 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
-- `src/storage.test.ts` — 15 tests (opslag, migratie, import, person-herstel uit key, foutmeldingen)
+- `src/storage.test.ts` — 20 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, import, foutmeldingen)
 - `src/cards.test.ts` — 4 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 5 tests (foutcategorieën en data-dekking)
 - `src/session.test.ts` — 5 tests (grading-statistieken, Again-requeue, transitie-state)
@@ -420,6 +434,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Standalone test scripts
 - `test-engine.ts` — 185 conjugatie-tests (`npm run test:engine`)
 - `scripts/audit.ts` — 20 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
+- `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
 
 ### CI/CD
@@ -428,10 +443,11 @@ GitHub Actions draait bij elke push/PR:
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
 4. Data-consistentie-audit (`npm run audit`)
-5. Unit tests (`vitest run`)
-6. Conjugatie-engine tests (`npm run test:engine`)
-7. Production build (`vite build`)
-8. Playwright E2E tests (`npm run e2e`)
+5. Opslag-audit (`npm run audit:storage`)
+6. Unit tests (`vitest run`)
+7. Conjugatie-engine tests (`npm run test:engine`)
+8. Production build (`vite build`)
+9. Playwright E2E tests (`npm run e2e`, 29 tests)
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
@@ -444,7 +460,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 - Trigger: push en pull_request naar `main`
 - Runner: `ubuntu-latest`
 - Node.js 22 met npm-cache
-- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, audit, vitest, engine-tests, vite build, Playwright E2E
+- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, audit, audit:storage, vitest, engine-tests, vite build, Playwright E2E
 
 ---
 

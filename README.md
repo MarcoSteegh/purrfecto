@@ -21,7 +21,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
 - 🔊 **Uitspraak** — Web Speech API (es-ES) + espeak-ng (WebAssembly) als fallback (hybrid TTS)
 - 🌙 **Donkere modus** — systeem/vaste lichte/donkere thema
-- 💾 **Offline-first** — lokaal localStorage, geen accounts, geen tracking
+- 💾 **Offline-first** — voortgang in IndexedDB (met begrensde localStorage-cache), geen accounts, geen tracking
 - 📤 **Exporteren/Importeren** — JSON backup van je voortgang
 - 📊 **Statistieken** — moeilijkste kaarten, uitsplitsing per werkwoord, nauwkeurigheid, foutanalyse per categorie
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
@@ -63,9 +63,10 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (53 tests) |
+| `npm run test` | Draai Vitest unit tests (58 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (185 cases) |
 | `npm run audit` | Controleer consistentie van data, tijden en formele regels |
+| `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run e2e` | Draai Playwright end-to-end tests |
 | `npm run lint` | ESLint op `src/`, `tests/`, `scripts/` en `test-engine.ts` |
 | `npm run lint:fix` | ESLint met auto-fix (zelfde scope) |
@@ -77,10 +78,11 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (53 tests)
+npm run test              # Vitest unit tests (58 tests)
 npm run test:engine       # Conjugatie-engine tests (185 cases)
 npm run audit             # Consistentie-audit van data/tijden/regels
-npm run e2e               # Playwright end-to-end tests
+npm run audit:storage     # Opslagfootprint (worst-case ~19 MB → IDB)
+npm run e2e               # Playwright end-to-end tests (29 tests)
 ```
 
 ## Projectstructuur
@@ -96,7 +98,8 @@ conjugato-web/
 ├── src/
 │   ├── types.ts                       # Domein-types, UserSettings, DEFAULT_SETTINGS, APP_NAME, APP_VERSION, STORAGE_VERSION
 │   ├── state.ts                       # Gedeelde mutable state (state-object)
-│   ├── storage.ts                     # localStorage opslag, migratie (v1→v2), export/import
+│   ├── storage.ts                     # IndexedDB (primair), localStorage-cache, migratie, export/import
+│   ├── storageFootprint.ts            # SR-state, byte-schatting en opslagbudgetten
 │   ├── data.ts                        # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 │   ├── formalRules.ts                 # Formele grammaticale regels, vervoegingstabellen, onregelmatige participia
 │   ├── audio.ts                       # Hybrid audio: Web Speech API + espeak-ng (WASM)
@@ -109,17 +112,18 @@ conjugato-web/
 │   ├── main.ts                        # Init: loadVerbs → loadSentences → buildCards → nextCard
 │   ├── style.css                      # Styling (thema, responsive, toegankelijkheid, animaties)
 │   ├── setupTests.ts                  # DOM + localStorage mock voor Vitest
-│   ├── typing.test.ts                 # Unit tests (8)
-│   ├── storage.test.ts                # Unit tests (14: opslag, migratie, import)
-│   ├── cards.test.ts                  # Unit tests (3: kaartopbouw, person-herstel)
-│   ├── session.test.ts                # Unit tests (3: grading, Again-requeue)
+│   ├── typing.test.ts                 # Unit tests (9)
+│   ├── storage.test.ts                # Unit tests (20: opslag, migratie, IDB-fallback, import)
+│   ├── cards.test.ts                  # Unit tests (4: kaartopbouw, person-herstel, PRO)
+│   ├── session.test.ts                # Unit tests (5: grading, Again-requeue, transitie)
 │   └── engine/
 │       ├── conjugation.ts             # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
 │       ├── irregular.ts               # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
 │       ├── spacedRepetition.ts        # SM-2 algoritme
-│       └── spacedRepetition.test.ts   # Unit tests (16)
+│       └── spacedRepetition.test.ts   # Unit tests (15)
 ├── scripts/
-│   └── audit.ts                       # Consistentie-audit van data, tijden en formele regels
+│   ├── audit.ts                       # Consistentie-audit van data, tijden en formele regels
+│   └── audit-storage.ts               # Worst-case footprint + opslagbudgetten
 ├── test-engine.ts                     # Standalone conjugatie-test (185 cases)
 ├── tests/e2e/                         # Playwright end-to-end tests
 ├── .github/workflows/ci.yml           # GitHub Actions CI-pijplijn
@@ -168,12 +172,17 @@ Per kaart (verb × tijd × persoon), niet per werkwoord. Parameters:
 
 Grading: Again (0), Hard (1), Good (2), Easy (3).
 
-### Opslag (v2 — SR-state only)
+### Opslag (v2 — SR-state only, IndexedDB primair)
 
-- **Settings**: `localStorage` key `conjugato.settings` (JSON)
-- **Cards**: `localStorage` key `conjugato.cards` (JSON array met alleen SR-state: key, easeFactor, intervalDays, repetitions, lastReviewed, nextReview, totalCorrect, totalIncorrect, streakCorrect)
-- **Schema-migratie**: v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update
+- **Source of truth**: IndexedDB `purrfecto-backup`, store `cards` met per kaart een SR-state entry (key, easeFactor, intervalDays, repetitions, lastReviewed, nextReview, totalCorrect, totalIncorrect, streakCorrect)
+- **Settings**: `localStorage` key `conjugato.settings`, gespiegeld naar IndexedDB zodat ze ook na verlies van localStorage kloppen
+- **Cache**: `localStorage` key `conjugato.cards` is alleen een begrensde cache (2 MB). Bij een te grote dataset wordt hij automatisch verwijderd; de schakelaar in Instellingen bepaalt of hij wordt bijgehouden
+- **Migratie**: bij de eerste start na deze versie worden bestaande v2-gegevens uit localStorage en een eventuele oude IDB-backup samengevoegd (`mergeCardMaps`) en naar IndexedDB geschreven. Daarna markeert een `meta`-record de migratie als klaar
+- **Grade-write**: `saveCard()` schrijft alléén de gewijzigde kaart (O(1)); de hele Map wordt alleen bij kaartopbouw/import/reset weggeschreven
+- **Herstel**: bij een opslagfout toont de app een toast met een directe "Exporteer voortgang"-actie
 - **Export/Import**: JSON backup via instellingen (versie 2, inclusief volledige kaarten)
+
+Worst-case: 637 werkwoorden × 29 tijden × 6 personen = 110.838 kaarten ≈ 19 MB SR-state. Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
 
 ### Audio (hybrid TTS)
 
@@ -200,10 +209,11 @@ GitHub Actions draait bij elke push en PR:
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
 4. Data-consistentie-audit (`npm run audit`)
-5. Unit tests (`vitest run`)
-6. Conjugatie-engine tests (`npm run test:engine`)
-7. Production build (`vite build`)
-8. Playwright E2E tests (`npm run e2e`)
+5. Opslag-audit (`npm run audit:storage`)
+6. Unit tests (`vitest run`)
+7. Conjugatie-engine tests (`npm run test:engine`)
+8. Production build (`vite build`)
+9. Playwright E2E tests (`npm run e2e`)
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 

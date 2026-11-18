@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { resetApp, gradeCard, acceptDialog } from './helpers';
+import {
+  resetApp,
+  gradeCard,
+  acceptDialog,
+  countStoredCards,
+  readStoredCards,
+  waitForPracticeReady,
+} from './helpers';
 
 test.describe('Reset voortgang', () => {
   test.beforeEach(async ({ page }) => {
@@ -21,21 +28,28 @@ test.describe('Reset voortgang', () => {
     await expect(page.locator('#type-input')).toBeVisible();
   });
 
-  test('na reset worden nieuwe kaarten gegenereerd in localStorage', async ({ page }) => {
+  test('na reset worden nieuwe kaarten gegenereerd in IndexedDB', async ({ page }) => {
     await gradeCard(page, 3);
-
-    const cardsBefore = await page.evaluate(() => localStorage.getItem('conjugato.cards'));
-    expect(cardsBefore).toBeTruthy();
+    expect(await countStoredCards(page)).toBeGreaterThan(0);
 
     await page.click('[data-view="settings"]');
     acceptDialog(page);
     await page.click('#btn-reset');
-    await page.click('[data-view="practice"]');
+
+    // buildCards() is asynchroon: wacht tot de verse SR-state in IDB staat.
+    await expect
+      .poll(async () => {
+        const cards = await readStoredCards(page);
+        return cards.length > 0 && cards.every((card) => Number(card.repetitions) === 0);
+      })
+      .toBe(true);
 
     await page.reload();
-    const cardsAfter = await page.evaluate(() => localStorage.getItem('conjugato.cards'));
-    expect(cardsAfter).toBeTruthy();
-
+    await waitForPracticeReady(page);
+    expect(await countStoredCards(page)).toBeGreaterThan(0);
+    expect((await readStoredCards(page)).every((card) => Number(card.repetitions) === 0)).toBe(
+      true
+    );
     await expect(page.locator('#app')).toBeVisible();
   });
 });

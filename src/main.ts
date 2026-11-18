@@ -2,7 +2,7 @@ import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
 import { initState, state } from './state';
 import { showErrorBoundary, showStatus } from './renderer';
-import { setStorageErrorHandler } from './storage';
+import { downloadBackup, getStorageDiagnostics, setStorageErrorHandler } from './storage';
 import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
 
@@ -16,11 +16,26 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 // Opslagfouten (quota / IndexedDB) komen centraal binnen én worden zichtbaar
-// gemaakt, in plaats van alleen in de console te verdwijnen.
-setStorageErrorHandler((context, err) => {
+// gemaakt, met een directe export-actie als de primaire opslag faalt.
+setStorageErrorHandler((context, err, kind) => {
   console.error(`[Purrfecto] ${context}:`, err);
-  showStatus('Opslaan is mislukt. Je voortgang is mogelijk niet veilig opgeslagen.');
+  if (kind === 'localstorage') {
+    showStatus(
+      'De lokale cache kon niet worden bijgewerkt. Je voortgang staat veilig in IndexedDB.'
+    );
+    return;
+  }
+  showStatus('Opslaan is mislukt. Exporteer je voortgang om niets te verliezen.', 15_000, {
+    label: 'Exporteer voortgang',
+    onClick: () => downloadBackup(state.cards, state.settings),
+  });
 });
+
+// Dev-only diagnose voor de storage-acceptatiecriteria (kaartaantal, grootte,
+// schrijftijd). In productie wordt niets op window gezet.
+if (import.meta.env.DEV) {
+  window.__purrfectoStorage = () => getStorageDiagnostics(state.cards.size);
+}
 
 // ---------- Service Worker registratie (PWA) ----------
 const updateSW = registerSW({

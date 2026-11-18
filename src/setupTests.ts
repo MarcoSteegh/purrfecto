@@ -23,6 +23,10 @@ Object.defineProperty(globalThis, 'matchMedia', {
 const localStorageStore: Record<string, string> = {};
 Object.defineProperty(globalThis, 'localStorage', {
   value: {
+    get length(): number {
+      return Object.keys(localStorageStore).length;
+    },
+    key: (index: number): string | null => Object.keys(localStorageStore)[index] ?? null,
     getItem: (key: string): string | null =>
       key in localStorageStore ? localStorageStore[key] : null,
     setItem: (key: string, value: string): void => {

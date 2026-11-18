@@ -8,7 +8,12 @@ import {
   importData,
   setStorageErrorHandler,
   resetStorageErrorHandler,
+  mergeCardMaps,
+  loadCardsWithFallback,
+  getStorageDiagnostics,
+  clearLocalCache,
 } from './storage';
+import { LOCAL_CACHE_LIMIT_BYTES, toSrEntry } from './storageFootprint';
 import { Card, Person, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
 
 function makeCard(overrides: Partial<Card> = {}): Card {
@@ -232,16 +237,91 @@ describe('storage error reporting', () => {
     resetStorageErrorHandler();
   });
 
-  it('meldt opslagfouten via de geregistreerde handler', () => {
+  it('meldt opslagfouten via de geregistreerde handler, inclusief bron', () => {
     const handler = vi.fn();
     setStorageErrorHandler(handler);
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
 
-    saveCards(new Map());
+    saveSettings({ ...DEFAULT_SETTINGS });
 
     expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler).toHaveBeenCalledWith('Voortgang opslaan mislukt (quota?)', expect.any(Error));
+    expect(handler).toHaveBeenCalledWith(
+      'Instellingen opslaan mislukt (quota?)',
+      expect.any(Error),
+      'localstorage'
+    );
+  });
+});
+
+describe('IndexedDB-primary storage', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setStorageErrorHandler(vi.fn());
+  });
+
+  afterEach(() => {
+    resetStorageErrorHandler();
+    localStorage.clear();
+  });
+
+  it('toSrEntry bevat alleen herleidbare SR-state', () => {
+    const entry = toSrEntry(makeCard()) as unknown as Record<string, unknown>;
+    expect(Object.keys(entry)).toEqual([
+      'key',
+      'easeFactor',
+      'intervalDays',
+      'repetitions',
+      'lastReviewed',
+      'nextReview',
+      'totalCorrect',
+      'totalIncorrect',
+      'streakCorrect',
+    ]);
+    expect(entry.verb).toBeUndefined();
+    expect(entry.form).toBeUndefined();
+  });
+
+  it('mergeCardMaps behoudt de kaart met de meeste voortgang', () => {
+    const stale = makeCard({ totalCorrect: 1, lastReviewed: 100 });
+    const fresh = makeCard({ totalCorrect: 7, lastReviewed: 200 });
+
+    const merged = mergeCardMaps(new Map([[stale.key, stale]]), new Map([[fresh.key, fresh]]));
+
+    expect(merged.size).toBe(1);
+    expect(merged.get(fresh.key)!.totalCorrect).toBe(7);
+  });
+
+  it('valt terug op de localStorage-cache als IndexedDB niet beschikbaar is', async () => {
+    localStorage.setItem('conjugato.cards', JSON.stringify([toSrEntry(makeCard())]));
+
+    const cards = await loadCardsWithFallback();
+
+    expect(cards.size).toBe(1);
+    expect(cards.get('test:1:1')!.person).toBe(Person.Yo);
+    expect(getStorageDiagnostics().mode).toBe('localstorage');
+  });
+
+  it('verwijdert de cache zodra die boven de limiet uitkomt', () => {
+    const cards = new Map<string, Card>();
+    for (let i = 0; i < 15_000; i += 1) {
+      const key = `1:${(i % 29) + 1}:${(i % 6) + 1}-${i}`;
+      cards.set(key, makeCard({ key }));
+    }
+    expect(LOCAL_CACHE_LIMIT_BYTES).toBeLessThan(4 * 1024 * 1024);
+
+    saveCards(cards);
+    expect(localStorage.getItem('conjugato.cards')).toBeNull();
+
+    clearLocalCache();
+  });
+
+  it('rapporteert de localStorage-bytegrootte in de diagnose', () => {
+    saveSettings({ ...DEFAULT_SETTINGS });
+    const diagnostics = getStorageDiagnostics();
+    expect(diagnostics.localStorageBytes).toBeGreaterThan(0);
+    expect(diagnostics.cacheBytes).toBe(0);
+    expect(diagnostics.lastGradeWriteMs).toBeNull();
   });
 });

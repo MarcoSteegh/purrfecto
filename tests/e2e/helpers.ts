@@ -90,3 +90,59 @@ export async function typeAnswer(page: Page, answer: string): Promise<void> {
 export async function acceptDialog(page: Page): Promise<void> {
   page.on('dialog', (dialog) => dialog.accept());
 }
+
+export interface StorageDiagnosticsSnapshot {
+  mode: string;
+  cards: number;
+  localStorageBytes: number;
+  cacheBytes: number;
+  lastGradeWriteMs: number | null;
+}
+
+/** Dev-diagnose van de app (alleen beschikbaar op de Vite dev-server). */
+export async function storageDiagnostics(page: Page): Promise<StorageDiagnosticsSnapshot | null> {
+  return page.evaluate(
+    () =>
+      (
+        window as unknown as { __purrfectoStorage?: () => StorageDiagnosticsSnapshot }
+      ).__purrfectoStorage?.() ?? null
+  );
+}
+
+/** Tel de SR-state-records in de primaire IndexedDB-store (zonder alles te laden). */
+export async function countStoredCards(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('purrfecto-backup');
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('cards', 'readonly');
+          const count = tx.objectStore('cards').count();
+          count.onsuccess = () => resolve(count.result);
+          count.onerror = () => reject(count.error);
+          tx.oncomplete = () => db.close();
+        };
+        open.onerror = () => reject(open.error);
+      })
+  );
+}
+
+/** Lees de SR-state rechtstreeks uit de primaire IndexedDB-store. */
+export async function readStoredCards(page: Page): Promise<Record<string, unknown>[]> {
+  return page.evaluate(
+    () =>
+      new Promise<Record<string, unknown>[]>((resolve, reject) => {
+        const open = indexedDB.open('purrfecto-backup');
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('cards', 'readonly');
+          const all = tx.objectStore('cards').getAll();
+          all.onsuccess = () => resolve(all.result as Record<string, unknown>[]);
+          all.onerror = () => reject(all.error);
+          tx.oncomplete = () => db.close();
+        };
+        open.onerror = () => reject(open.error);
+      })
+  );
+}

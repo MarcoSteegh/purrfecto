@@ -79,9 +79,8 @@ export async function gradeCurrent(grade: Grade): Promise<void> {
   state.cards.set(state.current.key, updated);
   // "Opnieuw" betekent: toon deze kaart meteen opnieuw (SR zet hem al due).
   if (grade === Grade.Again) state.queue.unshift(updated);
-  storage
-    .saveCardsWithBackup(state.cards, state.settings)
-    .catch((err) => storage.reportStorageError('Voortgang opslaan mislukt', err));
+  // Alleen de gewijzigde kaart incrementeel wegschrijven (O(1) i.p.v. de hele Map).
+  void storage.saveCard(updated, state.settings);
 
   // Feedback-animatie op de huidige kaart vóór de wissel. De transitie staat in
   // `state`, zodat een render/view-wissel de pending timer kan annuleren.

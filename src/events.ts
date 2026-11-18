@@ -142,7 +142,7 @@ function bindDelegatedEvents(): void {
       } else {
         state.settings.enabledTenseIds = [...DEFAULT_SETTINGS.enabledTenseIds];
       }
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       void buildCards().then(() => {
         state.queue = [];
         state.current = null;
@@ -153,16 +153,7 @@ function bindDelegatedEvents(): void {
 
     // Exporteer voortgang
     if (target.closest('#btn-export')) {
-      const blob = new Blob([storage.exportData(state.cards, state.settings)], {
-        type: 'application/json',
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'conjugato-backup.json';
-      a.click();
-      // Geef de blob-URL weer vrij zodra de download is gestart
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      storage.downloadBackup(state.cards, state.settings);
       return;
     }
 
@@ -224,7 +215,7 @@ function bindDelegatedEvents(): void {
       try {
         const imported = storage.importData(await file.text());
         state.settings = imported.settings;
-        storage.saveSettings(state.settings);
+        storage.persistSettings(state.settings);
         state.cards = imported.cards;
         // buildCards() vult de kaarten met de nieuwe settings opnieuw en bewaart
         // de geïmporteerde SR-state voor de kaarten die nog bestaan.
@@ -251,7 +242,7 @@ function bindDelegatedEvents(): void {
       if (tenseCb.checked) set.add(id);
       else set.delete(id);
       state.settings.enabledTenseIds = [...set];
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       void buildCards().then(() => {
         state.queue = [];
         state.current = null;
@@ -264,7 +255,7 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-reflexive') {
       const cb = target as HTMLInputElement;
       state.settings.includeReflexive = cb.checked;
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       void buildCards().then(() => {
         state.queue = [];
         state.current = null;
@@ -285,7 +276,7 @@ function bindDelegatedEvents(): void {
           (id) => !proIds.has(id)
         );
       }
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       void buildCards().then(() => {
         state.queue = [];
         state.current = null;
@@ -298,7 +289,7 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-goal') {
       const input = target as HTMLInputElement;
       state.settings.dailyGoal = Math.max(5, Math.min(100, Number(input.value)));
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       input.setAttribute('aria-label', `Daily goal, ${state.settings.dailyGoal}`);
       return;
     }
@@ -307,7 +298,7 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-typing') {
       const cb = target as HTMLInputElement;
       state.settings.typingMode = cb.checked;
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       nextCard();
       return;
     }
@@ -316,7 +307,7 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-audio') {
       const cb = target as HTMLInputElement;
       state.settings.audioEnabled = cb.checked;
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       return;
     }
 
@@ -324,7 +315,7 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-sentences') {
       const cb = target as HTMLInputElement;
       state.settings.showSentences = cb.checked;
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       renderSafe();
       return;
     }
@@ -333,22 +324,16 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-cloze') {
       const cb = target as HTMLInputElement;
       state.settings.clozeMode = cb.checked;
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       renderSafe();
       return;
     }
 
-    // Automatische backup (IndexedDB)
+    // Lokale cache (IndexedDB is altijd de primaire opslag)
     if (target.id === 'set-autobackup') {
       const cb = target as HTMLInputElement;
       state.settings.autoBackupEnabled = cb.checked;
-      storage.saveSettings(state.settings);
-      // Direct een backup maken als de optie wordt ingeschakeld
-      if (cb.checked) {
-        storage
-          .backupToIDB(state.cards, state.settings)
-          .catch((err) => storage.reportStorageError('IndexedDB backup mislukt', err));
-      }
+      void storage.saveCardsWithBackup(state.cards, state.settings);
       return;
     }
 
@@ -365,7 +350,7 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-theme') {
       const select = target as HTMLSelectElement;
       state.settings.theme = select.value as typeof state.settings.theme;
-      storage.saveSettings(state.settings);
+      storage.persistSettings(state.settings);
       renderSafe();
       return;
     }
