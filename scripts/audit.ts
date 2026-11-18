@@ -107,6 +107,108 @@ check(
   'Sentences: is_cloze is true/false'
 );
 
+// ── Content-audit (Fase 3) ──
+const normTokens = (value: string): string[] =>
+  value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zñ]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+// Encoding: geen vervangingskarakters of stuurtekens in de contentbestanden.
+for (const [label, text] of [
+  ['Verbs', verbsText],
+  ['Sentences', sentencesText],
+] as const) {
+  const bad = [...text].filter(
+    (c) => c === '\uFFFD' || (c.charCodeAt(0) < 32 && !'\r\n\t'.includes(c))
+  );
+  check(
+    bad.length === 0,
+    `${label}: UTF-8 schoon, geen vervangings- of stuurtekens (${bad.length})`
+  );
+}
+
+// Metadata: -guir-werkwoorden horen bij de gu→g-categorie.
+const badGuir = verbs.filter(
+  (v) => v.infinitive.endsWith('guir') && v.irregularity_type !== 'stem_change_e_i_gu'
+);
+check(
+  badGuir.length === 0,
+  `Verbs: -guirwerkwoorden zijn stem_change_e_i_gu (${badGuir.length} fout${
+    badGuir.length ? `: ${badGuir.map((v) => v.infinitive).join(', ')}` : ''
+  })`
+);
+
+// Voorbeeldzinnen: infinitief hoort bij het verb_id en de vervoeging staat in de zin.
+const verbById = new Map(verbs.map((v) => [v.id, v]));
+const allSentences = [...sentences.values()].flat();
+const badVerbRef = allSentences.filter((s) => verbById.get(s.verb_id)?.infinitive !== s.infinitive);
+check(
+  badVerbRef.length === 0,
+  `Sentences: infinitief komt overeen met verb_id (${badVerbRef.length} fout)`
+);
+
+const badForms: string[] = [];
+for (const s of allSentences) {
+  const v = verbById.get(s.verb_id);
+  const t = TENSES.find((x) => x.id === s.tense_id);
+  if (!v || !t) continue;
+  const tk = tenseKey(t.mood, t.name_es);
+  const forms = ALL_PERSONS.map((p) => engine.conjugate(v, tk, p)?.form ?? '')
+    .filter(Boolean)
+    .map((f) => normTokens(f).join(' '));
+  const haystack = ` ${normTokens(s.sentence_es).join(' ')} `;
+  if (!forms.some((f) => haystack.includes(` ${f} `))) {
+    badForms.push(`${v.infinitive}: "${s.sentence_es}"`);
+  }
+}
+check(
+  badForms.length === 0,
+  `Sentences: vervoegde vorm komt overeen met de engine (${badForms.length} fout${
+    badForms.length ? `: ${badForms.slice(0, 5).join(' | ')}` : ''
+  })`
+);
+
+// Engine-output sanity: geen lege of corrupte vormen over de volledige dataset.
+const badOutput: string[] = [];
+for (const v of verbs) {
+  for (const t of TENSES) {
+    const tk = tenseKey(t.mood, t.name_es);
+    for (const p of ALL_PERSONS) {
+      const form = engine.conjugate(v, tk, p)?.form;
+      if (form === undefined) continue; // bv. imperativo yo bestaat niet
+      if (
+        !form.trim() ||
+        form.includes('\uFFFD') ||
+        form.includes('undefined') ||
+        form.includes('null')
+      ) {
+        badOutput.push(`${v.infinitive} ${tk} ${p} => ${JSON.stringify(form)}`);
+      }
+    }
+  }
+}
+check(
+  badOutput.length === 0,
+  `Engine: geen lege/corrupte vormen over ${verbs.length} werkwoorden (${badOutput.length} fout${
+    badOutput.length ? `: ${badOutput.slice(0, 3).join(' | ')}` : ''
+  })`
+);
+
+// Dekking (informatief — Fase 4 breidt dit uit).
+const covered = new Set(allSentences.map((s) => s.verb_id));
+const perTense: Record<number, number> = {};
+for (const s of allSentences) {
+  const id = s.tense_id ?? 0;
+  perTense[id] = (perTense[id] ?? 0) + 1;
+}
+console.log(
+  `ℹ Dekking: ${covered.size}/${verbs.length} werkwoorden, ${allSentences.length} zinnen, per tijd ${JSON.stringify(perTense)}`
+);
+
 // ── Formele tabellen ──
 check(
   EXAMPLE_CONJUGATION_TABLES.every((t) => t.groups.every((g) => g.forms.length === 6)),

@@ -175,7 +175,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 174,confiscar,in beslag nemen,1,regular,155,false
 175,conjugar,vervoegen,1,go_verb,156,false
 176,conquistar,veroveren,1,regular,158,false
-177,conseguir,"krijgen, verkrijgen",3,go_verb,159,false
+177,conseguir,"krijgen, verkrijgen",3,stem_change_e_i_gu,159,false
 178,consentir,toestaan,3,stem_change_e_ie,160,false
 179,conservar,bewaren,1,regular,161,false
 180,consistir,bestaan (uit),3,regular,162,false
@@ -256,7 +256,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 255,disfrutar,genieten van,1,regular,238,false
 256,disgustar,misperfallen,1,regular,239,false
 257,disminuir,verminderen,3,regular,240,false
-258,distinguir,onderscheiden,3,go_verb,241,false
+258,distinguir,onderscheiden,3,stem_change_e_i_gu,241,false
 259,distribuir,verdelen,3,regular,242,false
 260,divertir,"vermaken, ontspannen",3,stem_change_e_ie,243,false
 261,divertirse,zich vermaken,4,stem_change_e_ie,244,false
@@ -333,7 +333,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 332,exportar,exporteren,1,regular,318,false
 333,expresar,"uiten, uitdrukken",1,regular,319,false
 334,extender,"uitstrekken, uitbreiden",2,stem_change_e_ie,320,false
-335,extinguir,"doven, uitroeien",3,go_verb,321,false
+335,extinguir,"doven, uitroeien",3,stem_change_e_i_gu,321,false
 336,fabricar,"fabrieken, vervaardigen",1,regular,322,false
 337,faltar,"ontbreken, missen",1,regular,323,false
 338,fascinar,fascineren,1,regular,324,false
@@ -481,7 +481,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 480,perdonar,vergeven,1,regular,470,false
 481,permanecer,"blijven, verblijven",2,regular,471,false
 482,permitir,"toestaan, toelaten",3,regular,472,false
-483,perseguir,achtervolgen,3,go_verb,473,false
+483,perseguir,achtervolgen,3,stem_change_e_i_gu,473,false
 484,pertenecer,behoren (tot),2,regular,474,false
 485,pesar,wegen,1,regular,475,false
 486,pescar,vissen,1,regular,476,false
@@ -507,7 +507,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 506,prohibir,verbieden,3,regular,498,false
 507,prometer,beloven,2,regular,499,false
 508,proponer,voorstellen,2,go_verb,500,false
-509,proseguir,voortzetten,3,go_verb,501,false
+509,proseguir,voortzetten,3,stem_change_e_i_gu,501,false
 510,proteger,beschermen,2,regular,502,false
 511,protestar,protesteren,1,regular,503,false
 512,provocar,"uitlokken, provoceren",1,regular,504,false

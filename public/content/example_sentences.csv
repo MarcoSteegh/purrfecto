@@ -7,7 +7,7 @@ verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
 2,comer,Comemos pizza los viernes.,We eten pizza op vrijdag.,1,false
 3,vivir,Vivo en Madrid.,Ik woon in Madrid.,1,false
 3,vivir,¿Vives en un piso?,Woon jij in een appartement?,1,false
-3,vivir,Viven en un pueblo grande.,Ze wonen in een grote stad.,1,false
+3,vivir,Viven en un pueblo grande.,Ze wonen in een groot dorp.,1,false
 4,ser,Soy español.,Ik ben Spaans.,1,false
 4,ser,¿Eres estudiante?,Ben jij student?,1,false
 4,ser,Son mis amigos.,Ze zijn mijn vrienden.,1,false
@@ -47,7 +47,7 @@ verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
 16,pedir,Pido un café.,Ik vraag om koffie.,1,false
 16,pedir,¿Pides permiso?,Vraag jij om toestemming?,1,false
 16,pedir,Piden ayuda.,Ze vragen om hulp.,1,false
-17,dormir,Dumo ocho horas.,Ik slaap acht uur.,1,false
+17,dormir,Duermo ocho horas.,Ik slaap acht uur.,1,false
 17,dormir,¿Duermes bien?,Slaap jij goed?,1,false
 17,dormir,Duerme mucho.,Hij slaapt veel.,1,false
 18,empezar,Empiezo el curso.,Ik begin de cursus.,1,false

@@ -220,6 +220,32 @@ function changeFor(
   return base;
 }
 
+/**
+ * Stam voor -guir-werkwoorden (seguir, conseguir, distinguir, ...).
+ * De stomme 'u' van 'gu' vervalt vóór a/o; de e→i-verandering (waar aanwezig)
+ * treedt op in de personen die de stam veranderen. Geeft null voor andere werkwoorden.
+ */
+function guirStem(inf: string, tenseKey: string, person: Person): string | null {
+  if (!inf.endsWith('guir')) return null;
+  const stem = inf.slice(0, -2); // 'segu', 'consegu', 'distingu'
+  const eIndex = stem.lastIndexOf('e');
+  const switched = eIndex === -1 ? stem : stem.slice(0, eIndex) + 'i' + stem.slice(eIndex + 1);
+  const hardG = switched.replace(/gu$/, 'g');
+
+  switch (tenseKey) {
+    case 'indicativo_presente':
+      if (person === Person.Nosotros || person === Person.Vosotros) return stem;
+      return person === Person.Yo ? hardG : switched;
+    case 'subjuntivo_presente':
+      return hardG;
+    case 'imperativo_afirmativo':
+      if (person === Person.Vosotros) return stem;
+      return person === Person.Tu ? switched : hardG;
+    default:
+      return null;
+  }
+}
+
 const KIND_BY_VERB_GROUP: Record<number, 'ar' | 'er' | 'ir'> = { 1: 'ar', 2: 'er', 3: 'ir' };
 
 /** Go-verben die óók een e→ie stamverandering hebben (tener → tienes). */
@@ -383,6 +409,9 @@ function gerundioFor(verb: Verb): string | null {
     const idx = gStem.lastIndexOf('o');
     if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
   }
+  // -guir-werkwoorden houden de stomme u vóór de -iendo (seguir → siguiendo,
+  // distinguir → distinguiendo); de 'u' is geen echte klinkeruitgang.
+  if (base.endsWith('guir')) return gStem + 'iendo';
   // Werkwoorden op een klinker krijgen een 'y' tussen stam en -endo
   // (leer → leyendo, traer → trayendo, oír → oyendo).
   if (/[aeiouáéíóú]$/i.test(gStem)) return gStem + 'yendo';
@@ -522,15 +551,12 @@ export class ConjugationEngine {
     // Subjuntivo futuro: gevormd uit de 3e persoon meervoud van het pretérito indefinido
     if (tenseKey === 'subjuntivo_futuro' || tenseKey === 'subjuntivo_futuro_(-ra)') {
       const base = bareInfinitive(verb);
-      const stem0 = base.slice(0, -2);
-      const ending = base.slice(-2);
-      const tv = tenerVenirStem(base);
-      let preterite3pl: string | null = null;
-      const irr = lookupIrregular(base, 'indicativo_preterito_indefinido', Person.Ellos);
-      if (tv) preterite3pl = tv.preterite + 'ieron';
-      else if (irr) preterite3pl = irr.form;
-      else if (ending === 'ar') preterite3pl = stem0 + 'aron';
-      else preterite3pl = stem0 + 'ieron';
+      // Leid de 3p van het indefinido af via de gewone conjugatie, zodat ook
+      // stamveranderingen (pedir → pidieron, dormir → durmieron, seguir →
+      // siguieron) hier worden meegenomen.
+      const bareVerb: Verb = { ...verb, infinitive: base };
+      const preterite3pl =
+        this.conjugate(bareVerb, 'indicativo_preterito_indefinido', Person.Ellos)?.form ?? null;
       if (!preterite3pl) return null;
       const stem = preterite3pl.replace(/ron$/, '');
       let bareForm: string;
@@ -669,11 +695,21 @@ export class ConjugationEngine {
       }
     }
 
-    // 1. Stamverandering (e_ie/o_ue/e_i/u_ue/o_u) — niet in nosotros/vosotros
+    // -guir-werkwoorden hebben een eigen stamregel (gu→g vóór a/o, e→i waar van toepassing).
+    const gStem = guirStem(inf, tenseKey, person);
+    if (gStem !== null) stem = gStem;
+
+    // 1. Stamverandering (e_ie/o_ue/e_i/u_ue/o_u) — niet in nosotros/vosotros.
+    // In het pretérito indefinido geldt de e→i/o→u uitsluitend in 3s en 3p.
     const vowelChange =
       change && ['e_ie', 'o_ue', 'e_i', 'u_ue', 'o_u'].includes(change) ? change : undefined;
-    if (vowelChange && !noChangePerson && !tv) {
-      stem = applyStemChange(stem, vowelChange, person);
+    if (vowelChange && !tv && gStem === null) {
+      const onlyThirdPerson =
+        tenseKey === 'indicativo_preterito_indefinido' &&
+        (vowelChange === 'e_i' || vowelChange === 'o_u');
+      if (onlyThirdPerson ? person === Person.El || person === Person.Ellos : !noChangePerson) {
+        stem = applyStemChange(stem, vowelChange, person);
+      }
     }
 
     // go-verben met stem change (tener→tienes, venir→vienes): e_ie in 2s/3s/3p
@@ -685,7 +721,9 @@ export class ConjugationEngine {
     // 2. 1s-afwijkingen: go / zc (combinatie met stamverandering mogelijk)
     let finalSuffix = suffix;
     let explanation = '';
-    if (change === 'go' && isYo && tenseKey === 'indicativo_presente') {
+    if (gStem !== null) {
+      explanation = `-guirwerkwoord: stam "${stem}" + "${finalSuffix}" (${inf} → ${stem}${finalSuffix}).`;
+    } else if (change === 'go' && isYo && tenseKey === 'indicativo_presente') {
       finalSuffix = 'go';
       explanation = `Onregelmatige -go vervoeging in 1e persoon (${verb.infinitive} → ${stem}go).`;
     } else if (
@@ -697,13 +735,6 @@ export class ConjugationEngine {
       // z→c: conocer → conozco (stam 'conoc' + z + c)
       stem = stem.slice(0, -1) + 'zc';
       explanation = `z → c voor 1e persoon (${verb.infinitive} → ${stem}o).`;
-    } else if (change === 'gu_g' && isYo && tenseKey === 'indicativo_presente') {
-      // seguir → sigo: gu→g en e→i (stam is al 'sig' door vowelChange e_i? nee:
-      // changeFor geeft gu_g, dus vowelChange was undefined — doe beide hier)
-      const s = stem.replace(/gu$/, 'g');
-      const idx = s.lastIndexOf('e');
-      stem = idx === -1 ? s : s.slice(0, idx) + 'i' + s.slice(idx + 1);
-      explanation = `gu → g en e → i voor 1e persoon (${inf} → ${stem}o).`;
     } else {
       explanation = explanationFor(
         verb,

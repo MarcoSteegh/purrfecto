@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { waitForPracticeReady } from './helpers';
 
 test.describe('Offline-status en error boundary', () => {
   test('offline-banner verschijnt als de browser offline gaat', async ({ page, context }) => {
     await page.goto('/');
-    await page.waitForSelector('#app', { state: 'visible', timeout: 60_000 });
+    // Wacht tot de app écht klaar is: de offline-listener wordt bij module-load
+    // geregistreerd, dus '#app' zichtbaar is alleen niet genoeg onder parallelle load.
+    await waitForPracticeReady(page);
 
     await context.setOffline(true);
 
@@ -19,7 +22,7 @@ test.describe('Offline-status en error boundary', () => {
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.goto('/');
-    await page.waitForSelector('#app', { state: 'visible', timeout: 60_000 });
+    await waitForPracticeReady(page);
 
     await context.setOffline(true);
     await page.waitForTimeout(1000);

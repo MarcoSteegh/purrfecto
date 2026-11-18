@@ -71,7 +71,7 @@ export const STEM_CHANGE_RULES: Record<string, string> = {
   o_u: 'Stamverandering o → u: in de 3e persoon enkelvoud en meervoud van de pretérito indefinido (dormir → durmió, durmieron).',
   go: 'Onregelmatige -go vervoeging: in de 1e persoon van de presente wordt de stam uitgebreid met -go (tener → tengo, poner → pongo, salir → salgo).',
   zc: 'c → zc vervoeging: in de 1e persoon van de presente krijgt de stam een z vóór de c (conocer → conozco). Bij empezar komt daar de e→ie stamverandering bij (empiezo).',
-  gu_g: 'gu → g vervoeging: in de 1e persoon van de presente verandert gu in g en e in i (seguir → sigo).',
+  gu_g: 'gu → g vervoeging bij -guirwerkwoorden: vóór a/o vervalt de stomme u en (waar aanwezig) verandert e in i (seguir → sigo, siga, maar sigues en seguimos).',
 };
 
 export const IRREGULAR_PARTICIPLE_RULES: string =
