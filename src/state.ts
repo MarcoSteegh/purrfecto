@@ -4,6 +4,9 @@ import * as storage from './storage';
 
 export type View = 'practice' | 'settings' | 'stats' | 'tables' | 'about';
 
+/** Expliciete UI-transitie tijdens het beoordelen van een kaart. */
+export type GradeTransition = 'idle' | 'grading';
+
 export interface SessionStats {
   answered: number;
   correct: number;
@@ -30,6 +33,8 @@ export const state = {
   showSummaryView: false,
   isOnline: navigator.onLine,
   queueFilter: 'due' as QueueFilter,
+  transition: 'idle' as GradeTransition,
+  gradeTimer: null as ReturnType<typeof setTimeout> | null,
   listenersBound: false,
   tablesTab: 'indicativo' as 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
   openTables: new Set<string>(),

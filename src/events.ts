@@ -1,5 +1,5 @@
 import { state, type View } from './state';
-import { Grade, QueueFilter } from './types';
+import { DEFAULT_SETTINGS, Grade, QueueFilter } from './types';
 import * as storage from './storage';
 import { renderSafe } from './renderer';
 import { nextCard, gradeCurrent, refillQueue } from './queue';
@@ -8,6 +8,7 @@ import { submitTyped, submitCloze } from './typing';
 import { speakEs } from './audio';
 import { buildCards } from './cards';
 import { personEs } from './renderer';
+import { TENSES } from './data';
 
 /** Zet focus op het eerste interactieve element na een view-wisseling. */
 function focusFirstInteractive(): void {
@@ -125,6 +126,28 @@ function bindDelegatedEvents(): void {
         input.focus();
         state.typedAnswer = input.value;
       }
+      return;
+    }
+
+    // Snelknoppen voor de tijdenlijst (buttons vuren click, geen change)
+    const tensePreset = target.closest<HTMLButtonElement>('[data-tense-preset]');
+    if (tensePreset) {
+      const preset = tensePreset.getAttribute('data-tense-preset');
+      if (preset === 'all') {
+        state.settings.enabledTenseIds = TENSES.filter(
+          (t) => !t.is_pro_only || state.settings.proOnly
+        ).map((t) => t.id);
+      } else if (preset === 'none') {
+        state.settings.enabledTenseIds = [];
+      } else {
+        state.settings.enabledTenseIds = [...DEFAULT_SETTINGS.enabledTenseIds];
+      }
+      storage.saveSettings(state.settings);
+      void buildCards().then(() => {
+        state.queue = [];
+        state.current = null;
+        nextCard();
+      });
       return;
     }
 
@@ -250,10 +273,18 @@ function bindDelegatedEvents(): void {
       return;
     }
 
-    // Pro-werkwoorden
+    // PRO: geavanceerde tijden en werkwoorden
     if (target.id === 'set-pro') {
       const cb = target as HTMLInputElement;
       state.settings.proOnly = cb.checked;
+      if (!cb.checked) {
+        // Verwijder PRO-tijden uit de selectie, anders blijven ze aangevinkt
+        // in de UI terwijl buildCards() ze (terecht) negeert.
+        const proIds = new Set(TENSES.filter((t) => t.is_pro_only).map((t) => t.id));
+        state.settings.enabledTenseIds = state.settings.enabledTenseIds.filter(
+          (id) => !proIds.has(id)
+        );
+      }
       storage.saveSettings(state.settings);
       void buildCards().then(() => {
         state.queue = [];
@@ -314,7 +345,9 @@ function bindDelegatedEvents(): void {
       storage.saveSettings(state.settings);
       // Direct een backup maken als de optie wordt ingeschakeld
       if (cb.checked) {
-        void storage.backupToIDB(state.cards, state.settings);
+        storage
+          .backupToIDB(state.cards, state.settings)
+          .catch((err) => storage.reportStorageError('IndexedDB backup mislukt', err));
       }
       return;
     }

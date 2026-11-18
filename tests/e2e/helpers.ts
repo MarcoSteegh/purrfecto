@@ -32,8 +32,9 @@ export async function resetApp(page: Page): Promise<void> {
 
 /** Navigeer naar een view via de data-view knoppen en wacht tot de view actief is. */
 export async function goToView(page: Page, view: string): Promise<void> {
-  await page.click(`[data-view="${view}"]`);
-  await page.waitForTimeout(300);
+  const button = page.locator(`[data-view="${view}"]`);
+  await button.click();
+  await expect(button).toHaveClass(/active/);
 }
 
 /** Open de instellingenpagina. */
@@ -44,7 +45,6 @@ export async function openSettings(page: Page): Promise<void> {
 /** Keer terug naar de oefen-view en wacht tot deze klaar is. */
 export async function closeSettingsAndReturn(page: Page): Promise<void> {
   await goToView(page, 'practice');
-  await page.waitForTimeout(500);
   await waitForPracticeReady(page);
 }
 
@@ -58,8 +58,8 @@ export async function gradeCard(page: Page, grade: 1 | 2 | 3 | 4): Promise<void>
 
   // Wacht met auto-retry op een stabiele kaart: ofwel al grade-knoppen (bijv. na
   // een correct getypt antwoord), ofwel de reveal-knop van een nieuwe kaart.
-  // Dit voorkomt dat we klikken terwijl de grading-animatie van de vorige kaart
-  // nog loopt (de app gebruikt een 220 ms setTimeout vóór nextCard()).
+  // Dit voorkomt dat we klikken terwijl de grade-transitie van de vorige kaart
+  // nog loopt (de app wacht op de feedback-animatie vóór nextCard()).
   await expect(gradeBtn.or(revealBtn).first()).toBeVisible({ timeout: 30_000 });
 
   // Onthul het antwoord alleen als de grade-knoppen nog niet zichtbaar zijn.
@@ -69,7 +69,7 @@ export async function gradeCard(page: Page, grade: 1 | 2 | 3 | 4): Promise<void>
   }
   await gradeBtn.click();
 
-  // Wacht tot de grading guard (220 ms) is afgelopen én de volgende kaart volledig
+  // Wacht tot de grade-transitie is afgelopen én de volgende kaart volledig
   // gerenderd is (reveal-knop weer zichtbaar). Zonder deze synchronisatie kan een
   // volgende aanroep op een oude kaart klikken, die door nextCard() wordt vervangen
   // waardoor de grade-knoppen verdwijnen en de test timeout krijgt.

@@ -6,6 +6,12 @@ import { showSummary } from './session';
 import { renderSafe } from './renderer';
 import { updateSr } from './engine/spacedRepetition';
 import * as storage from './storage';
+import {
+  beginGradeTransition,
+  cancelGradeTransition,
+  isGradeTransitionActive,
+  scheduleGradeTransition,
+} from './transition';
 
 export function refillQueue(): void {
   const now = Date.now();
@@ -65,27 +71,26 @@ export function nextCard(): void {
   }
 }
 
-let grading = false;
-
 export async function gradeCurrent(grade: Grade): Promise<void> {
-  if (!state.current || grading) return; // guard tegen dubbele klikken binnen de animatie-window
-  grading = true;
+  if (!state.current || isGradeTransitionActive()) return; // dubbele klikken negeren
+  beginGradeTransition();
   recordGrade(grade);
   const updated = updateSr(state.current, grade);
   state.cards.set(state.current.key, updated);
   // "Opnieuw" betekent: toon deze kaart meteen opnieuw (SR zet hem al due).
   if (grade === Grade.Again) state.queue.unshift(updated);
-  void storage.saveCardsWithBackup(state.cards, state.settings);
-  // feedback-animatie op de huidige kaart vóór de wissel
+  storage
+    .saveCardsWithBackup(state.cards, state.settings)
+    .catch((err) => storage.reportStorageError('Voortgang opslaan mislukt', err));
+
+  // Feedback-animatie op de huidige kaart vóór de wissel. De transitie staat in
+  // `state`, zodat een render/view-wissel de pending timer kan annuleren.
   const cardEl = state.app.querySelector('.card');
-  if (cardEl) {
-    cardEl.classList.add(grade === Grade.Again ? 'shake' : 'flash-ok');
-    setTimeout(() => {
-      grading = false;
-      nextCard();
-    }, 220);
+  if (!cardEl) {
+    cancelGradeTransition();
+    nextCard();
     return;
   }
-  grading = false;
-  nextCard();
+  cardEl.classList.add(grade === Grade.Again ? 'shake' : 'flash-ok');
+  scheduleGradeTransition(() => nextCard());
 }

@@ -41,17 +41,63 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await closeSettingsAndReturn(page);
   });
 
-  test('pro-werkwoorden aan/uit werkt', async ({ page }) => {
+  test('snelknoppen Aanbevolen / Alles aan / Alles uit werken', async ({ page }) => {
     await openSettings(page);
 
+    // Startpositie = aanbevolen (alleen presente en pretérito indefinido).
+    await expect(page.locator('#set-tense-1')).toBeChecked();
+    await expect(page.locator('#set-tense-2')).toBeChecked();
+
+    await page.getByRole('button', { name: 'Alles uit' }).click();
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Alles aan' }).click();
+    // 29 tijden, waarvan 11 PRO-only en dus disabled zolang PRO uit staat.
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(18);
+    await expect(page.locator('#set-tense-3')).toBeChecked();
+    await expect(page.locator('#set-tense-7')).toBeDisabled();
+    await expect(page.locator('#set-tense-7')).not.toBeChecked();
+
+    await page.getByRole('button', { name: 'Aanbevolen' }).click();
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(2);
+    await expect(page.locator('#set-tense-1')).toBeChecked();
+    await expect(page.locator('#set-tense-2')).toBeChecked();
+    await expect(page.locator('#set-tense-3')).not.toBeChecked();
+
+    await closeSettingsAndReturn(page);
+    await page.reload();
+    await openSettings(page);
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(2);
+    await closeSettingsAndReturn(page);
+  });
+
+  test('PRO-schakelaar ontgrendelt geavanceerde tijden', async ({ page }) => {
+    // Meerdere buildCards()-runs (PRO aan, Alles aan, PRO uit) maken deze test
+    // zwaarder dan de rest; onder volle suite-belasting is 30 s te krap.
+    test.setTimeout(60_000);
+    await openSettings(page);
+
+    // Tijd 7 is PRO-only: zichtbaar met badge, maar uitgeschakeld zolang PRO uit staat.
+    const proTense = page.locator('#set-tense-7');
+    await expect(proTense).toBeDisabled();
+    await expect(page.locator('label[for="set-tense-7"] .pro-badge')).toBeVisible();
+
     await page.locator('#set-pro').check();
+    await expect(proTense).toBeEnabled();
+
+    // "Alles aan" neemt nu ook PRO-tijden mee.
+    await page.getByRole('button', { name: 'Alles aan' }).click();
+    await expect(proTense).toBeChecked();
+
+    await page.locator('#set-pro').uncheck();
+    await expect(proTense).toBeDisabled();
+    await expect(proTense).not.toBeChecked();
 
     await closeSettingsAndReturn(page);
 
     await page.reload();
     await openSettings(page);
-
-    await expect(page.locator('#set-pro')).toBeChecked();
+    await expect(page.locator('#set-pro')).not.toBeChecked();
 
     await closeSettingsAndReturn(page);
   });

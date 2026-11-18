@@ -68,6 +68,7 @@ src/
 ├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
 ├── cards.ts           # Werkwoorden laden, kaarten bouwen, zinnen koppelen
 ├── queue.ts           # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
+├── transition.ts      # Expliciete grade-transitie (begin/annuleer/plan kaartwissel)
 ├── session.ts         # Sessie-statistieken
 ├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 ├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
@@ -105,7 +106,8 @@ tests/e2e/            # Playwright end-to-end tests
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
-| `queue.ts` | Wachtrij, grading, SR-opslag | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts` |
+| `queue.ts` | Wachtrij, grading, SR-opslag | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts` |
+| `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
 | `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `state.ts`, `events.ts` |
@@ -354,6 +356,11 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `exportData()` genereert een JSON-bestand met version, settings en cards
 - Import wordt ondersteund via de instellingen (bestand selecteren → importeren)
 
+### Foutafhandeling
+
+- Alle opslagfouten lopen via `reportStorageError()` in `src/storage.ts`; `main.ts` registreert een handler die logt én een niet-blokkerende `role="status"`-toast toont (`showStatus()`)
+- `showErrorBoundary()` in `src/renderer.ts` deelt de fout-UI voor init- en renderfouten; de reload-knop gebruikt een event listener in plaats van inline `onclick` (CSP-vriendelijk)
+
 ---
 
 ## 8. Rendering & events
@@ -362,20 +369,27 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `render()` genereert HTML via template strings en zet `app.innerHTML`
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
-- `renderSettings()` — instellingen panel met labels, checkboxes, selects
-- `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie
+- `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, PRO-badges op geavanceerde tijden en snelknoppen `data-tense-preset` (*Aanbevolen*, *Alles aan*, *Alles uit*)
+- `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie (categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export)
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
-- `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI
+- `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI via `showErrorBoundary()`
 
 ### Events (`src/events.ts`)
 
 - `bindDelegatedEvents()` — één `click` en één `change` listener op `#app` (eenmalig)
+- `renderSafe()` annuleert een lopende grade-transitie; een view-wissel tijdens de feedback-animatie laat dus geen oude kaart meer doorschakelen
+- Snelknoppen `data-tense-preset` worden in de **`click`**-handler afgehandeld; buttons vuren geen `change`-event
 - `bindDirectEvents()` — directe bindings (submit, input) bij elke render
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - View-wisseling: focus springt naar eerste interactieve element
 - Offline-status: `online`/`offline` event listeners updaten de banner
+
+### Typing (`src/typing.ts`)
+
+- `normalize()` trims, verlaagt hoofdletters en versoepelt alléén diacritische accenten (`á→a`, `é→e`, ...); `ü` en `ñ` blijven aparte letters (`vergüenza` ≠ `verguenza`, `año` ≠ `ano`)
+- `levenshtein()` levert de "bijna goed"-feedback
 
 ---
 
@@ -395,12 +409,13 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 44 tests
-- `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme)
-- `src/typing.test.ts` — 8 tests (normalisatie, Levenshtein)
-- `src/storage.test.ts` — 14 tests (opslag, migratie, import, person-herstel uit key)
-- `src/cards.test.ts` — 3 tests (kaartopbouw, person-herstel, SR-state behouden)
-- `src/session.test.ts` — 3 tests (grading-statistieken, Again-requeue)
+### Vitest (unit tests) — 53 tests
+- `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
+- `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
+- `src/storage.test.ts` — 15 tests (opslag, migratie, import, person-herstel uit key, foutmeldingen)
+- `src/cards.test.ts` — 4 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
+- `src/data.test.ts` — 5 tests (foutcategorieën en data-dekking)
+- `src/session.test.ts` — 5 tests (grading-statistieken, Again-requeue, transitie-state)
 
 ### Standalone test scripts
 - `test-engine.ts` — 185 conjugatie-tests (`npm run test:engine`)

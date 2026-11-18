@@ -3,7 +3,7 @@
  * Draai met: npx tsx scripts/audit.ts  (of npm run audit)
  */
 import { readFileSync } from 'fs';
-import { parseCsv, parseSentences, parseVerbs, TENSES } from '../src/data';
+import { IRREGULARITY_TYPES, parseCsv, parseSentences, parseVerbs, TENSES } from '../src/data';
 import { ConjugationEngine, tenseKey } from '../src/engine/conjugation';
 import {
   EXAMPLE_CONJUGATION_TABLES,
@@ -70,20 +70,7 @@ check(
   verbs.every((v) => [1, 2, 3, 4].includes(v.group)),
   'Verbs: group is 1, 2, 3 of 4'
 );
-const allowedIrregularity = new Set([
-  'regular',
-  'fully_irregular',
-  'go_verb',
-  'go_verb_zc',
-  'stem_change_e_ie',
-  'stem_change_e_ie_zc',
-  'stem_change_o_ue',
-  'stem_change_e_i',
-  'stem_change_e_i_gu',
-  'stem_change_u_ue',
-  'stem_change_o_u',
-]);
-const badIrregularity = verbs.filter((v) => !allowedIrregularity.has(v.irregularity_type ?? ''));
+const badIrregularity = verbs.filter((v) => !IRREGULARITY_TYPES.has(v.irregularity_type ?? ''));
 check(
   badIrregularity.length === 0,
   `Verbs: irregularity_type is een bekende categorie (${badIrregularity.length} onbekend)`

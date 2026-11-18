@@ -26,7 +26,12 @@ test.describe('Export van voortgang', () => {
     expect(filePath).toBeTruthy();
 
     const content = await fs.promises.readFile(filePath!, 'utf-8');
-    const data = JSON.parse(content);
+    const data = JSON.parse(content) as {
+      version: number;
+      exportedAt: string;
+      settings: unknown;
+      cards: { totalCorrect: number; totalIncorrect: number }[];
+    };
 
     expect(data.version).toBe(2);
     expect(data.exportedAt).toBeDefined();
@@ -34,7 +39,7 @@ test.describe('Export van voortgang', () => {
     expect(data.cards).toBeDefined();
     expect(Array.isArray(data.cards)).toBe(true);
 
-    const gradedCards = data.cards.filter((c: any) => c.totalCorrect + c.totalIncorrect > 0);
+    const gradedCards = data.cards.filter((c) => c.totalCorrect + c.totalIncorrect > 0);
     expect(gradedCards.length).toBeGreaterThan(0);
 
     await page.click('[data-view="practice"]');

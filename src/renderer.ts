@@ -1,10 +1,11 @@
 import { state, type View } from './state';
-import { TENSES } from './data';
+import { errorCategory, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
 import { Person, Grade, APP_NAME, APP_VERSION } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
+import { cancelGradeTransition } from './transition';
 
 export function personEs(p: Person): string {
   return {
@@ -174,23 +175,64 @@ export function render(): void {
   }
 }
 
+/** Toon een niet-blokkerende statusmelding buiten #app (bijv. bij opslagfouten). */
+export function showStatus(message: string, durationMs = 6000): void {
+  let container = document.getElementById('status-toasts');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'status-toasts';
+    container.className = 'status-toasts';
+    container.setAttribute('role', 'status');
+    container.setAttribute('aria-live', 'polite');
+    document.body.appendChild(container);
+  }
+  const toast = document.createElement('div');
+  toast.className = 'status-toast';
+  toast.textContent = message;
+  container.appendChild(toast);
+  window.setTimeout(() => toast.remove(), durationMs);
+}
+
+/**
+ * Gedeelde error boundary voor init- en renderfouten.
+ * De reload-knop krijgt een gewone event listener i.p.v. inline onclick (CSP),
+ * en blijft werken ook al zijn de gedelegeerde events nog niet gebonden.
+ */
+export function showErrorBoundary(
+  app: HTMLElement,
+  title: string,
+  description: string,
+  detail: string
+): void {
+  app.innerHTML = `
+    <nav class="topbar"><h1>${APP_NAME}</h1></nav>
+    <main id="main-content">
+      <div class="error-boundary">
+        <h2>${escapeHtml(title)}</h2>
+        <p>${escapeHtml(description)}</p>
+        <p class="muted">${escapeHtml(detail)}</p>
+        <button id="btn-reload" class="reveal" data-action="reload">Opnieuw laden</button>
+      </div>
+    </main>`;
+  app.querySelector('#btn-reload')?.addEventListener('click', () => window.location.reload());
+}
+
 /** Veilige wrapper rond render() — toont een nette foutmelding bij onverwachte fouten. */
 export function renderSafe(): void {
+  // Elke render betekent dat de zichtbare state verandert: een nog lopende
+  // grade-animatie mag daarna niet alsnog een oude kaart doorschakelen.
+  cancelGradeTransition();
   try {
     render();
   } catch (err) {
     console.error('[Purrfecto] Onverwachte fout bij renderen:', err);
     const message = err instanceof Error ? err.message : String(err);
-    state.app.innerHTML = `
-      <nav class="topbar"><h1>${APP_NAME}</h1></nav>
-      <main id="main-content">
-        <div class="error-boundary">
-          <h2>Er ging iets mis</h2>
-          <p>De app kon niet correct worden weergegeven.</p>
-          <p class="muted">${escapeHtml(message)}</p>
-          <button id="btn-reload" class="reveal" onclick="location.reload()">Opnieuw laden</button>
-        </div>
-      </main>`;
+    showErrorBoundary(
+      state.app,
+      'Er ging iets mis',
+      'De app kon niet correct worden weergegeven.',
+      message
+    );
   }
 }
 
@@ -323,37 +365,71 @@ function renderPractice(): string {
 }
 
 function renderSettings(): string {
-  return `<div class="panel">
+  const tenseGroups = [
+    { label: 'Indicativo', tenses: TENSES.filter((t) => t.mood === 'indicativo') },
+    { label: 'Subjuntivo', tenses: TENSES.filter((t) => t.mood === 'subjuntivo') },
+    { label: 'Imperativo', tenses: TENSES.filter((t) => t.mood === 'imperativo') },
+    { label: 'Gerundio', tenses: TENSES.filter((t) => t.mood === 'gerundio') },
+  ];
+
+  const tenseHtml = tenseGroups
+    .map(
+      (group) => `
+      <fieldset class="tense-group">
+        <legend>${group.label}</legend>
+        <div class="tense-options">
+          ${group.tenses
+            .map((t) => {
+              const locked = t.is_pro_only && !state.settings.proOnly;
+              return `
+            <label for="set-tense-${t.id}" class="tense-option${locked ? ' locked' : ''}">
+              <input type="checkbox" id="set-tense-${t.id}" data-tense="${t.id}"
+                ${state.settings.enabledTenseIds.includes(t.id) ? 'checked' : ''}
+                ${locked ? 'disabled' : ''}
+                aria-label="${t.name_es} (${t.name_nl})${t.is_pro_only ? ', geavanceerd' : ''}"/>
+              ${t.name_es} <span class="muted">(${t.name_nl})</span>
+              ${
+                t.is_pro_only
+                  ? '<span class="pro-badge" title="Geavanceerde tijd — zet PRO aan om te gebruiken">PRO</span>'
+                  : ''
+              }
+            </label>`;
+            })
+            .join('')}
+        </div>
+      </fieldset>`
+    )
+    .join('');
+
+  return `<div class="panel settings-panel">
     <h2>Instellingen</h2>
+
     <h3>Tijden</h3>
-    ${TENSES.map(
-      (t) => `
-      <label for="set-tense-${t.id}">
-        <input type="checkbox" id="set-tense-${t.id}" data-tense="${t.id}" ${state.settings.enabledTenseIds.includes(t.id) ? 'checked' : ''}
-          aria-label="${t.name_es} (${t.name_nl})"/>
-        ${t.name_es} <span class="muted">(${t.name_nl})</span>
-      </label>`
-    ).join('')}
-    <h3>Overig</h3>
+    <p class="muted">Kies de tijden waarmee je oefent. Tijden met een PRO-label vragen geavanceerde kennis.</p>
+    <div class="tense-actions" role="group" aria-label="Tijden snel instellen">
+      <button type="button" data-tense-preset="recommended">Aanbevolen</button>
+      <button type="button" data-tense-preset="all">Alles aan</button>
+      <button type="button" data-tense-preset="none">Alles uit</button>
+    </div>
+    ${tenseHtml}
+
+    <h3>Geavanceerd</h3>
+    <label>
+      <input type="checkbox" id="set-pro" ${state.settings.proOnly ? 'checked' : ''}
+        aria-label="PRO: geavanceerde tijden en werkwoorden meenemen"/>
+      PRO: geavanceerde tijden en werkwoorden meenemen
+    </label>
+
+    <h3>Oefenen</h3>
     <label>
       <input type="checkbox" id="set-reflexive" ${state.settings.includeReflexive ? 'checked' : ''}
         aria-label="Reflexieve werkwoorden meenemen"/>
       Reflexieve werkwoorden meenemen
     </label>
     <label>
-      <input type="checkbox" id="set-pro" ${state.settings.proOnly ? 'checked' : ''}
-        aria-label="Pro-werkwoorden meenemen"/>
-      Pro-werkwoorden meenemen
-    </label>
-    <label>
       <input type="checkbox" id="set-typing" ${state.settings.typingMode ? 'checked' : ''}
         aria-label="Antwoorden door te typen"/>
       Antwoorden door te typen
-    </label>
-    <label>
-      <input type="checkbox" id="set-audio" ${state.settings.audioEnabled ? 'checked' : ''}
-        aria-label="Uitspraak inschakelen (toets A)"/>
-      Uitspraak inschakelen (toets A)
     </label>
     <label>
       <input type="checkbox" id="set-sentences" ${state.settings.showSentences ? 'checked' : ''}
@@ -365,11 +441,6 @@ function renderSettings(): string {
         aria-label="Cloze-modus (invuloefening)"/>
       Cloze-modus (invuloefening met voorbeeldzinnen)
     </label>
-    <label>
-      <input type="checkbox" id="set-autobackup" ${state.settings.autoBackupEnabled ? 'checked' : ''}
-        aria-label="Automatische backup naar IndexedDB"/>
-      Automatische backup (IndexedDB)
-    </label>
     <label for="set-filter">Queue-filter:</label>
     <select id="set-filter" aria-label="Queue filter selecteren">
       <option value="due" ${state.queueFilter === 'due' ? 'selected' : ''}>Alleen kaarten die aan de beurt zijn (standaard)</option>
@@ -380,12 +451,29 @@ function renderSettings(): string {
     <label for="set-goal">Daily goal:</label>
     <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"
       aria-label="Daily goal, ${state.settings.dailyGoal}"/>
+
+    <h3>Audio</h3>
+    <label>
+      <input type="checkbox" id="set-audio" ${state.settings.audioEnabled ? 'checked' : ''}
+        aria-label="Uitspraak inschakelen (toets A)"/>
+      Uitspraak inschakelen (toets A)
+    </label>
+
+    <h3>Opslag</h3>
+    <label>
+      <input type="checkbox" id="set-autobackup" ${state.settings.autoBackupEnabled ? 'checked' : ''}
+        aria-label="Automatische backup naar IndexedDB"/>
+      Automatische backup (IndexedDB)
+    </label>
+
+    <h3>Weergave</h3>
     <label for="set-theme">Thema:</label>
     <select id="set-theme" aria-label="Thema selecteren">
       <option value="system" ${state.settings.theme === 'system' ? 'selected' : ''}>Systeem</option>
       <option value="light" ${state.settings.theme === 'light' ? 'selected' : ''}>Licht</option>
       <option value="dark" ${state.settings.theme === 'dark' ? 'selected' : ''}>Donker</option>
     </select>
+
     <div class="spacer"></div>
     <button id="btn-export">${icons.export} Exporteer voortgang (JSON)</button>
     <button id="btn-import">${icons.import} Importeer voortgang (JSON)</button>
@@ -486,15 +574,7 @@ function renderStats(): string {
     { category: string; cards: number; correct: number; incorrect: number }
   > = new Map();
   for (const c of reviewed) {
-    let category = 'Regelmatig';
-    const irr = c.verb.irregularity_type ?? 'regular';
-    if (irr === 'fully_irregular') category = 'Volledig onregelmatig';
-    else if (irr.includes('stem_change')) category = 'Stamverandering';
-    else if (irr === 'go_verb') category = 'Go-verb (-go)';
-    else if (irr === 'zc_verb') category = 'Zc-verb (z→c)';
-    else if (irr === 'gug_verb') category = 'Gu-g-verb (gu→g)';
-    else if (c.tense.id >= 9) category = 'Samengestelde tijd';
-    else if (irr === 'regular') category = 'Regelmatig';
+    const category = errorCategory(c.verb.irregularity_type, c.tense.id);
 
     const entry = errorCategories.get(category) ?? { category, cards: 0, correct: 0, incorrect: 0 };
     entry.cards += 1;

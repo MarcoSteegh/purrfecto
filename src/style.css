@@ -220,6 +220,65 @@ main {
   height: 1.25rem;
 }
 
+/* Instellingen: gegroepeerde tijdenlijst met snelknoppen en PRO-badges */
+.settings-panel h3 {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.settings-panel h3:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.tense-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.tense-actions button {
+  font-size: 0.85rem;
+  padding: 0.35rem 0.7rem;
+}
+.tense-group {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 0.75rem 0;
+  padding: 0.6rem 1rem 1rem;
+}
+.tense-group legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tense-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.1rem 1rem;
+}
+.panel .tense-option {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.2rem 0;
+  font-size: 0.92rem;
+}
+.panel .tense-option.locked {
+  opacity: 0.55;
+}
+.pro-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  white-space: nowrap;
+}
+
 .statgrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
@@ -663,6 +722,28 @@ main {
 }
 .error-boundary .reveal {
   margin-top: 1.5rem;
+}
+
+/* Niet-blokkerende statusmeldingen (bijv. opslagfouten) */
+.status-toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(22rem, calc(100vw - 2rem));
+}
+.status-toast {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--danger);
+  border-left: 4px solid var(--danger);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: 0.9rem;
 }
 
 /* Voorbeeldzinnen */

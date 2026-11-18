@@ -12,11 +12,12 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
 - 🇪🇸 **Peninsulair Spaans (Spanje)** — inclusief vosotros, geen vos/ustedes; ontworpen voor Spaans zoals in Spanje gesproken wordt, niet Latijns-Amerikaans
-- 📚 **29 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; C1-C2-tijden zijn standaard uitgeschakeld (pro only)
+- 📚 **29 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; C1-C2-tijden zijn PRO-only en blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, Escape voor onthullen
-- ⌨️ **Typing-modus** — type het antwoord, met "bijna goed"-feedback via Levenshtein-afstand
+- ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Aanbevolen*, *Alles aan* en *Alles uit*; PRO-badges markeren geavanceerde tijden
+- ⌨️ **Typing-modus** — type het antwoord, met "bijna goed"-feedback via Levenshtein-afstand (accenten zijn optioneel, maar `ñ` en `ü` blijven aparte letters)
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
 - 🔊 **Uitspraak** — Web Speech API (es-ES) + espeak-ng (WebAssembly) als fallback (hybrid TTS)
 - 🌙 **Donkere modus** — systeem/vaste lichte/donkere thema
@@ -62,21 +63,21 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (44 tests) |
+| `npm run test` | Draai Vitest unit tests (53 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (185 cases) |
 | `npm run audit` | Controleer consistentie van data, tijden en formele regels |
 | `npm run e2e` | Draai Playwright end-to-end tests |
-| `npm run lint` | ESLint op `src/` (`--ext .ts`) |
-| `npm run lint:fix` | ESLint met auto-fix |
-| `npm run format` | Prettier op `src/**/*.ts` |
-| `npm run format:check` | Prettier check (zonder wijzigingen) |
+| `npm run lint` | ESLint op `src/`, `tests/`, `scripts/` en `test-engine.ts` |
+| `npm run lint:fix` | ESLint met auto-fix (zelfde scope) |
+| `npm run format` | Prettier op alle TS-bron-, test- en scriptbestanden |
+| `npm run format:check` | Prettier check over dezelfde scope (zonder wijzigingen) |
 | `npm run lighthouse` | Lighthouse CI performance-audit |
 | `npm run prepare` | Husky Git-hooks installeren |
 
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (44 tests)
+npm run test              # Vitest unit tests (53 tests)
 npm run test:engine       # Conjugatie-engine tests (185 cases)
 npm run audit             # Consistentie-audit van data/tijden/regels
 npm run e2e               # Playwright end-to-end tests

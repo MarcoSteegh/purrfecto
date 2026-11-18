@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   loadSettings,
   saveSettings,
@@ -6,6 +6,8 @@ import {
   saveCards,
   exportData,
   importData,
+  setStorageErrorHandler,
+  resetStorageErrorHandler,
 } from './storage';
 import { Card, Person, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
 
@@ -221,5 +223,25 @@ describe('storage migration', () => {
         /niet ondersteund/
       );
     });
+  });
+});
+
+describe('storage error reporting', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetStorageErrorHandler();
+  });
+
+  it('meldt opslagfouten via de geregistreerde handler', () => {
+    const handler = vi.fn();
+    setStorageErrorHandler(handler);
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    saveCards(new Map());
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith('Voortgang opslaan mislukt (quota?)', expect.any(Error));
   });
 });

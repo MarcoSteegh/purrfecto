@@ -1,7 +1,13 @@
 import { state } from './state';
 import { renderSafe } from './renderer';
 
-/** Vergelijk getypt antwoord met correcte vorm (accent-ongevoelig optie). */
+/**
+ * Vergelijk getypt antwoord met correcte vorm; accenten zijn optioneel.
+ *
+ * Alleen diacritische accenten worden versoepeld. `ü` en `ñ` zijn in het
+ * Spaans aparte letters (vergüenza, año) en worden daarom niet naar u/n
+ * omgezet: wie `verguenza` of `ano` typt, moet fout krijgen.
+ */
 export function normalize(s: string): string {
   return s
     .trim()
@@ -10,7 +16,7 @@ export function normalize(s: string): string {
     .replace(/[éè]/g, 'e')
     .replace(/[íì]/g, 'i')
     .replace(/[óò]/g, 'o')
-    .replace(/[úüù]/g, 'u')
+    .replace(/[úù]/g, 'u')
     .replace(/\s+/g, ' ');
 }
 

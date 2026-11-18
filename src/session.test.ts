@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // Renderen is in deze unit-tests niet nodig; voorkom DOM-afhankelijkheid via renderer/events.
 vi.mock('./renderer', () => ({ renderSafe: vi.fn() }));
@@ -6,10 +6,11 @@ vi.mock('./renderer', () => ({ renderSafe: vi.fn() }));
 import { state } from './state';
 import { recordGrade } from './session';
 import { gradeCurrent } from './queue';
+import { cancelGradeTransition, GRADE_ANIMATION_MS } from './transition';
 import { TENSES } from './data';
 import { Card, DEFAULT_SETTINGS, Grade, Person } from './types';
 
-function makeCard(): Card {
+function makeCard(overrides: Partial<Card> = {}): Card {
   return {
     key: '1:1:1',
     verb: {
@@ -33,6 +34,7 @@ function makeCard(): Card {
     totalCorrect: 0,
     totalIncorrect: 0,
     streakCorrect: 0,
+    ...overrides,
   };
 }
 
@@ -85,7 +87,28 @@ describe('gradeCurrent', () => {
       addEventListener: () => {},
       innerHTML: '',
     } as unknown as HTMLElement;
+    state.transition = 'idle';
+    state.gradeTimer = null;
   });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    state.transition = 'idle';
+    state.gradeTimer = null;
+  });
+
+  /** Simuleer een gerenderde kaart, zodat gradeCurrent de animatiepad gebruikt. */
+  function withCardElement(): string[] {
+    const classes: string[] = [];
+    state.app = {
+      querySelector: (selector: string) =>
+        selector === '.card' ? { classList: { add: (cls: string) => classes.push(cls) } } : null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      innerHTML: '',
+    } as unknown as HTMLElement;
+    return classes;
+  }
 
   it('requeues the card immediately on Again', async () => {
     const card = makeCard();
@@ -113,5 +136,50 @@ describe('gradeCurrent', () => {
     expect(state.current).toBeNull();
     expect(state.queue.length).toBe(0);
     expect(state.cards.get(card.key)!.nextReview).toBeGreaterThan(Date.now());
+  });
+
+  it('blokkeert een tweede grade zolang de transitie loopt', async () => {
+    vi.useFakeTimers();
+    const card = makeCard();
+    state.cards.set(card.key, card);
+    state.current = card;
+    const classes = withCardElement();
+
+    await gradeCurrent(Grade.Good);
+    expect(state.transition).toBe('grading');
+    expect(classes).toEqual(['flash-ok']);
+    expect(state.session!.answered).toBe(1);
+
+    // Dubbele klik/time-out mag niets extra doen.
+    await gradeCurrent(Grade.Good);
+    expect(state.session!.answered).toBe(1);
+
+    vi.advanceTimersByTime(GRADE_ANIMATION_MS);
+    expect(state.transition).toBe('idle');
+    expect(state.gradeTimer).toBeNull();
+    expect(state.current).toBeNull();
+  });
+
+  it('annuleert de kaartwissel bij een view-wissel tijdens de animatie', async () => {
+    vi.useFakeTimers();
+    const card = makeCard();
+    const next = makeCard({ key: '1:1:2' });
+    state.cards.set(card.key, card);
+    state.cards.set(next.key, next);
+    state.current = card;
+    state.queue = [next];
+    withCardElement();
+
+    await gradeCurrent(Grade.Good);
+    expect(state.transition).toBe('grading');
+
+    // renderSafe() doet dit in de echte app bij elke view-/state-wissel.
+    state.view = 'settings';
+    cancelGradeTransition();
+
+    vi.advanceTimersByTime(GRADE_ANIMATION_MS);
+    expect(state.current).toBe(card);
+    expect(state.transition).toBe('idle');
+    expect(state.gradeTimer).toBeNull();
   });
 });

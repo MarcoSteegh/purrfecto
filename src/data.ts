@@ -9,6 +9,48 @@ export interface ExampleSentence {
   is_cloze: boolean;
 }
 
+/** Bekende waarden voor irregularity_type in verbs_new.csv (ook gebruikt door de audit). */
+export const IRREGULARITY_TYPES = new Set([
+  'regular',
+  'fully_irregular',
+  'go_verb',
+  'go_verb_zc',
+  'stem_change_e_ie',
+  'stem_change_e_ie_zc',
+  'stem_change_o_ue',
+  'stem_change_e_i',
+  'stem_change_e_i_gu',
+  'stem_change_u_ue',
+  'stem_change_o_u',
+]);
+
+/**
+ * Groepeer een irregularity_type (+ tijd) tot één foutcategorie.
+ *
+ * Gedeeld door de stats-view en de stats-export zodat beide altijd dezelfde
+ * indeling tonen. De vroegere inline if-ketens misten `go_verb_zc` (conocer)
+ * en `stem_change_e_i_gu` (seguir), waardoor die als "Regelmatig" werden
+ * geteld en de verkeerde label "Zc-verb (z→c)" werd getoond.
+ */
+export function errorCategory(irregularityType: string | null, tenseId: number): string {
+  const type = irregularityType ?? 'regular';
+  switch (type) {
+    case 'fully_irregular':
+      return 'Volledig onregelmatig';
+    case 'go_verb':
+    case 'go_verb_zc':
+      return 'Go-verb (-go)';
+    case 'stem_change_e_i_gu':
+      return 'Gu→g-stamverandering';
+    case 'stem_change_e_ie_zc':
+      return 'Zc-stamverandering';
+    default:
+      if (type.startsWith('stem_change_')) return 'Stamverandering';
+      if (tenseId >= 9) return 'Samengestelde tijd';
+      return 'Regelmatig';
+  }
+}
+
 /** Eenvoudige CSV-parser met quote-ondersteuning ("..." met komma's erin). */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];

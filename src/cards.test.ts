@@ -82,4 +82,18 @@ describe('buildCards', () => {
     expect(card.totalCorrect).toBe(5);
     expect(card.form).toBe('hablas');
   });
+
+  it('bouwt geen PRO-tijden zonder de PRO-instelling', async () => {
+    // Tijd 7 (subjuntivo pretérito imperfecto -ra) is is_pro_only.
+    state.settings.enabledTenseIds = [7];
+    state.settings.proOnly = false;
+
+    await buildCards();
+    expect(state.cards.size).toBe(0);
+
+    state.settings.proOnly = true;
+    await buildCards();
+    expect(state.cards.size).toBe(6);
+    expect(state.cards.get('1:7:1')?.person).toBe(Person.Yo);
+  });
 });

@@ -1,8 +1,32 @@
 import { Card, UserSettings, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
+import { errorCategory } from './data';
 import { isDue } from './engine/spacedRepetition';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
+
+// ── Centrale opslagfoutmelding ──
+// Alle vangsten in deze module melden via dezelfde handler. De app kan die
+// handler vervangen door een UI-toast; tests kunnen hem resetten.
+type StorageErrorHandler = (context: string, err: unknown) => void;
+
+const defaultStorageErrorHandler: StorageErrorHandler = (context, err) => {
+  console.error(`[Purrfecto] ${context}:`, err);
+};
+
+let storageErrorHandler: StorageErrorHandler = defaultStorageErrorHandler;
+
+export function setStorageErrorHandler(handler: StorageErrorHandler): void {
+  storageErrorHandler = handler;
+}
+
+export function resetStorageErrorHandler(): void {
+  storageErrorHandler = defaultStorageErrorHandler;
+}
+
+export function reportStorageError(context: string, err: unknown): void {
+  storageErrorHandler(context, err);
+}
 
 // ── IndexedDB configuratie (automatische backup-valveiligheid) ──
 const IDB_NAME = 'purrfecto-backup';
@@ -57,7 +81,7 @@ export async function backupToIDB(cards: Map<string, Card>, settings: UserSettin
     await txDone(tx);
     db.close();
   } catch (err) {
-    console.error('[Purrfecto] IndexedDB backup mislukt:', err);
+    reportStorageError('IndexedDB backup mislukt', err);
   }
 }
 
@@ -89,7 +113,7 @@ export async function restoreFromIDB(): Promise<{
     const migrated = migrateSettings(settingsRaw as UserSettings);
     return { settings: migrated, cards };
   } catch (err) {
-    console.error('[Purrfecto] IndexedDB restore mislukt:', err);
+    reportStorageError('IndexedDB restore mislukt', err);
     return null;
   }
 }
@@ -159,7 +183,7 @@ export function saveSettings(s: UserSettings): void {
     s.lastPracticeDate = typeof s.lastPracticeDate === 'string' ? s.lastPracticeDate : '';
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   } catch (err) {
-    console.error('[Purrfecto] Instellingen opslaan mislukt (quota?):', err);
+    reportStorageError('Instellingen opslaan mislukt (quota?)', err);
   }
 }
 
@@ -235,7 +259,7 @@ export function loadCards(): Map<string, Card> {
       try {
         localStorage.setItem(CARDS_KEY, JSON.stringify(migrated));
       } catch (err) {
-        console.error('[Purrfecto] Cards-migratie opslaan mislukt (quota?):', err);
+        reportStorageError('Cards-migratie opslaan mislukt (quota?)', err);
       }
       const cards = new Map<string, Card>();
       for (const entry of migrated) {
@@ -281,7 +305,7 @@ export function saveCards(cards: Map<string, Card>): void {
   try {
     localStorage.setItem(CARDS_KEY, JSON.stringify(srEntries));
   } catch (err) {
-    console.error('[Purrfecto] Voortgang opslaan mislukt (quota?):', err);
+    reportStorageError('Voortgang opslaan mislukt (quota?)', err);
   }
 }
 
@@ -420,15 +444,7 @@ export function exportStats(cards: Map<string, Card>, settings: UserSettings): s
     { category: string; cards: number; correct: number; incorrect: number }
   > = new Map();
   for (const c of reviewed) {
-    let category = 'Regelmatig';
-    const irr = c.verb.irregularity_type ?? 'regular';
-    if (irr === 'fully_irregular') category = 'Volledig onregelmatig';
-    else if (irr.includes('stem_change')) category = 'Stamverandering';
-    else if (irr === 'go_verb') category = 'Go-verb (-go)';
-    else if (irr === 'zc_verb') category = 'Zc-verb (z→c)';
-    else if (irr === 'gug_verb') category = 'Gu-g-verb (gu→g)';
-    else if (c.tense.id >= 9) category = 'Samengestelde tijd';
-    else if (irr === 'regular') category = 'Regelmatig';
+    const category = errorCategory(c.verb.irregularity_type, c.tense.id);
 
     const entry = errorCategories.get(category) ?? { category, cards: 0, correct: 0, incorrect: 0 };
     entry.cards += 1;

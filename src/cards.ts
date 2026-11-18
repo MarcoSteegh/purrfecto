@@ -76,6 +76,10 @@ export async function buildCards(): Promise<void> {
     if (!state.settings.includeReflexive && v.infinitive.endsWith('se')) continue;
     for (const t of TENSES) {
       if (!state.settings.enabledTenseIds.includes(t.id)) continue;
+      // Geavanceerde (C1/C2-)tijden zijn alleen actief als PRO aanstaat.
+      // Anders is de "Pro"-toggle een dode schakelaar en zijn de tijden
+      // wel aan te vinken maar worden ze nergens gebruikt.
+      if (t.is_pro_only && !state.settings.proOnly) continue;
       const tenseKey = tenseKeyOf(t.mood, t.name_es);
       for (const p of ALL_PERSONS) {
         // Imperativo heeft geen 1e persoon

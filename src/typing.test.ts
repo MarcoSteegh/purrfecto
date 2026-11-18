@@ -6,11 +6,19 @@ describe('normalize', () => {
     expect(normalize('  HABLO  ')).toBe('hablo');
   });
 
-  it('removes Spanish accents', () => {
-    expect(normalize('áéíóúü')).toBe('aeiouu');
+  it('removes Spanish accents but keeps ü and ñ as distinct letters', () => {
+    expect(normalize('áéíóú')).toBe('aeiou');
     expect(normalize('pienso')).toBe('pienso');
     expect(normalize('puedo')).toBe('puedo');
     expect(normalize('dormir')).toBe('dormir');
+
+    //Regressie: ü en ñ zijn letters, geen accenten.
+    expect(normalize('vergüenza')).toBe('vergüenza');
+    expect(normalize('verguenza')).toBe('verguenza');
+    expect(normalize('año')).toBe('año');
+    expect(normalize('ano')).toBe('ano');
+    expect(normalize('vergüenza')).not.toBe(normalize('verguenza'));
+    expect(normalize('año')).not.toBe(normalize('ano'));
   });
 
   it('collapses whitespace', () => {

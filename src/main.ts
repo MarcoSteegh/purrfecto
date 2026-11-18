@@ -1,7 +1,8 @@
 import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
 import { initState, state } from './state';
-import { escapeHtml } from './renderer';
+import { showErrorBoundary, showStatus } from './renderer';
+import { setStorageErrorHandler } from './storage';
 import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
 
@@ -12,6 +13,13 @@ window.addEventListener('error', (event) => {
 
 window.addEventListener('unhandledrejection', (event) => {
   console.error('[Purrfecto] Onverwerkte promise-afwijzing:', event.reason);
+});
+
+// Opslagfouten (quota / IndexedDB) komen centraal binnen én worden zichtbaar
+// gemaakt, in plaats van alleen in de console te verdwijnen.
+setStorageErrorHandler((context, err) => {
+  console.error(`[Purrfecto] ${context}:`, err);
+  showStatus('Opslaan is mislukt. Je voortgang is mogelijk niet veilig opgeslagen.');
 });
 
 // ---------- Service Worker registratie (PWA) ----------
@@ -48,16 +56,12 @@ async function init(): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     const app = document.getElementById('app');
     if (app) {
-      app.innerHTML = `
-        <nav class="topbar"><h1>Purrfecto</h1></nav>
-        <main id="main-content">
-          <div class="error-boundary">
-            <h2>Er ging iets mis bij het laden</h2>
-            <p>De app kon niet worden geladen.</p>
-            <p class="muted">${escapeHtml(message)}</p>
-            <button id="btn-reload" class="reveal" onclick="location.reload()">Opnieuw laden</button>
-          </div>
-        </main>`;
+      showErrorBoundary(
+        app,
+        'Er ging iets mis bij het laden',
+        'De app kon niet worden geladen.',
+        message
+      );
     }
   }
 }
