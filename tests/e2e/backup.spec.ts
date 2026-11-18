@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { resetApp, gradeCard, goToView } from './helpers';
+import { resetApp, gradeCard, goToView, waitForPracticeReady } from './helpers';
 
 test.describe('Automatische backup naar IndexedDB', () => {
   test.beforeEach(async ({ page }) => {
@@ -23,12 +23,10 @@ test.describe('Automatische backup naar IndexedDB', () => {
     });
     await page.reload();
 
-    // Na herlaad moeten settings en cards uit IndexedDB komen
-    await page.waitForTimeout(1000);
-
-    // De oefen-kaarten moeten weer zichtbaar zijn (hersteld uit IndexedDB)
-    await page.waitForTimeout(1000);
-    await expect(page.locator('#app')).toBeVisible();
+    // Na herlaad moeten settings en cards uit IndexedDB komen.
+    // Wacht op de asynchrone init (CSV's + kaartopbouw) i.p.v. een vaste sleep;
+    // onder parallelle belasting duurt die init langer dan 1 seconde.
+    await waitForPracticeReady(page);
 
     // De autoBackup setting moet weer aan staan (hersteld uit IndexedDB)
     await goToView(page, 'settings');
@@ -55,8 +53,8 @@ test.describe('Automatische backup naar IndexedDB', () => {
     await page.reload();
 
     // Na herlaad: lokale kaarten zijn weg (geen IndexedDB fallback)
-    // De app start met verse kaarten (easeFactor 2.5, 0 repetitions)
-    await page.waitForTimeout(1000);
+    // De app start met verse kaarten (easeFactor 2.5, 0 repetitions).
+    await waitForPracticeReady(page);
     await expect(page.locator('#type-input')).toBeVisible();
 
     // De autoBackup setting staat weer op default (true) omdat localStorage gewist is
