@@ -73,7 +73,7 @@ npm run preview
 | `npm run lint:fix` | ESLint met auto-fix (zelfde scope) |
 | `npm run format` | Prettier op alle TS-bron-, test- en scriptbestanden |
 | `npm run format:check` | Prettier check over dezelfde scope (zonder wijzigingen) |
-| `npm run lighthouse` | Lighthouse CI tegen `dist/` met drempels voor performance, a11y, best practices en SEO |
+| `npm run lighthouse` | Lighthouse CI tegen `dist/`; blokkerende drempels voor a11y, best practices en SEO, performance als waarschuwing |
 | `npm run prepare` | Husky Git-hooks installeren |
 
 ## Tests
@@ -220,7 +220,7 @@ GitHub Actions draait bij elke push en PR:
 6. Unit tests (`vitest run`)
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
-9. Lighthouse CI (`npm run lighthouse`, 3 runs + median, drempels in `lighthouserc.json`)
+9. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
 10. Playwright E2E tests (`npm run e2e`)
 
 Bij een tag `v*.*.*` publiceert `.github/workflows/release.yml` na dezelfde checks een GitHub Release met een zip van `dist/` en automatisch gegenereerde release notes. De tag moet overeenkomen met de versie in `package.json` (bijv. `v0.2.0`).

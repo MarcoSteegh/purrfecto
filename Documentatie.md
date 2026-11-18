@@ -476,7 +476,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 - Runner: `ubuntu-latest`
 - Node.js 22 met npm-cache
 - Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, audit, audit:storage, vitest, engine-tests, vite build, Lighthouse CI, Playwright E2E
-- Lighthouse: `lighthouserc.json` gebruikt `staticDistDir: ./dist`, 3 runs met median en drempels (performance ≥ 0.75, accessibility ≥ 0.9, best-practices ≥ 0.9, SEO ≥ 0.9); rapporten gaan naar `lighthouse-report/` (gitignored)
+- Lighthouse: `lighthouserc.json` gebruikt `staticDistDir: ./dist`, 3 runs met median; accessibility ≥ 0.9, best-practices ≥ 0.9 en SEO ≥ 0.9 zijn `error` (blokkerend), performance ≥ 0.75 is `warn` vanwege LCP-variantie op gedeelde runners; rapporten gaan naar `lighthouse-report/` (gitignored)
 
 ---
 

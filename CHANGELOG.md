@@ -8,7 +8,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 ### Toegevoegd
 
 - Lokale inzichten in de statistieken: tijd tot de eerste kaart, sessietellers, view-bezoeken en waar de laatste sessie eindigde. De cijfers blijven op het apparaat en gaan alléén mee via de bestaande JSON-export van statistieken.
-- Lighthouse CI met drempels voor performance (≥ 0.75), toegankelijkheid (≥ 0.9), best practices (≥ 0.9) en SEO (≥ 0.9); 3 runs met median en rapporten als artifact. De performancedrempel is bewust ruim omdat de LCP van de kaartopbouw op gedeelde CI-runners varieert.
+- Lighthouse CI met 3 runs en median, rapporten als artifact. Toegankelijkheid (≥ 0.9), best practices (≥ 0.9) en SEO (≥ 0.9) zijn blokkerend; performance (≥ 0.75) is een waarschuwing omdat de LCP van de kaartopbouw op gedeelde CI-runners sterk varieert.
 - GitHub Release-workflow voor tags `v*.*.*`, met een `dist/`-zip-artifact en automatisch gegenereerde release notes.
 
 ### Gewijzigd
