@@ -46,9 +46,15 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     test.setTimeout(60_000);
     await openSettings(page);
 
-    // Startpositie = aanbevolen (alleen presente en pretérito indefinido).
+    // Startpositie = aanbevolen (de 8 basis-tijden, geen PRO-tijden).
     await expect(page.locator('#set-tense-1')).toBeChecked();
     await expect(page.locator('#set-tense-2')).toBeChecked();
+    await expect(page.locator('#set-tense-3')).toBeChecked();
+    await expect(page.locator('#set-tense-4')).toBeChecked();
+    await expect(page.locator('#set-tense-5')).toBeChecked();
+    await expect(page.locator('#set-tense-6')).toBeChecked();
+    await expect(page.locator('#set-tense-8')).toBeChecked();
+    await expect(page.locator('#set-tense-9')).toBeChecked();
 
     await page.getByRole('button', { name: 'Alles uit' }).click();
     await expect(page.locator('[data-tense]:checked')).toHaveCount(0, { timeout: 30_000 });
@@ -61,15 +67,16 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await expect(page.locator('#set-tense-7')).not.toBeChecked();
 
     await page.getByRole('button', { name: 'Aanbevolen' }).click();
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(2, { timeout: 30_000 });
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(8, { timeout: 30_000 });
     await expect(page.locator('#set-tense-1')).toBeChecked();
     await expect(page.locator('#set-tense-2')).toBeChecked();
-    await expect(page.locator('#set-tense-3')).not.toBeChecked();
+    await expect(page.locator('#set-tense-3')).toBeChecked();
+    await expect(page.locator('#set-tense-10')).not.toBeChecked();
 
     await closeSettingsAndReturn(page);
     await page.reload();
     await openSettings(page);
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(2, { timeout: 30_000 });
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(8, { timeout: 30_000 });
     await closeSettingsAndReturn(page);
   });
 

@@ -103,7 +103,10 @@ export interface UserSettings {
 export type QueueFilter = 'due' | 'all' | 'hard' | 'hardest';
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  enabledTenseIds: [1, 2], // Presente, Pretérito indefinido
+  // Presente, Pretérito indefinido/imperfecto, Futuro, Condicional,
+  // subjuntivo presente, imperativo afirmativo en pretérito perfecto.
+  // Dit zijn allemaal niet-PRO-tijden; bestaande gebruikers houden hun eigen keuze.
+  enabledTenseIds: [1, 2, 3, 4, 5, 6, 8, 9],
   includeReflexive: true,
   proOnly: false,
   dailyGoal: 10,

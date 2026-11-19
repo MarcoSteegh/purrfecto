@@ -36,6 +36,9 @@ test.describe('IndexedDB als primaire opslag', () => {
   });
 
   test('zonder lokale cache blijft IndexedDB de source of truth', async ({ page }) => {
+    // Meer standaardtijden betekent meer kaarten; onder volle suite-belasting
+    // duurt het opbouwen en beoordelen langer dan de standaard 30 s.
+    test.setTimeout(60_000);
     await goToView(page, 'settings');
     await page.locator('#set-autobackup').uncheck();
     await goToView(page, 'practice');

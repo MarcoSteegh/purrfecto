@@ -25,14 +25,28 @@ export async function loadSentences(): Promise<void> {
   }
 }
 
-/** Kies de beste passende zin voor een kaart: exacte tense, anders een zin zonder tijd. */
-function pickSentence(verbId: number, tenseId: number): ExampleSentence | undefined {
+/**
+ * Kies de beste passende zin voor een kaart: exacte tijd, anders een tijdloze zin.
+ *
+ * In cloze-modus kiezen we een cloze-zin waarvan het verwachte antwoord ook
+ * écht in de zin staat; anders blijft het gat gevuld terwijl de input om een
+ * andere vorm vraagt. Zonder cloze-modus gaat een gewone zin voor.
+ */
+function pickSentence(verbId: number, tenseId: number, card?: Card): ExampleSentence | undefined {
   const sentences = state.sentences.get(verbId);
   if (!sentences || sentences.length === 0) return undefined;
-  const exact = sentences.find((s) => s.tense_id === tenseId);
-  if (exact) return exact;
+  const exact = sentences.filter((s) => s.tense_id === tenseId);
   // Zinnen zonder tijd-markering zijn tijdloos en dus altijd passend.
-  return sentences.find((s) => s.tense_id === undefined);
+  const pool = exact.length > 0 ? exact : sentences.filter((s) => s.tense_id === undefined);
+  if (pool.length === 0) return undefined;
+
+  if (state.settings.clozeMode && card) {
+    const cloze = pool.find(
+      (s) => s.is_cloze && clozeSentence(s.sentence_es, card.form) !== s.sentence_es
+    );
+    if (cloze) return cloze;
+  }
+  return pool.find((s) => !s.is_cloze) ?? pool[0];
 }
 
 /** Koppel voorbeeldzinnen aan een kaart (wordt bij nieuwe kaarten en bij herbuild gebruikt). */
@@ -44,7 +58,7 @@ export function attachSentences(): void {
 
 /** Koppel de best passende zin aan één kaart (geen match → zin velden wissen). */
 function attachSentenceToCard(card: Card): void {
-  const sentence = pickSentence(card.verb.id, card.tense.id);
+  const sentence = pickSentence(card.verb.id, card.tense.id, card);
   // Cloze-zinnen: alleen koppelen als de verborgen vorm daadwerkelijk in de zin staat,
   // anders blijft het gat gevuld terwijl het verwachte antwoord een andere vorm is.
   if (

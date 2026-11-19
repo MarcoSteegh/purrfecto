@@ -6,7 +6,7 @@ import { nextCard, gradeCurrent, refillQueue } from './queue';
 import { continueSession } from './session';
 import { submitTyped, submitCloze } from './typing';
 import { speakEs } from './audio';
-import { buildCards } from './cards';
+import { attachSentences, buildCards } from './cards';
 import { personEs } from './renderer';
 import { TENSES } from './data';
 import { recordView, resetInsights } from './insights';
@@ -327,6 +327,9 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-cloze') {
       const cb = target as HTMLInputElement;
       state.settings.clozeMode = cb.checked;
+      // Cloze-zinnen worden bij het bouwen van kaarten geselecteerd; koppel ze
+      // opnieuw zodat de schakelaar direct effect heeft zonder herladen.
+      attachSentences();
       storage.persistSettings(state.settings);
       renderSafe();
       return;

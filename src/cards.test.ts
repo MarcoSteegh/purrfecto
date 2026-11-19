@@ -83,6 +83,43 @@ describe('buildCards', () => {
     expect(card.form).toBe('hablas');
   });
 
+  it('koppelt een cloze-zin alleen in cloze-modus en bij een passende vorm', async () => {
+    state.sentences.set(1, [
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablo español todos los días.',
+        sentence_nl: 'Ik spreek elke dag Spaans.',
+        tense_id: 1,
+        is_cloze: false,
+      },
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablo mucho en clase.',
+        sentence_nl: 'Ik spreek veel in de les.',
+        tense_id: 1,
+        is_cloze: true,
+      },
+    ]);
+
+    await buildCards();
+    expect(state.cards.get('1:1:1')?.is_cloze).toBe(false);
+    expect(state.cards.get('1:1:1')?.sentence_es).toBe('Hablo español todos los días.');
+
+    state.settings.clozeMode = true;
+    await buildCards();
+    const yo = state.cards.get('1:1:1')!;
+    expect(yo.is_cloze).toBe(true);
+    expect(yo.cloze_answer).toBe('hablo');
+    expect(yo.sentence_es).toBe('Hablo mucho en clase.');
+
+    // De tú-vorm staat niet in de cloze-zin: geen gat, maar wél een voorbeeldzin.
+    const tu = state.cards.get('1:1:2')!;
+    expect(tu.is_cloze).toBe(false);
+    expect(tu.sentence_es).toBe('Hablo español todos los días.');
+  });
+
   it('bouwt geen PRO-tijden zonder de PRO-instelling', async () => {
     // Tijd 7 (subjuntivo pretérito imperfecto -ra) is is_pro_only.
     state.settings.enabledTenseIds = [7];

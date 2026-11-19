@@ -368,11 +368,7 @@ function renderPractice(): string {
     ${
       state.settings.showSentences && c.sentence_es && !cloze
         ? `<div class="sentence">
-             <div class="sentence-es">${escapeHtml(
-               c.is_cloze
-                 ? clozeSentence(c.sentence_es ?? '', c.cloze_answer ?? c.form)
-                 : c.sentence_es
-             )}</div>
+             <div class="sentence-es">${escapeHtml(c.sentence_es)}</div>
              <div class="sentence-nl muted">${escapeHtml(c.sentence_nl ?? '')}</div>
            </div>`
         : ''

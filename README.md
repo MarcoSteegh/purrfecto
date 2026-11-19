@@ -12,11 +12,11 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
 - 🇪🇸 **Peninsulair Spaans (Spanje)** — inclusief vosotros, geen vos/ustedes; ontworpen voor Spaans zoals in Spanje gesproken wordt, niet Latijns-Amerikaans
-- 📚 **29 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; C1-C2-tijden zijn PRO-only en blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
+- 📚 **29 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; standaard staan de 8 basis-tijden aan, C1-C2-tijden zijn PRO-only en blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, Escape voor onthullen
-- ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Aanbevolen*, *Alles aan* en *Alles uit*; PRO-badges markeren geavanceerde tijden
+- ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Aanbevolen* (8 basis-tijden), *Alles aan* en *Alles uit*; PRO-badges markeren geavanceerde tijden
 - ⌨️ **Typing-modus** — type het antwoord, met "bijna goed"-feedback via Levenshtein-afstand (accenten zijn optioneel, maar `ñ` en `ü` blijven aparte letters)
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
 - 🔊 **Uitspraak** — Web Speech API (es-ES) + espeak-ng (WebAssembly) als fallback (hybrid TTS)
@@ -26,7 +26,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 📊 **Statistieken** — moeilijkste kaarten, uitsplitsing per werkwoord, nauwkeurigheid, foutanalyse per categorie en lokale inzichten
 - 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
-- 📖 **Voorbeeldzinnen** — context-gebaseerd leren met cloze-modus (____)
+- 📖 **Voorbeeldzinnen** — 150 context-zinnen; in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
 - 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
 - 🛡️ **Error boundaries** — nette foutmelding bij onverwachte fouten
 - 📶 **Offline-indicatie** — banner wanneer je offline bent
@@ -64,8 +64,8 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (62 tests) |
-| `npm run test:engine` | Draai de standalone conjugatie-engine tests (185 cases) |
+| `npm run test` | Draai Vitest unit tests (63 tests) |
+| `npm run test:engine` | Draai de standalone conjugatie-engine tests (403 cases) |
 | `npm run audit` | Controleer consistentie van data, tijden en formele regels |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run e2e` | Draai Playwright end-to-end tests |
@@ -79,8 +79,8 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (58 tests)
-npm run test:engine       # Conjugatie-engine tests (185 cases)
+npm run test              # Vitest unit tests (63 tests)
+npm run test:engine       # Conjugatie-engine tests (403 cases)
 npm run audit             # Consistentie-audit van data/tijden/regels
 npm run audit:storage     # Opslagfootprint (worst-case ~19 MB → IDB)
 npm run e2e               # Playwright end-to-end tests (29 tests)
@@ -92,8 +92,8 @@ npm run e2e               # Playwright end-to-end tests (29 tests)
 conjugato-web/
 ├── public/
 │   ├── content/
-│   │   ├── verbs_new.csv              # 637 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
-│   │   ├── example_sentences.csv      # 57 voorbeeldzinnen (cloze-modus)
+│   │   ├── verbs_new.csv              # 664 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
+│   │   ├── example_sentences.csv      # 150 voorbeeldzinnen (waarvan cloze-varianten)
 │   │   └── verbs_new.csv.bak          # backup van werkwoorden
 │   └── Vrolijke Spaanse Kat met Waaier.ico  # app-icoon (kat)
 ├── src/
@@ -153,15 +153,17 @@ loadVerbs() → loadSentences() → buildCards() → nextCard() → render() →
 ### Conjugatie-engine
 
 - **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met eindingen voor 29 tijden
-- **Stamveranderingen**: e→ie, o→ue, e→i, u→ue, o→u (indefinido 3s/3p)
+- **Orthografie**: -car→qu, -gar→gu, -zar→c, -cer/-cir→zc, -ger/-gir→j en -guir→g; -eer/-aer/-uir krijgen een y in indefinido 3s/3p en subjuntivo imperfecto (creyó, oyó, incluyó)
+- **Stamveranderingen**: e→ie, o→ue, e→i, u→ue, o→u; de e→i/o→u in pretérito/subjuntivo imperfecto geldt alléén bij -ir (durmió, pidió, pero contó)
 - **Onregelmatige 1e persoon**: go/zc/gu-g (tener→tengo, conocer→conozco, seguir→sigo)
-- **Volledig onregelmatige werkwoorden**: per-vorm tabellen (ser, estar, ir, haber, hacer, decir, poder, querer, saber, poner, salir, traer, ver, oír, leer)
-- **Samengestelde tijden**: haber + participio (he hablado, había comido, enz.)
+- **Sterke pretérito**: tuve/tuvo, vine/vino, hube/hubo (ook bij afgeleiden als obtener en retener)
+- **Volledig onregelmatige werkwoorden**: per-vorm tabellen (ser, estar, ir, haber, hacer, decir, poder, querer, saber, poner, salir, traer, ver, oír, leer, dar, caber, andar, oler, errar, reír), met prefix-bewuste afgeleiden (suponer, deshacer, prever, satisfacer, …) en een -ra→-se-fallback
+- **Samengestelde tijden**: haber + participio (he hablado, había comido, enz.); onregelmatige participia zoals reído, sonreído en previsto
 - **Imperativo negativo**: "no" + subjuntivo presente (no hables)
 - **Subjuntivo futuro**: gevormd uit de 3e persoon meervoud van het pretérito indefinido (hablaron → hablare, habláremos)
 - **Reflexieve werkwoorden**: pronomen worden door de engine geproduceerd (me lavo, lávate, lavándose)
 - **Progresieve tijden**: `estar` + gerundio (estoy hablando, nos lavábamos → nos estábamos lavando)
-- **Onregelmatige participia**: 45 (abierto, escrito, muerto, roto, vuelto, enz.)
+- **Onregelmatige participia**: 45+ (abierto, escrito, muerto, roto, vuelto, enz.)
 
 ### Spaced repetition (SM-2)
 
@@ -183,7 +185,7 @@ Grading: Again (0), Hard (1), Good (2), Easy (3).
 - **Herstel**: bij een opslagfout toont de app een toast met een directe "Exporteer voortgang"-actie
 - **Export/Import**: JSON backup via instellingen (versie 2, inclusief volledige kaarten)
 
-Worst-case: 637 werkwoorden × 29 tijden × 6 personen = 110.838 kaarten ≈ 19 MB SR-state. Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
+Worst-case: 664 werkwoorden × 29 tijden × 6 personen = 115.536 kaarten ≈ 19,8 MB SR-state (gemeten door `npm run audit:storage`). Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
 
 ### Lokale inzichten
 

@@ -636,3 +636,30 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 635,votar,stemmen,1,regular,635,false
 636,yacer,liggen,2,regular,636,false
 637,zambullirse,"duiken, plonsen",4,regular,637,false
+638,haber,"hebben (hulpwerkwoord)",2,fully_irregular,638,false
+639,cambiar,veranderen,1,regular,639,false
+640,cantar,zingen,1,regular,640,false
+641,tejer,weven,1,regular,641,false
+642,girar,draaien,1,regular,642,false
+643,arrancar,"uittrekken, wegrijden",1,regular,643,false
+644,arrastrar,slepen,1,regular,644,false
+645,atrapar,vangen,1,regular,645,false
+646,solicitar,aanvragen,1,regular,646,false
+647,suplicar,smeken,1,regular,647,false
+648,reclamar,"eisen, klagen",1,regular,648,false
+649,segregar,afscheiden,1,regular,649,false
+650,envolver,"wikkelen, insluiten",2,stem_change_o_ue,650,false
+651,revolver,roeren,2,stem_change_o_ue,651,false
+652,excluir,uitsluiten,3,regular,652,false
+653,emitir,"uitzenden, uitvaardigen",3,regular,653,false
+654,digerir,verteren,3,stem_change_e_ie,654,false
+655,ingerir,innemen,3,stem_change_e_ie,655,false
+656,mostrarse,"zich tonen, blijken",4,stem_change_o_ue,656,false
+657,preocuparse,zich zorgen maken,4,regular,657,false
+658,sostener,ondersteunen,2,go_verb,658,false
+659,retener,vasthouden,2,go_verb,659,false
+660,marcharse,vertrekken,4,regular,660,false
+661,alejarse,zich verwijderen,4,regular,661,false
+662,presentarse,"zich voorstellen, verschijnen",4,regular,662,false
+663,ofrecerse,zich aanbieden,4,regular,663,false
+664,interesarse,zich interesseren,4,regular,664,false

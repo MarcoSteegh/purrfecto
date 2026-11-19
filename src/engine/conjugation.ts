@@ -295,6 +295,15 @@ const INDEF_ERIR: Endings = {
   [P.Vosotros]: 'isteis',
   [P.Ellos]: 'ieron',
 };
+/** Sterke pretérito-op sterke stam: tuve/tuvo, vine/vino, hice/hizo. */
+const INDEF_STRONG: Endings = {
+  [P.Yo]: 'e',
+  [P.Tu]: 'iste',
+  [P.El]: 'o',
+  [P.Nosotros]: 'imos',
+  [P.Vosotros]: 'isteis',
+  [P.Ellos]: 'ieron',
+};
 const IMPERF_AR: Endings = {
   [P.Yo]: 'aba',
   [P.Tu]: 'abas',
@@ -826,11 +835,16 @@ export class ConjugationEngine {
 
     const endings = ENDINGS_FOR[tenseKey]?.[kind];
     if (!endings) return null;
-    const suffix = endings[person];
+    let suffix = endings[person];
     if (suffix === undefined) return null; // bv. imperativo yo
 
     const change = changeFor(verb.irregularity_type, tenseKey, group);
     const tv = tenerVenirStem(inf);
+    // De pretérito van tener/venir (en afgeleiden) gebruikt sterke uitgangen
+    // op de tuv-/vin-stam: tuve/tuviste/tuvo, vine/viniste/vino.
+    if (tv && tenseKey === 'indicativo_preterito_indefinido') {
+      suffix = INDEF_STRONG[person];
+    }
     let stem = inf.slice(0, -2);
 
     const isYo = person === Person.Yo;

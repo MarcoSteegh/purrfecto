@@ -3,6 +3,22 @@
 Alle noemenswaardige wijzigingen in Purrfecto worden hier vastgelegd.
 Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de versies volgen [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Toegevoegd
+
+- 27 werkwoorden (664 in totaal), waaronder `haber`, `envolver`, `revolver`, `sostener`, `retener`, `excluir`, `emitir` en een aantal reflexieve werkwoorden.
+- Cloze-modus is nu volledig functioneel: 93 cloze-zinnen (150 in totaal) en de kaart kiest alleen een zin waarvan het verwachte antwoord écht in de zin voorkomt. De schakelaar werkt direct zonder herladen en na onthullen verschijnt de volledige zin.
+- Vijf extra standaardtijden: pretérito imperfecto, futuro simple, condicional simple, subjuntivo presente en pretérito perfecto (*Aanbevolen* = 8 basis-tijden). Bestaande gebruikers houden hun opgeslagen keuze; er is geen storage-versiebump.
+- Uitgebreide regressiecases voor de engine (403 cases) en een unit-test voor cloze-selectie; e2e-asserties voor het cloze-invulveld en de nieuwe preset.
+
+### Gewijzigd
+
+- Engine-correcties: orthografie (-car/-gar/-zar, -cer/-cir, -ger/-gir, -guir, -uir), y-invoeging bij -eer/-aer/-uir, gerundio, participio, futuro/condicional, stamverandering in pretérito/subjuntivo imperfecto alléén bij -ir, ontkennende imperatief van ser/estar/ir en prefix-bewuste onregelmatige afgeleiden.
+- Nieuwe onregelmatige tabellen (dar, caber, andar, oler, errar, reír), een -ra→-se-fallback en 25 metadata-correcties in `verbs_new.csv`.
+- Sterke pretérito van `tener`/`venir` en afgeleiden gecorrigeerd naar *tuve/tuvo* en *vine/vino*.
+- Documentatie en worst-case opslagcijfers bijgewerkt (115.536 kaarten ≈ 19,8 MB, nog steeds IndexedDB).
+
 ## [0.2.0] - 2026-11-18
 
 ### Toegevoegd

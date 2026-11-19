@@ -56,3 +56,96 @@ verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
 19,seguir,Sigo tus consejos.,Ik volg jouw advies.,1,false
 19,seguir,¿Sigues el mapa?,Volg jij de kaart?,1,false
 19,seguir,Siguen al profesor.,Ze volgen de leraar.,1,false
+1,hablar,Hablo español todos los días.,Ik spreek elke dag Spaans.,1,true
+1,hablar,¿Hablas inglés?,Spreek jij Engels?,1,true
+1,hablar,Hablamos mucho en clase.,We spreken veel in de les.,1,true
+2,comer,Como manzanas.,Ik eet appels.,1,true
+2,comer,¿Comes carne?,Eet jij vlees?,1,true
+2,comer,Comemos pizza los viernes.,We eten pizza op vrijdag.,1,true
+3,vivir,Vivo en Madrid.,Ik woon in Madrid.,1,true
+3,vivir,¿Vives en un piso?,Woon jij in een appartement?,1,true
+3,vivir,Viven en un pueblo grande.,Ze wonen in een groot dorp.,1,true
+4,ser,Soy español.,Ik ben Spaans.,1,true
+4,ser,¿Eres estudiante?,Ben jij student?,1,true
+4,ser,Son mis amigos.,Ze zijn mijn vrienden.,1,true
+5,estar,Estoy en casa.,Ik ben thuis.,1,true
+5,estar,¿Estás bien?,Gaat het goed met je?,1,true
+5,estar,Estamos en el parque.,We zijn in het park.,1,true
+6,tener,Tengo dos perros.,Ik heb twee honden.,1,true
+6,tener,¿Tienes libro?,Heb jij een boek?,1,true
+6,tener,Tienen mucho trabajo.,Ze hebben veel werk.,1,true
+7,hacer,Hago mi tarea.,Ik maak mijn huiswerk.,1,true
+7,hacer,¿Haces deporte?,Doe jij aan sport?,1,true
+7,hacer,Hacemos ejercicio.,We doen oefeningen.,1,true
+8,decir,Digo la verdad.,Ik zeg de waarheid.,1,true
+8,decir,¿Dices algo?,Zeg jij iets?,1,true
+8,decir,Dicen que llueve.,Ze zeggen dat het regent.,1,true
+9,poder,Puedo ayudar.,Ik kan helpen.,1,true
+9,poder,¿Puedes venir?,Kun jij komen?,1,true
+9,poder,Pueden hablar español.,Ze kunnen Spaans spreken.,1,true
+10,querer,Quiero café.,Ik wil koffie.,1,true
+10,querer,¿Quieres ayuda?,Wil jij hulp?,1,true
+10,querer,Quieren viajar.,Ze willen reizen.,1,true
+11,saber,Sé la respuesta.,Ik weet het antwoord.,1,true
+11,saber,¿Sabes nadar?,Kun jij zwemmen?,1,true
+11,saber,Saben mucho.,Ze weten veel.,1,true
+12,venir,Vengo de México.,Ik kom uit Mexico.,1,true
+12,venir,¿Vienes a la fiesta?,Kom jij naar het feest?,1,true
+12,venir,Vienen mañana.,Ze komen morgen.,1,true
+13,salir,Salgo con amigos.,Ik ga uit met vrienden.,1,true
+13,salir,¿Sales esta noche?,Ga jij vanavond uit?,1,true
+13,salir,Salimos a las ocho.,We gaan om acht uur.,1,true
+14,poner,Pongo la mesa.,Ik dek de tafel.,1,true
+14,poner,¿Pones la lavadora?,Zet jij de wasmachine aan?,1,true
+14,poner,Ponen la mesa en el comedor.,Ze dekken de tafel in de eetkamer.,1,true
+15,jugar,Juego al fútbol.,Ik speel voetbal.,1,true
+15,jugar,¿Juegas al tenis?,Speel jij tennis?,1,true
+15,jugar,Juegan en el parque.,Ze spelen in het park.,1,true
+16,pedir,Pido un café.,Ik vraag om koffie.,1,true
+16,pedir,¿Pides permiso?,Vraag jij om toestemming?,1,true
+16,pedir,Piden ayuda.,Ze vragen om hulp.,1,true
+17,dormir,Duermo ocho horas.,Ik slaap acht uur.,1,true
+17,dormir,¿Duermes bien?,Slaap jij goed?,1,true
+17,dormir,Duerme mucho.,Hij slaapt veel.,1,true
+18,empezar,Empiezo el curso.,Ik begin de cursus.,1,true
+18,empezar,¿Empiezas a estudiar?,Begin jij te studeren?,1,true
+18,empezar,Empiezan a las nueve.,Ze beginnen om negen uur.,1,true
+19,seguir,Sigo tus consejos.,Ik volg jouw advies.,1,true
+19,seguir,¿Sigues el mapa?,Volg jij de kaart?,1,true
+19,seguir,Siguen al profesor.,Ze volgen de leraar.,1,true
+1,hablar,"Ayer hablé con María.",Gisteren sprak ik met María.,2,true
+1,hablar,"Antes hablaba mucho.",Vroeger sprak ik veel.,3,true
+1,hablar,"Mañana hablaré con Juan.",Morgen zal ik met Juan praten.,4,true
+1,hablar,"Yo hablaría más despacio.",Ik zou langzamer praten.,5,true
+1,hablar,"Espero que hable.",Ik hoop dat hij spreekt.,6,true
+1,hablar,"Ya he hablado con él.",Ik heb al met hem gesproken.,9,true
+2,comer,"Ayer comí pescado.",Gisteren at ik vis.,2,true
+2,comer,"De niño comía mucho.",Als kind at ik veel.,3,true
+2,comer,"Mañana comeré aquí.",Morgen eet ik hier.,4,true
+2,comer,"Yo comería menos.",Ik zou minder eten.,5,true
+2,comer,"Quiero que coma.",Ik wil dat hij eet.,6,true
+2,comer,"Ya he comido.",Ik heb al gegeten.,9,true
+3,vivir,"El año pasado viví en Sevilla.",Vorig jaar woonde ik in Sevilla.,2,true
+3,vivir,"Antes vivía en el campo.",Vroeger woonde ik op het platteland.,3,true
+3,vivir,"Siempre viviré aquí.",Ik zal hier altijd wonen.,4,true
+3,vivir,"Yo viviría en Madrid.",Ik zou in Madrid wonen.,5,true
+3,vivir,"Quiero que viva aquí.",Ik wil dat hij hier woont.,6,true
+3,vivir,"He vivido mucho tiempo aquí.",Ik heb hier lang gewoond.,9,true
+4,ser,"Ayer fui al cine.",Gisteren ging ik naar de film.,2,true
+4,ser,"Antes era pequeño.",Vroeger was ik klein.,3,true
+4,ser,"Mañana seré médico.",Morgen ben ik arts.,4,true
+4,ser,"Yo sería feliz.",Ik zou gelukkig zijn.,5,true
+4,ser,"Quiero que sea fácil.",Ik wil dat het makkelijk is.,6,true
+4,ser,"Siempre he sido amable.",Ik ben altijd vriendelijk geweest.,9,true
+5,estar,"Ayer estuve en casa.",Gisteren was ik thuis.,2,true
+5,estar,"Estaba cansado.",Ik was moe.,3,true
+5,estar,"Mañana estaré aquí.",Morgen ben ik hier.,4,true
+5,estar,"Yo estaría mejor.",Ik zou me beter voelen.,5,true
+5,estar,"Quiero que esté bien.",Ik wil dat hij gezond is.,6,true
+5,estar,"He estado en Roma.",Ik ben in Rome geweest.,9,true
+6,tener,"Ayer tuve un problema.",Gisteren had ik een probleem.,2,true
+6,tener,"Antes tenía un coche.",Vroeger had ik een auto.,3,true
+6,tener,"Mañana tendré tiempo.",Morgen heb ik tijd.,4,true
+6,tener,"Yo tendría más tiempo.",Ik zou meer tijd hebben.,5,true
+6,tener,"Quiero que tenga cuidado.",Ik wil dat hij voorzichtig is.,6,true
+6,tener,"He tenido mucho trabajo.",Ik heb veel werk gehad.,9,true
