@@ -10,6 +10,149 @@ interface Endings {
 
 const P = Person;
 
+/** Verwijder accenten/diéresis zodat uitgangen betrouwbaar vergeleken kunnen worden
+ *  (reír → reir, oír → oir). De infinitief zelf blijft ongewijzigd. */
+const ACCENT_FOLD: Record<string, string> = {
+  á: 'a',
+  é: 'e',
+  í: 'i',
+  ó: 'o',
+  ú: 'u',
+  ü: 'u',
+  Á: 'A',
+  É: 'E',
+  Í: 'I',
+  Ó: 'O',
+  Ú: 'U',
+  Ü: 'U',
+};
+
+export function deaccent(value: string): string {
+  return value.replace(/[áéíóúüÁÉÍÓÚÜ]/g, (c) => ACCENT_FOLD[c] ?? c);
+}
+
+/** Eerste klinker van een uitgang (accenten genegeerd): 'é' → 'e', 'ieron' → 'i'. */
+function firstVowel(suffix: string): string {
+  return deaccent(suffix).match(/[aeiou]/)?.[0] ?? '';
+}
+
+/**
+ * Spellingaanpassingen van de stam vóór bepaalde uitgangen. Spaans houdt de
+ * klank gelijk door de medeklinker te wisselen:
+ *   -car → qu, -gar → gu, -zar → c, -guar → gü (vóór e)
+ *   -ger/-gir → j, -cer/-cir → zc (na klinker) of z, -quir → c (vóór a/o)
+ * Geldt alleen in de pretérito (1e persoon), de subjuntivo presente en de
+ * gebiedende wijs — niet in bv. de indefinido 3s (cogió, niet cojó).
+ */
+function applyOrthography(
+  stem: string,
+  d: string,
+  tenseKey: string,
+  person: Person,
+  suffix: string
+): string {
+  const isPresYo = tenseKey === 'indicativo_presente' && person === P.Yo;
+  const isIndefYo = tenseKey === 'indicativo_preterito_indefinido' && person === P.Yo;
+  const isSubjPres = tenseKey === 'subjuntivo_presente';
+  const isImp = tenseKey === 'imperativo_afirmativo';
+  if (!(isPresYo || isIndefYo || isSubjPres || isImp)) return stem;
+
+  const v = firstVowel(suffix);
+  if (v === 'e') {
+    if (d.endsWith('car')) return stem.slice(0, -1) + 'qu';
+    if (d.endsWith('gar')) return stem.slice(0, -1) + 'gu';
+    if (d.endsWith('zar')) return stem.slice(0, -1) + 'c';
+    if (d.endsWith('guar')) return stem.slice(0, -2) + 'gü';
+  } else if (v === 'a' || v === 'o') {
+    if (d.endsWith('ger') || d.endsWith('gir')) return stem.slice(0, -1) + 'j';
+    if (d.endsWith('cer') || d.endsWith('cir')) {
+      const before = d.slice(-4, -3);
+      return /[aeiou]/.test(before) ? stem.slice(0, -1) + 'zc' : stem.slice(0, -1) + 'z';
+    }
+    if (d.endsWith('quir')) return stem.slice(0, -2) + 'c';
+  }
+  return stem;
+}
+
+/** -iar/-uar-werkwoorden met klemtoon op de i/u (enviar → envío, actuar → actúo). */
+const IAR_UAR_ACCENT = new Set([
+  'enviar',
+  'esquiar',
+  'guiar',
+  'variar',
+  'confiar',
+  'criar',
+  'vaciar',
+  'liar',
+  'actuar',
+  'continuar',
+  'efectuar',
+  'evacuar',
+  'graduar',
+  'situar',
+]);
+
+/** Sterke pretérito-stam + uitgangen van -ducir-werkwoorden (conducir → conduje). */
+const DUCIR_ENDINGS: Record<string, Record<number, string>> = {
+  indicativo_preterito_indefinido: { 1: 'e', 2: 'iste', 3: 'o', 4: 'imos', 5: 'isteis', 6: 'eron' },
+  subjuntivo_preterito_imperfecto_ra: {
+    1: 'era',
+    2: 'eras',
+    3: 'era',
+    4: 'éramos',
+    5: 'erais',
+    6: 'eran',
+  },
+  subjuntivo_preterito_imperfecto_se: {
+    1: 'ese',
+    2: 'eses',
+    3: 'ese',
+    4: 'ésemos',
+    5: 'eseis',
+    6: 'esen',
+  },
+};
+
+/**
+ * Werkwoorden met een klinker-eindigende stam die in de pretérito een 'y'
+ * invoegen (-eer, -aer en -uir, maar niet -iar/-uar). creer → creyó/creyeron,
+ * construir → construyó/construyeron, caer → cayó/cayeron.
+ */
+const VOWEL_INDEF: Record<number, string> = {
+  1: 'í',
+  2: 'iste',
+  3: 'yó',
+  4: 'imos',
+  5: 'isteis',
+  6: 'yeron',
+};
+const VOWEL_SUBJ_RA: Record<number, string> = {
+  1: 'yera',
+  2: 'yeras',
+  3: 'yera',
+  4: 'yéramos',
+  5: 'yerais',
+  6: 'yeran',
+};
+const VOWEL_SUBJ_SE: Record<number, string> = {
+  1: 'yese',
+  2: 'yeses',
+  3: 'yese',
+  4: 'yésemos',
+  5: 'yeseis',
+  6: 'yesen',
+};
+
+/** -uir (niet -guir): invoeging van 'y' in presente/subjuntivo/imperativo. */
+function isUirVerb(inf: string): boolean {
+  return inf.endsWith('uir') && !inf.endsWith('guir');
+}
+
+/** -eer/-aer/-uir: 'y' in de pretérito (3s/3p) en het subjuntivo imperfecto. */
+function isYVowelVerb(inf: string): boolean {
+  return isUirVerb(inf) || inf.endsWith('eer') || inf.endsWith('aer');
+}
+
 const PRESENT_ENDINGS: Record<'ar' | 'er' | 'ir', Endings> = {
   ar: {
     [P.Yo]: 'o',
@@ -190,11 +333,12 @@ function changeFor(
   const isPresentLike =
     tenseKey === 'indicativo_presente' ||
     tenseKey === 'subjuntivo_presente' ||
-    tenseKey === 'subjuntivo_preterito_imperfecto_ra' ||
-    tenseKey === 'subjuntivo_preterito_imperfecto_se' ||
     tenseKey === 'imperativo_afirmativo' ||
     tenseKey === 'imperativo_negativo';
   const isIndef = tenseKey === 'indicativo_preterito_indefinido';
+  const isSubjPreterito =
+    tenseKey === 'subjuntivo_preterito_imperfecto_ra' ||
+    tenseKey === 'subjuntivo_preterito_imperfecto_se';
 
   // genieksleutel: welk soort stamverandering
   // (gu_g alleen bij echte gu-verben zoals seguir/conseguir — type bevat 'gu'
@@ -208,12 +352,15 @@ function changeFor(
   else if (irr.includes('zc')) base = 'zc';
   else if (irr.includes('go_verb')) base = 'go';
 
-  if (isIndef) {
-    if (verbGroup !== 3 && !(base === 'o_ue' || base === 'e_i')) return undefined;
-    // dormir/morir → o→u ; pedir/... → e→i (alleen 3s/3p)
+  // In de pretérito (indefinido én subjuntivo imperfecto) geldt de
+  // stamverandering uitsluitend bij -ir-werkwoorden (groep 3): pensar → pensó
+  // (geen verandering), maar sentir → sintió/sintiera en dormir →
+  // durmió/durmiera.
+  if (isIndef || isSubjPreterito) {
+    if (verbGroup !== 3) return undefined;
     if (base === 'o_ue') return 'o_u';
-    if (base === 'e_i') return 'e_i';
-    if (base === 'gu_g') return 'e_i';
+    if (base === 'e_ie') return 'e_i';
+    if (base === 'e_i' || base === 'gu_g') return 'e_i';
     return undefined;
   }
   if (!isPresentLike) return undefined;
@@ -379,9 +526,14 @@ function getParticiple(infinitive: string): string | null {
   // Strip optionele reflexieve 'se' voor participio-berekening (lavarse → lavar → lavado)
   const base = infinitive.endsWith('se') ? infinitive.slice(0, -2) : infinitive;
   const stem = base.slice(0, -2);
-  const ending = base.slice(-2);
+  const ending = deaccent(base.slice(-2));
   if (ending === 'ar') return stem + 'ado';
-  if (ending === 'er' || ending === 'ir') return stem + 'ido';
+  if (ending === 'er' || ending === 'ir') {
+    // -aer/-eer/-oír/-eír krijgen een accent op de i (caído, leído, oído, reído);
+    // -uir-werkwoorden niet (construido, huido).
+    if (!base.endsWith('uir') && /([aeo]er|[eo]ír)$/.test(base)) return stem + 'ído';
+    return stem + 'ido';
+  }
   return null;
 }
 
@@ -389,31 +541,34 @@ function getParticiple(infinitive: string): string | null {
 function gerundioFor(verb: Verb): string | null {
   const base = bareInfinitive(verb);
   const stem = base.slice(0, -2);
-  const ending = base
-    .slice(-2)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+  const ending = deaccent(base.slice(-2));
   if (ending === 'ar') return stem + 'ando';
   if (ending !== 'er' && ending !== 'ir') return null;
 
+  if (base === 'ir') return 'yendo';
+  if (base === 'ser') return 'siendo';
+  if (base === 'poder') return 'pudiendo';
+  // reír → riendo, freír → friendo, sonreír → sonriendo (e→i + -endo)
+  if (base.endsWith('eír')) return stem.slice(0, -1) + 'iendo';
+
   const irr = verb.irregularity_type ?? '';
   let gStem = stem;
-  if (base === 'ir') return 'yendo';
-  if (base === 'poder') return 'pudiendo';
-  // freír → friendo, reír → riendo
-  if (base.endsWith('eír')) gStem = gStem.slice(0, -1);
-  if (irr.includes('e_i') || irr.includes('e_i_gu')) {
-    const idx = gStem.lastIndexOf('e');
-    if (idx !== -1) gStem = gStem.slice(0, idx) + 'i' + gStem.slice(idx + 1);
-  } else if (irr.includes('o_ue')) {
-    const idx = gStem.lastIndexOf('o');
-    if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
+  // e→i en o→u gelden uitsluitend bij -ir-werkwoorden (pensar → pensando,
+  // volver → volviendo, oler → oliendo blijven onveranderd).
+  if (ending === 'ir') {
+    if (irr.includes('e_i') || irr.includes('e_ie') || base === 'decir' || base.endsWith('venir')) {
+      const idx = gStem.lastIndexOf('e');
+      if (idx !== -1) gStem = gStem.slice(0, idx) + 'i' + gStem.slice(idx + 1);
+    } else if (irr.includes('o_ue') || base === 'morir') {
+      const idx = gStem.lastIndexOf('o');
+      if (idx !== -1) gStem = gStem.slice(0, idx) + 'u' + gStem.slice(idx + 1);
+    }
   }
   // -guir-werkwoorden houden de stomme u vóór de -iendo (seguir → siguiendo,
   // distinguir → distinguiendo); de 'u' is geen echte klinkeruitgang.
   if (base.endsWith('guir')) return gStem + 'iendo';
   // Werkwoorden op een klinker krijgen een 'y' tussen stam en -endo
-  // (leer → leyendo, traer → trayendo, oír → oyendo).
+  // (leer → leyendo, traer → trayendo, oír → oyendo, construir → construyendo).
   if (/[aeiouáéíóú]$/i.test(gStem)) return gStem + 'yendo';
   return gStem + 'iendo';
 }
@@ -443,22 +598,28 @@ const FUTURO_STEM_EXACT: Record<string, string> = {
   venir: 'vendr',
   decir: 'dir',
   haber: 'habr',
+  valer: 'valdr',
+  caber: 'cabr',
+  satisfacer: 'satisfar',
 };
 
 function futureStem(base: string): string | undefined {
   const exact = FUTURO_STEM_EXACT[base];
   if (exact) return exact;
+  // Let op: decir-afgeleiden (bendecir, predecir) hebben een *regelmatige*
+  // futuro (bendeciré) en staan daarom bewust niet in deze suffixlijst.
   const suffixes: [string, string][] = [
     ['tener', 'tendr'],
     ['venir', 'vendr'],
     ['poner', 'pondr'],
     ['hacer', 'har'],
-    ['decir', 'dir'],
     ['poder', 'podr'],
     ['saber', 'sabr'],
     ['querer', 'querr'],
     ['salir', 'saldr'],
     ['haber', 'habr'],
+    ['valer', 'valdr'],
+    ['caber', 'cabr'],
   ];
   for (const [suffix, stem] of suffixes) {
     if (base.endsWith(suffix) && base.length > suffix.length) {
@@ -539,7 +700,9 @@ export class ConjugationEngine {
       if (suffix === undefined) return null;
       // Onregelmatige stammen voor futuro/condicional (ook bij afgeleide werkwoorden)
       const irregularStem = futureStem(bareInfinitive(verb));
-      const base = irregularStem ?? bareInfinitive(verb);
+      // De infinitief is de futuro-stam; bij -ír-werkwoorden (oír, reír) vervalt
+      // het accent (oiré, reiré).
+      const base = irregularStem ?? deaccent(bareInfinitive(verb));
       const form = withReflexive(verb, tenseKey, person, `${base}${suffix}`);
       return {
         form,
@@ -594,7 +757,9 @@ export class ConjugationEngine {
     if (irrLookup) {
       return { ...irrLookup, form: withReflexive(verb, tenseKey, person, irrLookup.form) };
     }
-    if (verb.irregularity_type === 'fully_irregular') return null; // geen tabel → overslaan
+    // Geen tabel voor deze tijd/persoon: val terug op de reguliere logica.
+    // (Belangrijk voor bijv. de ontkennende imperatief van ser/estar/ir, die via
+    // het subjuntivo presente wordt gevormd.)
 
     // Imperativo negativo: "no" + subjuntivo presente
     if (tenseKey === 'imperativo_negativo') {
@@ -652,9 +817,10 @@ export class ConjugationEngine {
     // bijv. empezar staat op groep 2 maar eindigt op -ar, reflexieven op 4).
     const inf = baseInf;
     let group = 0;
-    if (inf.endsWith('ar')) group = 1;
-    else if (inf.endsWith('er')) group = 2;
-    else if (inf.endsWith('ir')) group = 3;
+    const infEnding = deaccent(inf);
+    if (infEnding.endsWith('ar')) group = 1;
+    else if (infEnding.endsWith('er')) group = 2;
+    else if (infEnding.endsWith('ir')) group = 3;
     const kind = KIND_BY_VERB_GROUP[group];
     if (!kind) return null;
 
@@ -664,7 +830,6 @@ export class ConjugationEngine {
     if (suffix === undefined) return null; // bv. imperativo yo
 
     const change = changeFor(verb.irregularity_type, tenseKey, group);
-    const irr = verb.irregularity_type ?? '';
     const tv = tenerVenirStem(inf);
     let stem = inf.slice(0, -2);
 
@@ -704,12 +869,20 @@ export class ConjugationEngine {
     const vowelChange =
       change && ['e_ie', 'o_ue', 'e_i', 'u_ue', 'o_u'].includes(change) ? change : undefined;
     if (vowelChange && !tv && gStem === null) {
-      const onlyThirdPerson =
-        tenseKey === 'indicativo_preterito_indefinido' &&
-        (vowelChange === 'e_i' || vowelChange === 'o_u');
-      if (onlyThirdPerson ? person === Person.El || person === Person.Ellos : !noChangePerson) {
-        stem = applyStemChange(stem, vowelChange, person);
-      }
+      const isIndef = tenseKey === 'indicativo_preterito_indefinido';
+      const isSubjPreterito =
+        tenseKey === 'subjuntivo_preterito_imperfecto_ra' ||
+        tenseKey === 'subjuntivo_preterito_imperfecto_se';
+      // In de indefinido geldt de verandering alleen in 3s/3p; in het
+      // subjuntivo imperfecto in alle personen (de vorm komt van de 3p-stam);
+      // elders in alle personen behalve nosotros/vosotros.
+      const onlyThirdPerson = isIndef && (vowelChange === 'e_i' || vowelChange === 'o_u');
+      const apply = onlyThirdPerson
+        ? person === Person.El || person === Person.Ellos
+        : isSubjPreterito
+          ? true
+          : !noChangePerson;
+      if (apply) stem = applyStemChange(stem, vowelChange, person);
     }
 
     // go-verben met stem change (tener→tienes, venir→vienes): e_ie in 2s/3s/3p
@@ -718,23 +891,66 @@ export class ConjugationEngine {
       stem = applyStemChange(stem, 'e_ie', person);
     }
 
+    // -ducir-werkwoorden: sterke pretérito-stam op -j (conducir → conduje).
+    const ducirEndings = inf.endsWith('ducir') ? DUCIR_ENDINGS[tenseKey] : undefined;
+    if (ducirEndings) stem = stem.slice(0, -1) + 'j';
+
+    // Klinker-eindigende stammen (-eer/-aer/-uir): 'y' in de pretérito (3s/3p)
+    // en het subjuntivo imperfecto (creyó, cayeron, construyó, construyera).
+    let yEndings: Record<number, string> | undefined;
+    if (isYVowelVerb(inf)) {
+      if (tenseKey === 'indicativo_preterito_indefinido') yEndings = VOWEL_INDEF;
+      else if (tenseKey === 'subjuntivo_preterito_imperfecto_ra') yEndings = VOWEL_SUBJ_RA;
+      else if (tenseKey === 'subjuntivo_preterito_imperfecto_se') yEndings = VOWEL_SUBJ_SE;
+    }
+
+    // -iar/-uar met klemtoon op de i/u (enviar → envío, actuar → actúo);
+    // niet in nosotros/vosotros (enviamos, actuáis).
+    if (
+      IAR_UAR_ACCENT.has(inf) &&
+      !noChangePerson &&
+      (tenseKey === 'indicativo_presente' ||
+        tenseKey === 'subjuntivo_presente' ||
+        tenseKey === 'imperativo_afirmativo')
+    ) {
+      stem = accentLastStemVowel(stem);
+    }
+
     // 2. 1s-afwijkingen: go / zc (combinatie met stamverandering mogelijk)
-    let finalSuffix = suffix;
+    let finalSuffix = ducirEndings?.[person] ?? yEndings?.[person] ?? suffix;
+    // -uir: 'y' invoegen vóór klinkeruitgangen (construyo, construya, construyamos).
+    if (
+      isUirVerb(inf) &&
+      (tenseKey === 'indicativo_presente' ||
+        tenseKey === 'subjuntivo_presente' ||
+        tenseKey === 'imperativo_afirmativo') &&
+      firstVowel(finalSuffix) !== 'i'
+    ) {
+      finalSuffix = 'y' + finalSuffix;
+    }
+
+    // go-verben: caer/traer → -igo, overige → -go (ook in subjuntivo/imperativo).
+    const vowelStemGo = /[aeiouáéíóú]er$/i.test(inf);
     let explanation = '';
-    if (gStem !== null) {
+    if (ducirEndings) {
+      explanation = `Onregelmatige -ducir-stam (${verb.infinitive} → ${stem}${finalSuffix}).`;
+    } else if (yEndings) {
+      explanation = `Klinkerstam met 'y' (${verb.infinitive} → ${stem}${finalSuffix}).`;
+    } else if (gStem !== null) {
       explanation = `-guirwerkwoord: stam "${stem}" + "${finalSuffix}" (${inf} → ${stem}${finalSuffix}).`;
     } else if (change === 'go' && isYo && tenseKey === 'indicativo_presente') {
-      finalSuffix = 'go';
-      explanation = `Onregelmatige -go vervoeging in 1e persoon (${verb.infinitive} → ${stem}go).`;
+      finalSuffix = vowelStemGo ? 'igo' : 'go';
+      explanation = `Onregelmatige -go vervoeging in 1e persoon (${verb.infinitive} → ${stem}${finalSuffix}).`;
     } else if (
-      irr.includes('zc') &&
-      isYo &&
-      tenseKey === 'indicativo_presente' &&
-      /c[eé]r$|cir$/.test(inf)
+      change === 'go' &&
+      !tv &&
+      (tenseKey === 'subjuntivo_presente' ||
+        (tenseKey === 'imperativo_afirmativo' &&
+          person !== Person.Tu &&
+          person !== Person.Vosotros))
     ) {
-      // z→c: conocer → conozco (stam 'conoc' + z + c)
-      stem = stem.slice(0, -1) + 'zc';
-      explanation = `z → c voor 1e persoon (${verb.infinitive} → ${stem}o).`;
+      stem += vowelStemGo ? 'ig' : 'g';
+      explanation = `Onregelmatige -g-stam (${verb.infinitive} → ${stem}${finalSuffix}).`;
     } else {
       explanation = explanationFor(
         verb,
@@ -745,6 +961,9 @@ export class ConjugationEngine {
         stem
       );
     }
+
+    // 3. Spellingaanpassingen van de stam (c→qu, g→gu, z→c, g→j, c→zc).
+    stem = applyOrthography(stem, inf, tenseKey, person, finalSuffix);
 
     const formalExplanation =
       `${STEM_CHANGE_RULES[change ?? ''] ?? ''} ${TENSE_RULES[tenseKey] ?? ''}`.trim();

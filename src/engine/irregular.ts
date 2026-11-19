@@ -1,4 +1,4 @@
-import { Person } from '../types';
+import { Person, ALL_PERSONS } from '../types';
 import { TENSE_RULES } from '../formalRules';
 
 /**
@@ -683,7 +683,7 @@ const PONER_SUBJ_RA = {
   [P.Ellos]: 'pusieran',
 };
 const PONER_IMP: Partial<Record<Person, string>> = {
-  [P.Tu]: 'pon',
+  [P.Tu]: 'pón',
   [P.El]: 'ponga',
   [P.Nosotros]: 'pongamos',
   [P.Vosotros]: 'poned',
@@ -1015,6 +1015,213 @@ const LEER_IMP: Partial<Record<Person, string>> = {
   [P.Ellos]: 'lean',
 };
 
+/*──────────────────── dar ────────────────────*/
+const DAR_PRES = {
+  [P.Yo]: 'doy',
+  [P.Tu]: 'das',
+  [P.El]: 'da',
+  [P.Nosotros]: 'damos',
+  [P.Vosotros]: 'dais',
+  [P.Ellos]: 'dan',
+};
+const DAR_INDEF = {
+  [P.Yo]: 'di',
+  [P.Tu]: 'diste',
+  [P.El]: 'dio',
+  [P.Nosotros]: 'dimos',
+  [P.Vosotros]: 'disteis',
+  [P.Ellos]: 'dieron',
+};
+const DAR_SUBJ = {
+  [P.Yo]: 'dé',
+  [P.Tu]: 'des',
+  [P.El]: 'dé',
+  [P.Nosotros]: 'demos',
+  [P.Vosotros]: 'deis',
+  [P.Ellos]: 'den',
+};
+const DAR_SUBJ_RA = {
+  [P.Yo]: 'diera',
+  [P.Tu]: 'dieras',
+  [P.El]: 'diera',
+  [P.Nosotros]: 'diéramos',
+  [P.Vosotros]: 'dierais',
+  [P.Ellos]: 'dieran',
+};
+const DAR_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'da',
+  [P.El]: 'dé',
+  [P.Nosotros]: 'demos',
+  [P.Vosotros]: 'dad',
+  [P.Ellos]: 'den',
+};
+
+/*──────────────────── caber ────────────────────*/
+const CABER_PRES = {
+  [P.Yo]: 'quepo',
+  [P.Tu]: 'cabes',
+  [P.El]: 'cabe',
+  [P.Nosotros]: 'cabemos',
+  [P.Vosotros]: 'cabéis',
+  [P.Ellos]: 'caben',
+};
+const CABER_INDEF = {
+  [P.Yo]: 'cupe',
+  [P.Tu]: 'cupiste',
+  [P.El]: 'cupo',
+  [P.Nosotros]: 'cupimos',
+  [P.Vosotros]: 'cupisteis',
+  [P.Ellos]: 'cupieron',
+};
+const CABER_FUT = {
+  [P.Yo]: 'cabré',
+  [P.Tu]: 'cabrás',
+  [P.El]: 'cabrá',
+  [P.Nosotros]: 'cabremos',
+  [P.Vosotros]: 'cabréis',
+  [P.Ellos]: 'cabrán',
+};
+const CABER_COND = {
+  [P.Yo]: 'cabría',
+  [P.Tu]: 'cabrías',
+  [P.El]: 'cabría',
+  [P.Nosotros]: 'cabríamos',
+  [P.Vosotros]: 'cabríais',
+  [P.Ellos]: 'cabrían',
+};
+const CABER_SUBJ = {
+  [P.Yo]: 'quepa',
+  [P.Tu]: 'quepas',
+  [P.El]: 'quepa',
+  [P.Nosotros]: 'quepamos',
+  [P.Vosotros]: 'quepáis',
+  [P.Ellos]: 'quepan',
+};
+const CABER_SUBJ_RA = {
+  [P.Yo]: 'cupiera',
+  [P.Tu]: 'cupieras',
+  [P.El]: 'cupiera',
+  [P.Nosotros]: 'cupiéramos',
+  [P.Vosotros]: 'cupierais',
+  [P.Ellos]: 'cupieran',
+};
+const CABER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'cabe',
+  [P.El]: 'quepa',
+  [P.Nosotros]: 'quepamos',
+  [P.Vosotros]: 'cabed',
+  [P.Ellos]: 'quepan',
+};
+
+/*──────────────────── andar ────────────────────*/
+const ANDAR_INDEF = {
+  [P.Yo]: 'anduve',
+  [P.Tu]: 'anduviste',
+  [P.El]: 'anduvo',
+  [P.Nosotros]: 'anduvimos',
+  [P.Vosotros]: 'anduvisteis',
+  [P.Ellos]: 'anduvieron',
+};
+const ANDAR_SUBJ_RA = {
+  [P.Yo]: 'anduviera',
+  [P.Tu]: 'anduvieras',
+  [P.El]: 'anduviera',
+  [P.Nosotros]: 'anduviéramos',
+  [P.Vosotros]: 'anduvierais',
+  [P.Ellos]: 'anduvieran',
+};
+
+/*──────────────────── oler ────────────────────*/
+const OLER_PRES = {
+  [P.Yo]: 'huelo',
+  [P.Tu]: 'hueles',
+  [P.El]: 'huele',
+  [P.Nosotros]: 'olemos',
+  [P.Vosotros]: 'oléis',
+  [P.Ellos]: 'huelen',
+};
+const OLER_SUBJ = {
+  [P.Yo]: 'huela',
+  [P.Tu]: 'huelas',
+  [P.El]: 'huela',
+  [P.Nosotros]: 'olamos',
+  [P.Vosotros]: 'oláis',
+  [P.Ellos]: 'huelan',
+};
+const OLER_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'huele',
+  [P.El]: 'huela',
+  [P.Nosotros]: 'olamos',
+  [P.Vosotros]: 'oled',
+  [P.Ellos]: 'huelan',
+};
+
+/*──────────────────── errar ────────────────────*/
+const ERRAR_PRES = {
+  [P.Yo]: 'yerro',
+  [P.Tu]: 'yerras',
+  [P.El]: 'yerra',
+  [P.Nosotros]: 'erramos',
+  [P.Vosotros]: 'erráis',
+  [P.Ellos]: 'yerran',
+};
+const ERRAR_SUBJ = {
+  [P.Yo]: 'yerre',
+  [P.Tu]: 'yerres',
+  [P.El]: 'yerre',
+  [P.Nosotros]: 'erremos',
+  [P.Vosotros]: 'erréis',
+  [P.Ellos]: 'yerren',
+};
+const ERRAR_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'yerra',
+  [P.El]: 'yerre',
+  [P.Nosotros]: 'erremos',
+  [P.Vosotros]: 'errad',
+  [P.Ellos]: 'yerren',
+};
+
+/*──────────────────── reír ────────────────────*/
+const REIR_PRES = {
+  [P.Yo]: 'río',
+  [P.Tu]: 'ríes',
+  [P.El]: 'ríe',
+  [P.Nosotros]: 'reímos',
+  [P.Vosotros]: 'reís',
+  [P.Ellos]: 'ríen',
+};
+const REIR_INDEF = {
+  [P.Yo]: 'reí',
+  [P.Tu]: 'reíste',
+  [P.El]: 'rió',
+  [P.Nosotros]: 'reímos',
+  [P.Vosotros]: 'reísteis',
+  [P.Ellos]: 'rieron',
+};
+const REIR_SUBJ = {
+  [P.Yo]: 'ría',
+  [P.Tu]: 'rías',
+  [P.El]: 'ría',
+  [P.Nosotros]: 'riamos',
+  [P.Vosotros]: 'riáis',
+  [P.Ellos]: 'rían',
+};
+const REIR_SUBJ_RA = {
+  [P.Yo]: 'riera',
+  [P.Tu]: 'rieras',
+  [P.El]: 'riera',
+  [P.Nosotros]: 'riéramos',
+  [P.Vosotros]: 'rierais',
+  [P.Ellos]: 'rieran',
+};
+const REIR_IMP: Partial<Record<Person, string>> = {
+  [P.Tu]: 'ríe',
+  [P.El]: 'ría',
+  [P.Nosotros]: 'riamos',
+  [P.Vosotros]: 'reíd',
+  [P.Ellos]: 'rían',
+};
+
 /*──────────────────── Tabellen ────────────────────*/
 const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, string>>>>> = {
   ser: {
@@ -1171,6 +1378,43 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
     subjuntivo_preterito_imperfecto_ra: LEER_SUBJ_RA,
     imperativo_afirmativo: LEER_IMP,
   },
+  dar: {
+    indicativo_presente: DAR_PRES,
+    indicativo_preterito_indefinido: DAR_INDEF,
+    subjuntivo_presente: DAR_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: DAR_SUBJ_RA,
+    imperativo_afirmativo: DAR_IMP,
+  },
+  caber: {
+    indicativo_presente: CABER_PRES,
+    indicativo_preterito_indefinido: CABER_INDEF,
+    indicativo_futuro_simple: CABER_FUT,
+    indicativo_condicional_simple: CABER_COND,
+    subjuntivo_presente: CABER_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: CABER_SUBJ_RA,
+    imperativo_afirmativo: CABER_IMP,
+  },
+  andar: {
+    indicativo_preterito_indefinido: ANDAR_INDEF,
+    subjuntivo_preterito_imperfecto_ra: ANDAR_SUBJ_RA,
+  },
+  oler: {
+    indicativo_presente: OLER_PRES,
+    subjuntivo_presente: OLER_SUBJ,
+    imperativo_afirmativo: OLER_IMP,
+  },
+  errar: {
+    indicativo_presente: ERRAR_PRES,
+    subjuntivo_presente: ERRAR_SUBJ,
+    imperativo_afirmativo: ERRAR_IMP,
+  },
+  reír: {
+    indicativo_presente: REIR_PRES,
+    indicativo_preterito_indefinido: REIR_INDEF,
+    subjuntivo_presente: REIR_SUBJ,
+    subjuntivo_preterito_imperfecto_ra: REIR_SUBJ_RA,
+    imperativo_afirmativo: REIR_IMP,
+  },
 };
 
 const EXPLANATIONS: Record<string, string> = {
@@ -1189,6 +1433,12 @@ const EXPLANATIONS: Record<string, string> = {
   ver: 'ver is volledig onregelmatig (veo, vi, visto).',
   oír: 'oír is volledig onregelmatig (oigo, oí, oído).',
   leer: 'leer is volledig onregelmatig (leo, leí, leído).',
+  dar: 'dar is volledig onregelmatig (doy, di, dado).',
+  caber: 'caber is volledig onregelmatig (quepo, cupe, cabido).',
+  andar: 'andar is onregelmatig in de pretérito (anduve, anduviste, anduvo).',
+  oler: 'oler is onregelmatig (huelo, hueles, huele) — de o→ue verandert in hue-.',
+  errar: 'errar is onregelmatig (yerro, yerras, yerra) — de e→ie wordt ye-.',
+  reír: 'reír is volledig onregelmatig (río, reí, rió, reído).',
 };
 
 /** Onregelmatige participia die niet uit de stam + ado/ido komen. */
@@ -1255,24 +1505,136 @@ const PARTICIPLES: Record<string, string> = {
   // -uir werkwoorden (geen accent op de u)
   huir: 'huido',
   construir: 'construido',
+  // reír-familie (freír → frito staat hierboven)
+  reír: 'reído',
+  sonreír: 'sonreído',
+  // afgeleiden van ver
+  prever: 'previsto',
 };
+
+/**
+ * Afgeleide werkwoorden die de vervoeging van een basiswerkwoord volgen.
+ * De vorm wordt gevormd door het prefix vóór de tabelvorm van het
+ * basiswerkwoord te plaatsen (suponer → su + puse = supuse).
+ */
+const DERIVATIVES: Record<string, string> = {
+  // hacer
+  deshacer: 'hacer',
+  rehacer: 'hacer',
+  satisfacer: 'hacer',
+  // decir (futuro/condicional en imperativo-tú zijn regelmatig → zie lookupIrregular)
+  bendecir: 'decir',
+  predecir: 'decir',
+  contradecir: 'decir',
+  maldecir: 'decir',
+  // poner
+  componer: 'poner',
+  descomponer: 'poner',
+  disponer: 'poner',
+  exponer: 'poner',
+  imponer: 'poner',
+  oponer: 'poner',
+  proponer: 'poner',
+  suponer: 'poner',
+  // traer
+  atraer: 'traer',
+  // ver
+  prever: 'ver',
+  entrever: 'ver',
+  // reír
+  freír: 'reír',
+  sonreír: 'reír',
+};
+
+/** Zet de subjuntivo imperfecto op -ra om naar de -se-variant (hiciera → hiciese). */
+const RA_TO_SE: [string, string][] = [
+  ['iéramos', 'iésemos'],
+  ['ierais', 'ieseis'],
+  ['ieras', 'ieses'],
+  ['ieran', 'iesen'],
+  ['iera', 'iese'],
+  ['éramos', 'ésemos'],
+  ['erais', 'eseis'],
+  ['eras', 'eses'],
+  ['eran', 'esen'],
+  ['era', 'ese'],
+  ['áramos', 'ásemos'],
+  ['arais', 'aseis'],
+  ['aras', 'ases'],
+  ['aran', 'asen'],
+  ['ara', 'ase'],
+];
+
+function seFromRa(form: string): string {
+  for (const [from, to] of RA_TO_SE) {
+    if (form.endsWith(from)) return form.slice(0, -from.length) + to;
+  }
+  return form;
+}
 
 export function lookupIrregular(
   infinitive: string,
   tenseKey: string,
   person: Person
 ): { form: string; explanation: string; formalExplanation: string } | null {
-  const table = TABLES[infinitive];
+  const base = DERIVATIVES[infinitive];
+  const key = base ?? infinitive;
+  const prefix = base ? infinitive.slice(0, infinitive.length - base.length) : '';
+  const table = TABLES[key];
   if (!table) return null;
-  const forms = table[tenseKey];
+
+  // decir-afgeleiden hebben een regelmatige futuro/condicional (bendeciré).
+  if (
+    prefix &&
+    key === 'decir' &&
+    (tenseKey === 'indicativo_futuro_simple' || tenseKey === 'indicativo_condicional_simple')
+  ) {
+    return null;
+  }
+
+  let forms = table[tenseKey];
+  // De -se-variant ontbreekt voor sommige werkwoorden; leid hem af uit de -ra-tabel.
+  if (!forms && tenseKey.endsWith('_se')) {
+    const raForms = table[tenseKey.slice(0, -3) + '_ra'];
+    if (raForms) {
+      const derived: Partial<Record<Person, string>> = {};
+      for (const p of ALL_PERSONS) {
+        const value = raForms[p];
+        if (value !== undefined) derived[p] = seFromRa(value);
+      }
+      forms = derived;
+    }
+  }
   if (!forms) return null;
-  const form = forms[person];
+
+  let form = forms[person];
   if (form === undefined) return null;
+
+  // decir-afgeleiden: imperativo tú is regelmatig (bendice, predice).
+  if (prefix && key === 'decir' && tenseKey === 'imperativo_afirmativo' && person === Person.Tu) {
+    form = 'dice';
+  }
+
+  // ver-afgeleiden krijgen een accent in de indefinido 1s/3s (prever → preví, previó).
+  if (prefix && key === 'ver' && tenseKey === 'indicativo_preterito_indefinido') {
+    if (person === Person.Yo) form = 'ví';
+    else if (person === Person.El) form = 'vió';
+  }
+
+  // satisfacer: in de hacer-vormen wordt de begin-h een f (hago → satisfago).
+  if (prefix === 'satis' && key === 'hacer' && form.startsWith('h')) {
+    form = 'f' + form.slice(1);
+  }
+
+  form = prefix + form;
+
+  const explanation = base
+    ? `${infinitive} volgt de onregelmatige vervoeging van ${key}.`
+    : (EXPLANATIONS[key] ?? `${infinitive} is volledig onregelmatig.`);
   return {
     form,
-    explanation: EXPLANATIONS[infinitive] ?? `${infinitive} is volledig onregelmatig.`,
-    formalExplanation:
-      `${EXPLANATIONS[infinitive] ?? `${infinitive} is volledig onregelmatig.`} ${TENSE_RULES[tenseKey] ?? ''}`.trim(),
+    explanation,
+    formalExplanation: `${explanation} ${TENSE_RULES[tenseKey] ?? ''}`.trim(),
   };
 }
 

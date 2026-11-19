@@ -69,10 +69,10 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 68,amanecer,aanbreken (dag),2,regular,48,false
 69,amar,"houden van, liefhebben",1,regular,49,false
 70,amenazar,dreigen,1,regular,50,false
-71,andar,lopen,1,regular,52,false
+71,andar,lopen,1,fully_irregular,52,false
 72,anhelar,verlangen naar,1,regular,53,false
 73,anunciar,"aankondigen, mededelen",1,regular,54,false
-74,apagar,"uitdoven, uitzetten",1,go_verb,55,false
+74,apagar,"uitdoven, uitzetten",1,regular,55,false
 75,aparecer,verschijnen,2,regular,56,false
 76,aplaudir,applaudisseren,3,regular,57,false
 77,aplicar,toepassen,1,regular,58,false
@@ -120,7 +120,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 119,burlar,bedriegen,1,regular,99,false
 120,burlarse,spotten (met),4,regular,100,false
 121,buscar,zoeken,1,regular,101,false
-122,caber,passen (in),2,regular,102,false
+122,caber,passen (in),2,fully_irregular,102,false
 123,caer,vallen,2,go_verb,103,false
 124,calcular,berekenen,1,regular,104,false
 125,calentar,verwarmen,1,stem_change_e_ie,105,false
@@ -134,10 +134,10 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 133,cansar,moe maken,1,regular,113,false
 134,cansarse,moe worden,4,regular,114,false
 135,caracterizar,karakteriseren,1,regular,115,false
-136,cargar,laden,1,go_verb,116,false
+136,cargar,laden,1,regular,116,false
 137,casar,trouwen (met iemand),1,regular,117,false
 138,casarse,trouwen,4,regular,118,false
-139,castigar,straffen,1,go_verb,119,false
+139,castigar,straffen,1,regular,119,false
 140,causar,veroorzaken,1,regular,120,false
 141,cazar,jagen,1,regular,121,false
 142,celebrar,vieren,1,regular,122,false
@@ -155,7 +155,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 154,cobrar,"incasseren, ontvangen",1,regular,134,false
 155,cocinar,koken,1,regular,135,false
 156,coger,"pakken, vangen",2,regular,136,false
-157,colgar,ophangen,1,go_verb,137,false
+157,colgar,ophangen,1,stem_change_o_ue,137,false
 158,colocar,plaatsen,1,regular,138,false
 159,colonizar,koloniseren,1,regular,139,false
 160,combatir,bestrijden,3,regular,140,false
@@ -173,7 +173,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 172,confiar,vertrouwen,1,regular,153,false
 173,confirmar,bevestigen,1,regular,154,false
 174,confiscar,in beslag nemen,1,regular,155,false
-175,conjugar,vervoegen,1,go_verb,156,false
+175,conjugar,vervoegen,1,regular,156,false
 176,conquistar,veroveren,1,regular,158,false
 177,conseguir,"krijgen, verkrijgen",3,stem_change_e_i_gu,159,false
 178,consentir,toestaan,3,stem_change_e_ie,160,false
@@ -214,7 +214,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 213,cultivar,"verbouwen, cultiveren",1,regular,195,false
 214,cumplir,"nakomen, vervullen",3,regular,196,false
 215,curar,genezen,1,regular,197,false
-216,dar,geven,1,regular,198,false
+216,dar,geven,1,fully_irregular,198,false
 217,deber,moeten; verschuldigd zijn,2,regular,199,false
 218,decidir,beslissen,3,regular,200,false
 219,decidirse,besluiten (tot),4,regular,201,false
@@ -301,7 +301,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 300,entender,begrijpen,2,stem_change_e_ie,285,false
 301,enterarse,te weten komen,4,regular,286,false
 302,entrar,binnenkomen,1,regular,287,false
-303,entregar,"leveren, overhandigen",1,go_verb,288,false
+303,entregar,"leveren, overhandigen",1,regular,288,false
 304,entretener,"vermaken, ontspannen",2,go_verb,289,false
 305,entrevistar,interviewen,1,regular,290,false
 306,entusiasmar,enthousiasmeren,1,regular,291,false
@@ -311,7 +311,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 310,enviar,"zenden, sturen",1,regular,295,false
 311,equivocar,verwarren,1,regular,296,false
 312,equivocarse,zich vergissen,4,regular,297,false
-313,errar,fout gaan,1,regular,298,false
+313,errar,fout gaan,1,stem_change_e_ie,298,false
 314,escoger,kiezen,2,regular,299,false
 315,esconder,"verbergen, verstoppen",2,regular,300,false
 316,esconderse,zich verstoppen,4,regular,301,false
@@ -344,7 +344,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 343,florecer,bloeien,2,regular,329,false
 344,formar,vormen,1,regular,330,false
 345,fortalecer,versterken,2,regular,331,false
-346,freír,"bakken, frituren",4,regular,332,false
+346,freír,"bakken, frituren",4,stem_change_e_i,332,false
 347,fumar,roken,1,regular,333,false
 348,funcionar,"functioneren, werken",1,regular,334,false
 349,ganar,"winnen, verdienen",1,regular,335,false
@@ -386,7 +386,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 385,invadir,binnenvallen,3,regular,373,false
 386,inventar,uitvinden,1,regular,374,false
 387,invertir,investeren,3,stem_change_e_ie,375,false
-388,investigar,onderzoeken,1,go_verb,376,false
+388,investigar,onderzoeken,1,regular,376,false
 389,invitar,uitnodigen,1,regular,377,false
 390,invocar,aanroepen,1,regular,378,false
 391,ir,gaan,3,fully_irregular,379,false
@@ -408,7 +408,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 407,limpiar,schoonmaken,1,regular,396,false
 408,llamar,noemen; bellen,1,regular,397,false
 409,llamarse,heten,4,regular,398,false
-410,llegar,aankomen,1,go_verb,399,false
+410,llegar,aankomen,1,regular,399,false
 411,llenar,vullen,1,regular,400,false
 412,llevar,dragen; meenemen,1,regular,401,false
 413,llorar,huilen,1,regular,402,false
@@ -444,15 +444,15 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 443,mudarse,verhuizen,4,regular,432,false
 444,nacer,geboren worden,2,regular,433,false
 445,nadar,zwemmen,1,regular,434,false
-446,navegar,"varen, navigeren",1,go_verb,435,false
+446,navegar,"varen, navigeren",1,regular,435,false
 447,necesitar,"nodig hebben, vereisen",1,regular,436,false
-448,negar,ontkennen,1,go_verb,437,false
-449,negarse,weigeren,4,go_verb,438,false
+448,negar,ontkennen,1,stem_change_e_ie,437,false
+449,negarse,weigeren,4,stem_change_e_ie,438,false
 450,negociar,onderhandelen,1,regular,439,false
 451,nevar,sneeuwen,1,stem_change_e_ie,440,false
 452,notar,opmerken,1,regular,441,false
 453,obedecer,gehoorzamen,2,regular,442,false
-454,obligar,verplichten,1,go_verb,443,false
+454,obligar,verplichten,1,regular,443,false
 455,obtener,"verkrijgen, krijgen",2,go_verb,444,false
 456,ocurrir,"plaatsvinden, gebeuren",3,regular,445,false
 457,odiar,hatten,1,regular,446,false
@@ -466,13 +466,13 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 465,organizar,organiseren,1,regular,455,false
 466,oír,horen,4,go_verb,449,false
 467,padecer,lijden (aan),2,regular,456,false
-468,pagar,betalen,1,go_verb,457,false
+468,pagar,betalen,1,regular,457,false
 469,parar,"stoppen, halteren",1,regular,458,false
 470,parecer,"lijken, schijnen",2,regular,459,false
 471,participar,deelnemen,1,regular,460,false
 472,pasar,passeren; gebeuren,1,regular,461,false
 473,patinar,"schaatsen, glijden",1,regular,462,false
-474,pegar,plakken; slaan,1,go_verb,464,false
+474,pegar,plakken; slaan,1,regular,464,false
 475,peinar,kammen,1,regular,465,false
 476,peinarse,zich kammen,4,regular,466,false
 477,pelear,vechten,1,regular,467,false
@@ -530,7 +530,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 529,recordar,herinneren; herdenken,1,stem_change_o_ue,522,false
 530,reducir,"verkleinen, verminderen",3,regular,523,false
 531,regalar,cadeau geven,1,regular,524,false
-532,regar,begieten,1,go_verb,525,false
+532,regar,begieten,1,stem_change_e_ie,525,false
 533,regatear,afdingen,1,regular,526,false
 534,regir,"besturen, beheersen",3,stem_change_e_i,527,false
 535,registrar,registreren; fouilleren,1,regular,528,false
@@ -556,10 +556,10 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 555,resultar,"blijken, resulteren",1,regular,550,false
 556,revelar,onthullen,1,regular,551,false
 557,rezar,bidden,1,regular,552,false
-558,reír,lachen,4,regular,534,false
+558,reír,lachen,4,stem_change_e_i,534,false
 559,reñir,"schelden, uitkafferen",3,stem_change_e_i,536,false
 560,robar,stelen,1,regular,553,false
-561,rogar,"smeken, verzoeken",1,go_verb,554,false
+561,rogar,"smeken, verzoeken",1,stem_change_o_ue,554,false
 562,romper,breken,2,regular,555,false
 563,sacar,"halen, eruit halen",1,regular,557,false
 564,sacrificar,offeren,1,regular,558,false
@@ -583,7 +583,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 582,sobrevivir,overleven,3,regular,579,false
 583,soler,gewoon zijn te,2,stem_change_o_ue,580,false
 584,sonar,klinken; rinkelen,1,stem_change_o_ue,581,false
-585,sonreír,glimlachen,4,regular,583,false
+585,sonreír,glimlachen,4,stem_change_e_i,583,false
 586,soportar,verdragen,1,regular,584,false
 587,sorprender,verassen,2,regular,585,false
 588,soñar,dromen,1,stem_change_o_ue,582,false
@@ -609,7 +609,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 608,trabajar,werken,1,regular,606,false
 609,traducir,vertalen,3,regular,607,false
 610,traer,"brengen, meebrengen",2,go_verb,608,false
-611,tragar,inslikken,1,go_verb,609,false
+611,tragar,inslikken,1,regular,609,false
 612,tratar,"behandelen, hanteren",1,regular,610,false
 613,triunfar,triomferen,1,regular,611,false
 614,tropezar,struikelen,1,stem_change_e_ie,612,false
@@ -623,7 +623,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 622,variar,variëren,1,regular,620,false
 623,vencer,overwinnen,2,regular,621,false
 624,vender,verkopen,2,regular,622,false
-625,ver,zien,2,regular,624,false
+625,ver,zien,2,fully_irregular,624,false
 626,verificar,"verifiëren, controleren",1,regular,625,false
 627,vestir,kleden,3,stem_change_e_i,626,false
 628,vestirse,zich aankleden,4,regular,627,false
