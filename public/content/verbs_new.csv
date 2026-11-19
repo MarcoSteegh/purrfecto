@@ -663,3 +663,6 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 662,presentarse,"zich voorstellen, verschijnen",4,regular,662,false
 663,ofrecerse,zich aanbieden,4,regular,663,false
 664,interesarse,zich interesseren,4,regular,664,false
+665,contradecir,tegenspreken; weerspreken,3,go_verb,665,false
+666,apaciguar,kalmeren; verzachten,1,regular,666,false
+667,fraguar,smeden; beramen,1,regular,667,false

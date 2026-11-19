@@ -9,6 +9,8 @@ import {
 } from './helpers';
 
 test.describe('Reset voortgang', () => {
+  // Door de extra tijden en werkwoorden genereert reset meer kaarten.
+  test.setTimeout(90_000);
   test.beforeEach(async ({ page }) => {
     await resetApp(page);
   });

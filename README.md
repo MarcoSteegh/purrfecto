@@ -12,7 +12,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
 - 🇪🇸 **Peninsulair Spaans (Spanje)** — inclusief vosotros, geen vos/ustedes; ontworpen voor Spaans zoals in Spanje gesproken wordt, niet Latijns-Amerikaans
-- 📚 **29 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; standaard staan de 8 basis-tijden aan, C1-C2-tijden zijn PRO-only en blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
+- 📚 **33 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; standaard staan de 8 basis-tijden aan, C1-C2-tijden zijn PRO-only en blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, Escape voor onthullen
@@ -152,7 +152,7 @@ loadVerbs() → loadSentences() → buildCards() → nextCard() → render() →
 
 ### Conjugatie-engine
 
-- **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met eindingen voor 29 tijden
+- **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met uitgangen voor 33 tijden
 - **Orthografie**: -car→qu, -gar→gu, -zar→c, -cer/-cir→zc, -ger/-gir→j en -guir→g; -eer/-aer/-uir krijgen een y in indefinido 3s/3p en subjuntivo imperfecto (creyó, oyó, incluyó)
 - **Stamveranderingen**: e→ie, o→ue, e→i, u→ue, o→u; de e→i/o→u in pretérito/subjuntivo imperfecto geldt alléén bij -ir (durmió, pidió, pero contó)
 - **Onregelmatige 1e persoon**: go/zc/gu-g (tener→tengo, conocer→conozco, seguir→sigo)
@@ -185,7 +185,7 @@ Grading: Again (0), Hard (1), Good (2), Easy (3).
 - **Herstel**: bij een opslagfout toont de app een toast met een directe "Exporteer voortgang"-actie
 - **Export/Import**: JSON backup via instellingen (versie 2, inclusief volledige kaarten)
 
-Worst-case: 664 werkwoorden × 29 tijden × 6 personen = 115.536 kaarten ≈ 19,8 MB SR-state (gemeten door `npm run audit:storage`). Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
+Worst-case: 667 werkwoorden × 33 tijden × 6 personen = 132.066 kaarten ≈ 22,7 MB SR-state (gemeten door `npm run audit:storage`). Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
 
 ### Lokale inzichten
 

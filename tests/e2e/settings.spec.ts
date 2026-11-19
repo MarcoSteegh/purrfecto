@@ -60,7 +60,7 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await expect(page.locator('[data-tense]:checked')).toHaveCount(0, { timeout: 30_000 });
 
     await page.getByRole('button', { name: 'Alles aan' }).click();
-    // 29 tijden, waarvan 11 PRO-only en dus disabled zolang PRO uit staat.
+    // 33 tijden, waarvan 15 PRO-only en dus disabled zolang PRO uit staat.
     await expect(page.locator('[data-tense]:checked')).toHaveCount(18, { timeout: 30_000 });
     await expect(page.locator('#set-tense-3')).toBeChecked();
     await expect(page.locator('#set-tense-7')).toBeDisabled();

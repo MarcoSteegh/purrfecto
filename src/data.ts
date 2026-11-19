@@ -339,6 +339,39 @@ export const TENSES: Tense[] = [
     sort_order: 29,
     is_pro_only: false,
   },
+  // ── Ontbrekende C1-C2-tijden ──
+  {
+    id: 30,
+    mood: 'subjuntivo',
+    name_es: 'Futuro perfecto',
+    name_nl: 'Aanvoegende wijs voltooid toekomende tijd',
+    sort_order: 30,
+    is_pro_only: true,
+  },
+  {
+    id: 31,
+    mood: 'indicativo',
+    name_es: 'Condicional perfecto progresivo',
+    name_nl: 'Voltooid voorwaardelijke tijd (progressief)',
+    sort_order: 31,
+    is_pro_only: true,
+  },
+  {
+    id: 32,
+    mood: 'subjuntivo',
+    name_es: 'Pretérito imperfecto progresivo (-se)',
+    name_nl: 'Aanvoegende wijs onvoltooid verleden (progressief, -se)',
+    sort_order: 32,
+    is_pro_only: true,
+  },
+  {
+    id: 33,
+    mood: 'indicativo',
+    name_es: 'Condicional compuesto progresivo',
+    name_nl: 'Voorwaardelijke tijd (samengesteld, progressief)',
+    sort_order: 33,
+    is_pro_only: true,
+  },
 ];
 
 /** Parse example sentences CSV into a map: verb_id -> ExampleSentence[]. */

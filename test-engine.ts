@@ -16,6 +16,10 @@ const KIN = tenseKey('imperativo', 'Negativo');
 const KSF = tenseKey('subjuntivo', 'Futuro');
 const KSRA = tenseKey('subjuntivo', 'Pretérito imperfecto ra');
 const KSSE = tenseKey('subjuntivo', 'Pretérito imperfecto se');
+const KSFP = tenseKey('subjuntivo', 'Futuro perfecto');
+const KCPP = tenseKey('indicativo', 'Condicional perfecto progresivo');
+const KSIPPS = tenseKey('subjuntivo', 'Pretérito imperfecto progresivo (-se)');
+const KCCP = tenseKey('indicativo', 'Condicional compuesto progresivo');
 const KIMP = tenseKey('imperativo', 'Afirmativo');
 const KGER = tenseKey('gerundio', 'Gerundio');
 const KIMP_IMP = tenseKey('indicativo', 'Pretérito imperfecto');
@@ -248,7 +252,7 @@ const cases: [string, string | undefined, string][] = [
   ],
   // Subjuntivo futuro (-ra)
   ['hablar subj futuro ra yo', g('hablar', 1, tenseKey('subjuntivo', 'Futuro (-ra)')), 'hablare'],
-  // Futuro simple & Condicional simple (infinitief + eindingen)
+  // Futuro simple & Condicional simple (infinitief + uitgangen)
   ['hablar futuro yo', g('hablar', 1, tenseKey('indicativo', 'Futuro simple')), 'hablaré'],
   ['hablar futuro tú', g('hablar', 2, tenseKey('indicativo', 'Futuro simple')), 'hablarás'],
   ['hablar futuro él', g('hablar', 3, tenseKey('indicativo', 'Futuro simple')), 'hablará'],
@@ -602,6 +606,31 @@ const cases: [string, string | undefined, string][] = [
   ['digerir presente yo', g('digerir', 1), 'digiero'],
   ['ingerir indef él', g('ingerir', 3, KI), 'ingirió'],
   ['interesarse presente yo', g('interesarse', 1), 'me intereso'],
+  // ── Review C1: nieuwe tijden ──
+  ['hablar subj futuro perfecto yo', g('hablar', 1, KSFP), 'hubiere hablado'],
+  ['lavarse subj futuro perfecto nosotros', g('lavarse', 4, KSFP), 'nos hubiéremos lavado'],
+  ['hablar condicional perfecto progresivo yo', g('hablar', 1, KCPP), 'habría estado hablando'],
+  [
+    'lavarse condicional perfecto progresivo tú',
+    g('lavarse', 2, KCPP),
+    'te habrías estado lavando',
+  ],
+  ['hablar subj imperfecto progresivo se yo', g('hablar', 1, KSIPPS), 'estuviese hablando'],
+  [
+    'lavarse subj imperfecto progresivo se nosotros',
+    g('lavarse', 4, KSIPPS),
+    'nos estuviésemos lavando',
+  ],
+  ['hablar condicional compuesto progresivo él', g('hablar', 3, KCCP), 'habría estado hablando'],
+  // ── Review C2: nieuwe werkwoorden ──
+  ['contradecir presente yo', g('contradecir', 1), 'contradigo'],
+  ['contradecir indef yo', g('contradecir', 1, KI), 'contradije'],
+  ['contradecir pretérito perfecto yo', g('contradecir', 1, KP), 'he contradicho'],
+  ['contradecir imperativo tú', g('contradecir', 2, KIMP), 'contradice'],
+  ['apaciguar indef yo', g('apaciguar', 1, KI), 'apacigüé'],
+  ['apaciguar subj presente yo', g('apaciguar', 1, tenseKey('subjuntivo', 'Presente')), 'apacigüe'],
+  ['fraguar indef yo', g('fraguar', 1, KI), 'fragüé'],
+  ['fraguar subj presente yo', g('fraguar', 1, tenseKey('subjuntivo', 'Presente')), 'fragüe'],
 ];
 
 let fail = 0;

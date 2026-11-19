@@ -207,14 +207,14 @@ export const STORAGE_VERSION = 2;
 
 ### Bestand: `src/engine/conjugation.ts`
 
-De engine genereert vervoegingen voor alle 29 tijden (ids 1–29). De flow:
+De engine genereert vervoegingen voor alle 33 tijden (ids 1–33). De flow:
 
 1. **Gerundio / progresieve tijden** → gerundio, eventueel met reflexief pronomen
 2. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
 3. **Subjuntivo futuro** → stam uit pretérito indefinido 3pl (hablaron → hablare, habláremos)
 4. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
 5. **Imperativo** → "no" + subjuntivo presente (negativo) of stam + enclitisch pronomen
-6. **Regelmatige werkwoorden** → stam + eindingen per groep (-ar, -er, -ir)
+6. **Regelmatige werkwoorden** → stam + uitgangen per groep (-ar, -er, -ir)
 
 Reflexieve pronomen (`me`, `te`, `se`, `nos`, `os`) worden door de engine toegevoegd; de UI toont alleen de gegenereerde vorm.
 
@@ -266,7 +266,7 @@ abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, desc
 ### Formele grammaticale regels
 
 `src/formalRules.ts` bevat:
-- **`TENSE_RULES`** — formele beschrijving van 29 tijden
+- **`TENSE_RULES`** — formele beschrijving van 33 tijden
 - **`STEM_CHANGE_RULES`** — formele beschrijving van 8 stamveranderingstypes
 - **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 45 onregelmatige participia
 - **`EXAMPLE_CONJUGATION_TABLES`** — 21 statische vervoegingstabellen
@@ -362,7 +362,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `saveCard(card, settings)` schrijft bij een grade alléén de gewijzigde kaart naar IDB (O(1) per antwoord) en werkt de begrensde cache bij
 - `saveCardsWithBackup()` (kaartopbouw, import, reset) schrijft de volledige Map eenmalig weg
-- Worst-case: 637 × 29 × 6 = 110.838 kaarten ≈ 19 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
+- Worst-case: 667 × 33 × 6 = 132.066 kaarten ≈ 22,7 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
 - `scripts/audit-storage.ts` bewaakt de 4 MB-drempel; `npm run audit:storage` rapporteert de worst-case
 - Dev-only: `window.__purrfectoStorage()` geeft `{ mode, migrated, cards, localStorageBytes, cacheBytes, lastGradeWriteMs, cacheLimitBytes }`
 

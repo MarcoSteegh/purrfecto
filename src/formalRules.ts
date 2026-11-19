@@ -2,23 +2,23 @@
 
 export const TENSE_RULES: Record<string, string> = {
   indicativo_presente:
-    'Regelmatige vervoeging: stam + eindingen (o, as, a, amos, áis, an voor -ar; o, es, e, emos, éis, en voor -er; o, es, e, imos, ís, en voor -ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
+    'Regelmatige vervoeging: stam + uitgangen (o, as, a, amos, áis, an voor -ar; o, es, e, emos, éis, en voor -er; o, es, e, imos, ís, en voor -ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
   indicativo_preterito_indefinido:
-    'Regelmatige vervoeging: stam + eindingen (é, aste, ó, amos, asteis, aron voor -ar; í, iste, ió, imos, isteis, ieron voor -er/-ir). Onregelmatige werkwoorden (ser/ir, hacer, decir, enz.) hebben eigen vormen. O→U en E→I stamveranderingen in 3s/3p bij dormir/morir en pedir/seguir.',
+    'Regelmatige vervoeging: stam + uitgangen (é, aste, ó, amos, asteis, aron voor -ar; í, iste, ió, imos, isteis, ieron voor -er/-ir). Onregelmatige werkwoorden (ser/ir, hacer, decir, enz.) hebben eigen vormen. O→U en E→I stamveranderingen in 3s/3p bij dormir/morir en pedir/seguir.',
   indicativo_preterito_imperfecto:
-    'Regelmatige vervoeging: stam + eindingen (aba, abas, aba, ábamos, abais, aban voor -ar; ía, ías, ía, íamos, íais, ían voor -er/-ir). Volledig onregelmatig: ser (era, eras, ...), ir (iba, ibas, ...).',
+    'Regelmatige vervoeging: stam + uitgangen (aba, abas, aba, ábamos, abais, aban voor -ar; ía, ías, ía, íamos, íais, ían voor -er/-ir). Volledig onregelmatig: ser (era, eras, ...), ir (iba, ibas, ...).',
   indicativo_futuro_simple:
-    'Regelmatige vervoeging: infinitief + eindingen (é, ás, á, emos, éis, án). Onregelmatige stammen: tener→tendr-, poner→pondr-, salir→saldr-, hacer→har-, poder→podr-, saber→sabr-, querer→querr-, venir→vendr-, decir→dir-, haber→habr-.',
+    'Regelmatige vervoeging: infinitief + uitgangen (é, ás, á, emos, éis, án). Onregelmatige stammen: tener→tendr-, poner→pondr-, salir→saldr-, hacer→har-, poder→podr-, saber→sabr-, querer→querr-, venir→vendr-, decir→dir-, haber→habr-.',
   indicativo_condicional_simple:
-    'Regelmatige vervoeging: infinitief + eindingen (ía, ías, ía, íamos, íais, ían). Dezelfde onregelmatige stammen als het futuro (tendr-, pondr-, enz.).',
+    'Regelmatige vervoeging: infinitief + uitgangen (ía, ías, ía, íamos, íais, ían). Dezelfde onregelmatige stammen als het futuro (tendr-, pondr-, enz.).',
   subjuntivo_presente:
-    'Regelmatige vervoeging: stam + eindingen (e, es, e, emos, éis, en voor -ar; a, as, a, amos, áis, an voor -er/-ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
+    'Regelmatige vervoeging: stam + uitgangen (e, es, e, emos, éis, en voor -ar; a, as, a, amos, áis, an voor -er/-ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
   subjuntivo_preterito_imperfecto_ra:
-    'Regelmatige vervoeging: stam + eindingen (ara, aras, ara, áramos, arais, aran voor -ar; iera, ieras, iera, iéramos, ierais, ieran voor -er/-ir). Wordt gevormd vanuit de 3p vorm van het indefinido (minus -ron + -ra).',
+    'Regelmatige vervoeging: stam + uitgangen (ara, aras, ara, áramos, arais, aran voor -ar; iera, ieras, iera, iéramos, ierais, ieran voor -er/-ir). Wordt gevormd vanuit de 3p vorm van het indefinido (minus -ron + -ra).',
   imperativo_afirmativo:
-    'Regelmatige vervoeging: stam + eindingen (a, e, emos, ad, en voor -ar; e, a, amos, id, an voor -er/-ir). Geen 1e persoon (yo). Onregelmatige vormen: ir (ve, vaya, vamos, id, vayan), ser (sé, sea, seamos, sed, sean), enz.',
+    'Regelmatige vervoeging: stam + uitgangen (a, e, emos, ad, en voor -ar; e, a, amos, id, an voor -er/-ir). Geen 1e persoon (yo). Onregelmatige vormen: ir (ve, vaya, vamos, id, vayan), ser (sé, sea, seamos, sed, sean), enz.',
   subjuntivo_futuro:
-    'Gevormd uit de 3e persoon meervoud van het pretérito indefinido: stam (minus -ron) + eindingen (e, es, e, emos, eis, en), met accent op de stam bij nosotros (habláremos). Zeldzaam in modern Spaans, voornamelijk in juridische/formele teksten.',
+    'Gevormd uit de 3e persoon meervoud van het pretérito indefinido: stam (minus -ron) + uitgangen (e, es, e, emos, eis, en), met accent op de stam bij nosotros (habláremos). Zeldzaam in modern Spaans, voornamelijk in juridische/formele teksten.',
   // Samengestelde tijden
   indicativo_preterito_perfecto:
     'Samengestelde tijd: haber (presente) + participio. Participio regelmatig: -ar → -ado, -er/-ir → -ido. Onregelmatige participia: hecho, dicho, puesto, visto, escrito, muerto, roto, vuelto, etc.',
@@ -33,7 +33,7 @@ export const TENSE_RULES: Record<string, string> = {
   'subjuntivo_preterito_pluscuamperfecto_(-ra)':
     'Samengestelde tijd: haber (subjuntivo imperfecto -ra) + participio. Zelfde participio-regels als het perfecto.',
   subjuntivo_preterito_imperfecto_se:
-    'Regelmatige vervoeging: stam + eindingen (ase, ases, ase, ásemos, aseis, asen voor -ar; iese, ieses, iese, iésemos, ieseis, iesen voor -er/-ir). Alternatieve vorm van het subjuntivo imperfecto (-ra).',
+    'Regelmatige vervoeging: stam + uitgangen (ase, ases, ase, ásemos, aseis, asen voor -ar; iese, ieses, iese, iésemos, ieseis, iesen voor -er/-ir). Alternatieve vorm van het subjuntivo imperfecto (-ra).',
   'subjuntivo_preterito_pluscuamperfecto_(-se)':
     'Samengestelde tijd: haber (subjuntivo imperfecto -se) + participio. Zelfde participio-regels als het perfecto.',
   imperativo_negativo:
@@ -54,21 +54,30 @@ export const TENSE_RULES: Record<string, string> = {
   indicativo_preterito_anterior:
     'Samengestelde tijd: haber (pretérito indefinido) + participio. Zeldzaam, voornamelijk in literaire teksten.',
   'subjuntivo_futuro_(-ra)':
-    'Gevormd uit de 3e persoon meervoud van het pretérito indefinido: stam (minus -ron) + eindingen (e, es, e, emos, eis, en), met accent bij nosotros (habláremos). Zeldzaam in modern Spaans.',
+    'Gevormd uit de 3e persoon meervoud van het pretérito indefinido: stam (minus -ron) + uitgangen (e, es, e, emos, eis, en), met accent bij nosotros (habláremos). Zeldzaam in modern Spaans.',
   gerundio_gerundio:
     'Onvoltooid deelwoord: stam + -ando (voor -ar) of -iendo (voor -er/-ir). Stamveranderingen: e→i (pedir → pidiendo), o→u (dormir → durmiendo). Onregelmatig: decir → diciendo, leer → leyendo, oír → oyendo, ir → yendo, poder → pudiendo.',
   imperativo_afirmativo_con_pronombre:
-    'Imperativo afirmativo + enclitisch objectpronomen (me/te/se/nos/os). Het pronomen wordt achteraan geplakt met accent op de beklemtoonde lettergreep (háblame, dímelo, háblanos).',
+    'Imperativo afirmativo + enclitisch objectpronomen: één pronomen achter de tú-vorm — "me" bij gewone werkwoorden, het reflexieve pronomen bij reflexieve werkwoorden — met accent op de beklemtoonde lettergreep (háblame, dime, siéntate). Combinaties van twee pronomena (dímelo, háblanos) worden niet gevormd.',
   imperativo_negativo_con_pronombre:
-    'Imperativo negativo + proclitisch objectpronomen (me/te/se/nos/os). Het pronomen staat voor de vorm: "no" + pronomen + subjuntivo presente (no me hables, no me digas).',
+    'Imperativo negativo + proclitisch objectpronomen: "no" + "me" (of het reflexieve pronomen) + subjuntivo presente (no me hables, no me digas). Ook hier wordt slechts één pronomen gebruikt.',
+  // Ontbrekende C1-C2-tijden
+  subjuntivo_futuro_perfecto:
+    'Samengestelde tijd: haber (subjuntivo futuro) + participio (hubiere hablado). Zeer zeldzaam, voornamelijk in juridische en formele teksten.',
+  indicativo_condicional_perfecto_progresivo:
+    'Samengestelde progressieve tijd: haber (condicional simple) + estado + gerundio (habría estado hablando).',
+  'subjuntivo_preterito_imperfecto_progresivo_(-se)':
+    'Samengestelde tijd: estar (subjuntivo imperfecto -se) + gerundio (estuviese hablando). Alternatieve vorm van het -ra-progresief.',
+  indicativo_condicional_compuesto_progresivo:
+    'Samengestelde progressieve tijd: haber (condicional simple) + estado + gerundio (habría estado hablando). Zelfde vorm als het condicional perfecto progresivo.',
 };
 
 export const STEM_CHANGE_RULES: Record<string, string> = {
   e_ie: 'Stamverandering e → ie: de e in de stam verandert in ie in alle personen behalve nosotros en vosotros (pensar → pienso, piensas, piensa, pensamos, pensáis, piensan).',
   o_ue: 'Stamverandering o → ue: de o in de stam verandert in ue in alle personen behalve nosotros en vosotros (poder → puedo, puedes, puede, podemos, podéis, pueden).',
-  e_i: 'Stamverandering e → i: de e in de stam verandert in i in alle personen behalve nosotros en vosotros (pedir → pido, pides, pide, pedimos, pedís, piden).',
+  e_i: 'Stamverandering e → i: in het pretérito indefinido alleen in de 3e persoon enkelvoud en meervoud (pedir → pidió, pidieron); in het subjuntivo imperfecto in alle personen, vanuit de 3p-stam van het indefinido (pidiera, pidieras, pidiera, pidiéramos, pidierais, pidieran); in de andere tijden in alle personen behalve nosotros en vosotros (pedir → pido, pides, pide, pedimos, pedís, piden).',
   u_ue: 'Stamverandering u → ue: de u in de stam verandert in ue in alle personen behalve nosotros en vosotros (jugar → juego, juegas, juega, jugamos, jugáis, juegan).',
-  o_u: 'Stamverandering o → u: in de 3e persoon enkelvoud en meervoud van de pretérito indefinido (dormir → durmió, durmieron).',
+  o_u: 'Stamverandering o → u: in het pretérito indefinido alleen in de 3e persoon enkelvoud en meervoud (dormir → durmió, durmieron); in het subjuntivo imperfecto in alle personen, vanuit de 3p-stam van het indefinido (durmiera, durmieras, durmiera, durmiéramos, durmierais, durmieran).',
   go: 'Onregelmatige -go vervoeging: in de 1e persoon van de presente wordt de stam uitgebreid met -go (tener → tengo, poner → pongo, salir → salgo).',
   zc: 'c → zc vervoeging: in de 1e persoon van de presente krijgt de stam een z vóór de c (conocer → conozco). Bij empezar komt daar de e→ie stamverandering bij (empiezo).',
   gu_g: 'gu → g vervoeging bij -guirwerkwoorden: vóór a/o vervalt de stomme u en (waar aanwezig) verandert e in i (seguir → sigo, siga, maar sigues en seguimos).',

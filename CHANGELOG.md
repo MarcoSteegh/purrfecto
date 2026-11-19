@@ -11,13 +11,16 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Cloze-modus is nu volledig functioneel: 93 cloze-zinnen (150 in totaal) en de kaart kiest alleen een zin waarvan het verwachte antwoord écht in de zin voorkomt. De schakelaar werkt direct zonder herladen en na onthullen verschijnt de volledige zin.
 - Vijf extra standaardtijden: pretérito imperfecto, futuro simple, condicional simple, subjuntivo presente en pretérito perfecto (*Aanbevolen* = 8 basis-tijden). Bestaande gebruikers houden hun opgeslagen keuze; er is geen storage-versiebump.
 - Uitgebreide regressiecases voor de engine (403 cases) en een unit-test voor cloze-selectie; e2e-asserties voor het cloze-invulveld en de nieuwe preset.
+- Vier ontbrekende tijden: subjuntivo futuro perfecto, condicional perfecto/compuesto progresivo en het -se-progresief van het subjuntivo imperfecto (alleen PRO).
+- Drie werkwoorden: `contradecir`, `apaciguar` en `fraguar` (667 in totaal).
 
 ### Gewijzigd
 
 - Engine-correcties: orthografie (-car/-gar/-zar, -cer/-cir, -ger/-gir, -guir, -uir), y-invoeging bij -eer/-aer/-uir, gerundio, participio, futuro/condicional, stamverandering in pretérito/subjuntivo imperfecto alléén bij -ir, ontkennende imperatief van ser/estar/ir en prefix-bewuste onregelmatige afgeleiden.
 - Nieuwe onregelmatige tabellen (dar, caber, andar, oler, errar, reír), een -ra→-se-fallback en 25 metadata-correcties in `verbs_new.csv`.
 - Sterke pretérito van `tener`/`venir` en afgeleiden gecorrigeerd naar *tuve/tuvo* en *vine/vino*.
-- Documentatie en worst-case opslagcijfers bijgewerkt (115.536 kaarten ≈ 19,8 MB, nog steeds IndexedDB).
+- Documentatie en worst-case opslagcijfers bijgewerkt (132.066 kaarten ≈ 22,7 MB, nog steeds IndexedDB).
+- Uitleg- en regelteksten gecorrigeerd: e→i/o→u in pretérito vs. subjuntivo imperfecto, en enclitische imperatiefvoorbeelden die de engine echt kan produceren.
 
 ## [0.2.0] - 2026-11-18
 

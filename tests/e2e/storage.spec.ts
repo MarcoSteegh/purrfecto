@@ -15,7 +15,7 @@ test.describe('Storage-acceptatiecriteria (CTO fase 0/1)', () => {
     await resetApp(page);
   });
 
-  test('alle 29 tijden aan: geen quota-fout, snelle grade-write en herstel na reload', async ({
+  test('alle tijden aan: geen quota-fout, snelle grade-write en herstel na reload', async ({
     page,
   }) => {
     const storageErrors: string[] = [];

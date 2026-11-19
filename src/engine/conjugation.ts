@@ -531,6 +531,18 @@ function withReflexive(verb: Verb, tenseKey: string, person: Person, form: strin
   return `${reflexivePronounFor(person)} ${form}`;
 }
 
+/** Hulpwerkwoord-object voor tijden waarvoor geen irregulariteitstabel bestaat
+ *  (bijv. haber in het subjuntivo futuro van het futuro perfecto). */
+const HABER_VERB: Verb = {
+  id: 0,
+  infinitive: 'haber',
+  translation_nl: '',
+  group: 2,
+  irregularity_type: 'fully_irregular',
+  frequency_rank: 0,
+  is_pro: false,
+};
+
 /** Map van samengestelde tenseKey → tenseKey van het hulpwerkwoord "haber". */
 const COMPOUND_TENSE_MAP: Record<string, string> = {
   indicativo_preterito_perfecto: 'indicativo_presente', // he hablado
@@ -538,6 +550,7 @@ const COMPOUND_TENSE_MAP: Record<string, string> = {
   indicativo_futuro_perfecto: 'indicativo_futuro_simple', // habré hablado
   indicativo_condicional_perfecto: 'indicativo_condicional_simple', // habría hablado
   subjuntivo_presente_perfecto: 'subjuntivo_presente', // haya hablado
+  subjuntivo_futuro_perfecto: 'subjuntivo_futuro', // hubiere hablado
   'subjuntivo_preterito_pluscuamperfecto_(-ra)': 'subjuntivo_preterito_imperfecto_ra', // hubiera hablado
   'subjuntivo_preterito_pluscuamperfecto_(-se)': 'subjuntivo_preterito_imperfecto_se', // hubiese hablado
   indicativo_preterito_anterior: 'indicativo_preterito_indefinido', // hube hablado
@@ -548,6 +561,7 @@ const COMPOUND_TENSE_MAP: Record<string, string> = {
   indicativo_condicional_progresivo: 'indicativo_condicional_simple', // estaría hablando
   subjuntivo_presente_progresivo: 'subjuntivo_presente', // esté hablando
   'subjuntivo_preterito_imperfecto_progresivo_(-ra)': 'subjuntivo_preterito_imperfecto_ra', // estuviera hablando
+  'subjuntivo_preterito_imperfecto_progresivo_(-se)': 'subjuntivo_preterito_imperfecto_se', // estuviese hablando
 };
 
 /** Bereken het participio van een regelmatig werkwoord. */
@@ -704,6 +718,22 @@ export class ConjugationEngine {
       };
     }
 
+    // 0b. Condicional (perfecto/compuesto) progresivo: haber + estado + gerundio
+    if (
+      tenseKey === 'indicativo_condicional_perfecto_progresivo' ||
+      tenseKey === 'indicativo_condicional_compuesto_progresivo'
+    ) {
+      const gerundio = gerundioFor(verb);
+      const haberForm = lookupIrregular('haber', 'indicativo_condicional_simple', person)?.form;
+      if (!gerundio || !haberForm) return null;
+      const form = withReflexive(verb, tenseKey, person, `${haberForm} estado ${gerundio}`);
+      return {
+        form,
+        explanation: `Samengestelde progressieve tijd: "${haberForm}" + "estado" + gerundio "${gerundio}".`,
+        formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
+      };
+    }
+
     // 0. Samengestelde tijden: haber + participio
     const haberTenseKey = COMPOUND_TENSE_MAP[tenseKey];
     if (haberTenseKey) {
@@ -711,18 +741,22 @@ export class ConjugationEngine {
       let participle = getIrregularParticiple(bareInf);
       if (!participle) participle = getParticiple(bareInf);
       if (!participle) return null;
-      const haberLookup = lookupIrregular('haber', haberTenseKey, person);
-      if (!haberLookup) return null;
+      // Voor het subjuntivo futuro bestaat geen tabel: leid het hulpwerkwoord
+      // dan via de gewone engine af (hubieron → hubiere, hubieres, ...).
+      const haberForm =
+        lookupIrregular('haber', haberTenseKey, person)?.form ??
+        this.conjugate(HABER_VERB, haberTenseKey, person)?.form;
+      if (!haberForm) return null;
       // Reflexieve werkwoorden: voeg het reflexief pronomen toe (lavarse → me he lavado, ...)
-      const form = withReflexive(verb, tenseKey, person, `${haberLookup.form} ${participle}`);
+      const form = withReflexive(verb, tenseKey, person, `${haberForm} ${participle}`);
       return {
         form,
-        explanation: `Samengestelde tijd: "${haberLookup.form}" + participio "${participle}".`,
+        explanation: `Samengestelde tijd: "${haberForm}" + participio "${participle}".`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }
 
-    // Futuro simple & Condicional simple: eindingen worden toegevoegd aan de volledige infinitief (niet de stam)
+    // Futuro simple & Condicional simple: uitgangen worden toegevoegd aan de volledige infinitief (niet de stam)
     if (tenseKey === 'indicativo_futuro_simple' || tenseKey === 'indicativo_condicional_simple') {
       const endings = tenseKey === 'indicativo_futuro_simple' ? FUTURO : CONDICIONAL;
       const suffix = endings[person];
@@ -1011,19 +1045,34 @@ export class ConjugationEngine {
 
 function explanationFor(
   verb: Verb,
-  _tense: string,
+  tense: string,
   person: Person,
   change: StemChangeType | undefined,
   suffix: string,
   stem: string
 ): string {
-  if (change && person !== Person.Nosotros && person !== Person.Vosotros) {
+  const isIndef = tense === 'indicativo_preterito_indefinido';
+  const isSubjImperfecto = tense.startsWith('subjuntivo_preterito_imperfecto');
+  const noChangePerson = person === Person.Nosotros || person === Person.Vosotros;
+  // Het subjuntivo imperfecto gaat uit van de 3p-stam van het indefinido:
+  // e→i en o→u gelden daar in álle personen, ook nosotros/vosotros.
+  if (change && (isSubjImperfecto || !noChangePerson)) {
+    const e_i = isIndef
+      ? `Stamverandering e → i in 3s/3p van het pretérito indefinido (${verb.infinitive} → ${stem}${suffix}).`
+      : isSubjImperfecto
+        ? `Stamverandering e → i in alle personen van het subjuntivo imperfecto, vanuit de 3p-stam (${verb.infinitive} → ${stem}${suffix}).`
+        : `Stamverandering e → i (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`;
+    const o_u = isIndef
+      ? `Stamverandering o → u in 3s/3p van het pretérito indefinido (${verb.infinitive} → ${stem}${suffix}).`
+      : isSubjImperfecto
+        ? `Stamverandering o → u in alle personen van het subjuntivo imperfecto, vanuit de 3p-stam (${verb.infinitive} → ${stem}${suffix}).`
+        : `Stamverandering o → u (${verb.infinitive} → ${stem}${suffix}).`;
     const map: Record<string, string> = {
       e_ie: `Stamverandering e → ie (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
       o_ue: `Stamverandering o → ue (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
-      e_i: `Stamverandering e → i (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
+      e_i,
       u_ue: `Stamverandering u → ue (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
-      o_u: `Stamverandering o → u in 3s/3p van de indefinido (${verb.infinitive}).`,
+      o_u,
     };
     return map[change] ?? `${verb.infinitive}: stam + ${suffix}.`;
   }
