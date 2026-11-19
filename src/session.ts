@@ -19,9 +19,14 @@ export function startSession(): void {
   recordSessionStart();
 }
 
-export function recordGrade(grade: Grade): void {
+/**
+ * Registreer een beoordeling. `Again` en herhalingen uit de later-bucket tellen
+ * niet mee voor het dagdoel (`answered`), maar blijven wel zichtbaar in de
+ * sessiecijfers (`again`) en de SR-update.
+ */
+export function recordGrade(grade: Grade, countsTowardGoal = grade !== Grade.Again): void {
   if (!state.session) startSession();
-  state.session!.answered += 1;
+  if (countsTowardGoal) state.session!.answered += 1;
   // "Vlot juist" = de antwoorden die als goed/makkelijk zijn beoordeeld.
   // Geldt voor zowel typmodus als reveal-modus (daar beoordeelt de gebruiker zichzelf).
   if (grade === Grade.Good || grade === Grade.Easy) state.session!.correct += 1;

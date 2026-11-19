@@ -45,6 +45,8 @@ describe('recordGrade', () => {
     state.settings = { ...DEFAULT_SETTINGS, dailyGoal: 100, autoBackupEnabled: false };
     state.cards = new Map();
     state.queue = [];
+    state.laterQueue = [];
+    state.currentFromLater = false;
     state.current = null;
   });
 
@@ -55,7 +57,8 @@ describe('recordGrade', () => {
     recordGrade(Grade.Hard);
 
     expect(state.session).toMatchObject({
-      answered: 4,
+      // Again telt niet mee voor het dagdoel, maar blijft zichtbaar als `again`.
+      answered: 3,
       correct: 2,
       good: 1,
       easy: 1,
@@ -77,6 +80,8 @@ describe('gradeCurrent', () => {
     };
     state.cards = new Map();
     state.queue = [];
+    state.laterQueue = [];
+    state.currentFromLater = false;
     state.current = null;
     state.view = 'practice';
     state.showSummaryView = false;
@@ -110,18 +115,33 @@ describe('gradeCurrent', () => {
     return classes;
   }
 
-  it('requeues the card immediately on Again', async () => {
+  it('zet een Again-kaart in de later-bucket zonder het dagdoel te tellen', async () => {
     const card = makeCard();
     state.cards.set(card.key, card);
     state.current = card; // kaart is al uit de queue gepopt, zoals in de echte app
 
     await gradeCurrent(Grade.Again);
 
-    expect(state.session!.answered).toBe(1);
+    expect(state.session!.answered).toBe(0);
     expect(state.session!.again).toBe(1);
     expect(state.session!.correct).toBe(0);
+    // Geen normale wachtrij meer → de later-kaart wordt direct weer aangeboden.
     expect(state.current?.key).toBe(card.key);
+    expect(state.currentFromLater).toBe(true);
     expect(state.cards.get(card.key)!.nextReview).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('telt een herhaling uit de later-bucket niet mee voor het dagdoel', async () => {
+    const card = makeCard();
+    state.cards.set(card.key, card);
+    state.current = card;
+    state.currentFromLater = true;
+
+    await gradeCurrent(Grade.Good);
+
+    expect(state.session!.answered).toBe(0);
+    expect(state.session!.good).toBe(1);
+    expect(state.laterQueue.length).toBe(0);
   });
 
   it('does not requeue a card graded Good', async () => {

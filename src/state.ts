@@ -24,6 +24,10 @@ export const state = {
   sentences: new Map<number, ExampleSentence[]>(),
   cards: new Map<string, Card>(),
   queue: [] as Card[],
+  /** Kaarten die met "Opnieuw" zijn beoordeeld: apart van de normale wachtrij. */
+  laterQueue: [] as Card[],
+  /** Komt de huidige kaart uit de later-bucket? (telt niet mee voor het dagdoel) */
+  currentFromLater: false,
   current: null as Card | null,
   revealed: false,
   typedAnswer: '',

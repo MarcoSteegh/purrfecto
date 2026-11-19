@@ -93,6 +93,10 @@ export interface UserSettings {
   clozeMode: boolean;
   /** Automatische backup naar IndexedDB bij wijziging (valveiligheid bij localStorage-verlies). */
   autoBackupEnabled: boolean;
+  /** Feedback-animatie vóór de volgende kaart (ms). 0 = direct doorschakelen. */
+  transitionMs: number;
+  /** Cursor voor de roterende wachtrij, zodat niet steeds dezelfde werkwoorden komen. */
+  queueRotation: number;
   // Gamification (niet-opdringerig)
   currentStreak: number; // huidige streak (dagen op rij)
   longestStreak: number; // beste streak ooit
@@ -116,6 +120,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showSentences: true,
   clozeMode: false,
   autoBackupEnabled: true,
+  transitionMs: 220,
+  queueRotation: 0,
   currentStreak: 0,
   longestStreak: 0,
   lastPracticeDate: '',

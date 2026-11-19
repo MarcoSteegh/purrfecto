@@ -1,5 +1,5 @@
 import { isDue } from './engine/spacedRepetition';
-import { Grade } from './types';
+import { Card, Grade } from './types';
 import { state } from './state';
 import { recordGrade } from './session';
 import { showSummary } from './session';
@@ -13,11 +13,59 @@ import {
   scheduleGradeTransition,
 } from './transition';
 
+/**
+ * Kies een roterende selectie uit `candidates`: één kaart per werkwoord per
+ * passage, zodat een refillet niet uitgaat van steeds dezelfde handvol
+ * frequentste werkwoorden. De cursor wordt bewaard in de settings.
+ */
+function rotatedSelection(candidates: Card[], limit: number): Card[] {
+  if (candidates.length === 0 || limit <= 0) return [];
+  const span = candidates.reduce((m, c) => Math.max(m, c.verb.frequency_rank), 0) + 1;
+  const offset = state.settings.queueRotation % span;
+
+  const groups = new Map<number, Card[]>();
+  for (const c of candidates) {
+    const list = groups.get(c.verb.id);
+    if (list) list.push(c);
+    else groups.set(c.verb.id, [c]);
+  }
+  const ordered = [...groups.values()]
+    .map((cards) => cards.sort((a, b) => a.nextReview - b.nextReview))
+    .sort((a, b) => {
+      const ra = (a[0].verb.frequency_rank + offset) % span;
+      const rb = (b[0].verb.frequency_rank + offset) % span;
+      if (ra !== rb) return ra - rb;
+      // Bij gelijke rank de CSV-volgorde (verb-id) aanhouden, zoals voorheen.
+      return a[0].verb.id - b[0].verb.id;
+    });
+
+  const result: Card[] = [];
+  for (let pass = 0; result.length < limit; pass++) {
+    let added = false;
+    for (const cards of ordered) {
+      const next = cards[pass];
+      if (!next) continue;
+      result.push(next);
+      added = true;
+      if (result.length >= limit) break;
+    }
+    if (!added) break;
+  }
+  if (result.length > 0) {
+    state.settings.queueRotation = (offset + Math.min(limit, ordered.length)) % span;
+    storage.persistSettings(state.settings);
+  }
+  return result;
+}
+
 export function refillQueue(): void {
   const now = Date.now();
+  const laterKeys = new Set(state.laterQueue.map((c) => c.key));
   // Filter ongeldige kaarten (bijv. SR-state entries zonder verb/tense data)
+  // en kaarten die al in de later-bucket zitten (voorkom dubbele presentatie).
   let candidates = [...state.cards.values()].filter(
-    (c) => c.verb.id > 0 && c.tense.id > 0 && c.person >= 1 && c.person <= 6
+    (c) =>
+      c.verb.id > 0 && c.tense.id > 0 && c.person >= 1 && c.person <= 6 && !laterKeys.has(c.key)
   );
   if (state.queueFilter === 'due') {
     candidates = candidates.filter((c) => isDue(c, now));
@@ -27,26 +75,31 @@ export function refillQueue(): void {
     // Alleen kaarten die minstens 1 fout hebben, gesorteerd op accuracy (laagste eerst)
     candidates = candidates.filter((c) => c.totalIncorrect > 0);
   }
-  // 'all' gebruikt alle kaarten zonder filter
-  candidates.sort((a, b) => {
-    if (state.queueFilter === 'hardest') {
-      const accA =
-        a.totalCorrect + a.totalIncorrect > 0
-          ? a.totalCorrect / (a.totalCorrect + a.totalIncorrect)
-          : 1;
-      const accB =
-        b.totalCorrect + b.totalIncorrect > 0
-          ? b.totalCorrect / (b.totalCorrect + b.totalIncorrect)
-          : 1;
-      if (accA !== accB) return accA - accB;
-      return b.totalIncorrect - a.totalIncorrect;
-    }
-    // laagste frequentie-rank = vaker gebruikt = eerst
-    const fr = a.verb.frequency_rank - b.verb.frequency_rank;
-    if (fr !== 0) return fr;
-    return a.nextReview - b.nextReview;
-  });
-  state.queue = candidates.slice(0, state.settings.dailyGoal * 3);
+  const limit = state.settings.dailyGoal * 3;
+
+  // "hard"/"hardest" zijn expliciete rankings: die niet roteren.
+  if (state.queueFilter === 'hard' || state.queueFilter === 'hardest') {
+    candidates.sort((a, b) => {
+      if (state.queueFilter === 'hardest') {
+        const accA =
+          a.totalCorrect + a.totalIncorrect > 0
+            ? a.totalCorrect / (a.totalCorrect + a.totalIncorrect)
+            : 1;
+        const accB =
+          b.totalCorrect + b.totalIncorrect > 0
+            ? b.totalCorrect / (b.totalCorrect + b.totalIncorrect)
+            : 1;
+        if (accA !== accB) return accA - accB;
+        return b.totalIncorrect - a.totalIncorrect;
+      }
+      return a.nextReview - b.nextReview;
+    });
+    state.queue = candidates.slice(0, limit);
+    return;
+  }
+
+  // 'due' en 'all': roteer over de werkwoorden, geen vaste top-50.
+  state.queue = rotatedSelection(candidates, limit);
 }
 
 export function nextCard(): void {
@@ -60,8 +113,12 @@ export function nextCard(): void {
     showSummary();
     return;
   }
-  if (state.queue.length === 0) refillQueue();
-  state.current = state.queue.shift() ?? null;
+  // Eerst de oude "Opnieuw"-kaarten afwerken; alleen daarna de normale wachtrij
+  // (eventueel opnieuw vullen). Zo blijft een later-kaart niet dubbel in de queue.
+  const fromLater = state.queue.length === 0 && state.laterQueue.length > 0;
+  if (!fromLater && state.queue.length === 0) refillQueue();
+  state.current = fromLater ? (state.laterQueue.shift() ?? null) : (state.queue.shift() ?? null);
+  state.currentFromLater = fromLater;
   state.revealed = false;
   state.typedAnswer = '';
   state.typingFeedback = 'none';
@@ -74,11 +131,15 @@ export function nextCard(): void {
 export async function gradeCurrent(grade: Grade): Promise<void> {
   if (!state.current || isGradeTransitionActive()) return; // dubbele klikken negeren
   beginGradeTransition();
-  recordGrade(grade);
+  // Again en herhalingen uit de later-bucket tellen niet mee voor het dagdoel.
+  recordGrade(grade, grade !== Grade.Again && !state.currentFromLater);
   const updated = updateSr(state.current, grade);
   state.cards.set(state.current.key, updated);
-  // "Opnieuw" betekent: toon deze kaart meteen opnieuw (SR zet hem al due).
-  if (grade === Grade.Again) state.queue.unshift(updated);
+  // "Opnieuw" gaat naar een aparte later-bucket en wordt pas aangeboden als de
+  // normale wachtrij leeg is. De SR-state is al reset door updateSr().
+  if (grade === Grade.Again && !state.laterQueue.some((c) => c.key === updated.key)) {
+    state.laterQueue.push(updated);
+  }
   // Alleen de gewijzigde kaart incrementeel wegschrijven (O(1) i.p.v. de hele Map).
   void storage.saveCard(updated, state.settings);
 

@@ -27,9 +27,12 @@ export function cancelGradeTransition(): void {
 
 /** Plan de kaartwissel na de feedback-animatie, met opruiming van de state. */
 export function scheduleGradeTransition(onComplete: () => void): void {
+  const delay = Number.isFinite(state.settings.transitionMs)
+    ? state.settings.transitionMs
+    : GRADE_ANIMATION_MS;
   state.gradeTimer = setTimeout(() => {
     state.gradeTimer = null;
     state.transition = 'idle';
     onComplete();
-  }, GRADE_ANIMATION_MS);
+  }, delay);
 }

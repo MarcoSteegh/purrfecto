@@ -83,7 +83,8 @@ src/
 ├── insights.test.ts   # Unit tests (tijd tot eerste kaart, views, sessies, reset)
 ├── cards.test.ts      # Unit tests (kaartopbouw, person-herstel)
 ├── data.test.ts       # Unit tests (data-consistentie)
-├── session.test.ts    # Unit tests (grading, Again-requeue)
+├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
+├── queue.test.ts      # Unit tests (wachtrijrotatie, later-bucket, overgangssnelheid)
 └── engine/
     ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
     ├── irregular.ts           # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
@@ -295,10 +296,16 @@ SM-2 algoritme per kaart. Parameters:
 
 | Grade | Waarde | Effect |
 |-------|--------|--------|
-| Again | 0 | Reset repetitions, interval 0, nextReview = now |
+| Again | 0 | Reset repetitions, interval 0, nextReview = now; kaart gaat naar de `laterQueue` en telt niet mee voor het dagdoel |
 | Hard | 1 | interval × 1.2, repetitions++, streak reset |
 | Good | 2 | interval × easeFactor, repetitions++, streak++ |
 | Easy | 3 | interval × easeFactor × 1.3, repetitions++, streak++ |
+
+`refillQueue()` selecteert voor `due`/`all` round-robin één kaart per werkwoord en
+verschuift daarbij de bewaarde `queueRotation`-cursor. Daardoor komt een volgende
+vulling niet telkens uit dezelfde frequentste werkwoorden. De `hard`/`hardest`
+filters blijven een expliciete ranking en worden niet geroteerd. Kaarten uit de
+`laterQueue` worden pas aangeboden als de normale wachtrij leeg is.
 
 ### Ease factor update
 ```
@@ -321,6 +328,8 @@ export const state = {
   sentences: new Map<number, ExampleSentence[]>(),
   cards: new Map<string, Card>(),
   queue: [] as Card[],
+  laterQueue: [] as Card[],          // "Opnieuw"-kaarten, apart van het dagdoel
+  currentFromLater: false,
   current: null as Card | null,
   revealed: false,
   typedAnswer: '',
@@ -437,14 +446,15 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 64 tests
+### Vitest (unit tests) — 70 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
 - `src/storage.test.ts` — 20 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, import, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 4 tests (lokale inzichten)
-- `src/session.test.ts` — 5 tests (grading-statistieken, Again-requeue, transitie-state)
+- `src/session.test.ts` — 6 tests (grading-statistieken, later-bucket, transitie-state)
+- `src/queue.test.ts` — 5 tests (wachtrijrotatie, later-bucket, overgangssnelheid)
 
 ### Standalone test scripts
 - `test-engine.ts` — 431 conjugatie-tests (`npm run test:engine`)

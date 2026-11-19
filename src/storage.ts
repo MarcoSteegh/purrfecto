@@ -185,7 +185,9 @@ export function loadSettings(): UserSettings {
       parsed.storageVersion !== STORAGE_VERSION ||
       parsed.currentStreak === undefined ||
       parsed.longestStreak === undefined ||
-      parsed.lastPracticeDate === undefined
+      parsed.lastPracticeDate === undefined ||
+      parsed.transitionMs === undefined ||
+      parsed.queueRotation === undefined
     ) {
       saveSettings(migrated);
     }

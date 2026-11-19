@@ -26,6 +26,20 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await closeSettingsAndReturn(page);
   });
 
+  test('overgangssnelheid blijft behouden na refresh', async ({ page }) => {
+    await openSettings(page);
+
+    await page.selectOption('#set-speed', '0');
+    await closeSettingsAndReturn(page);
+
+    await page.reload();
+    await openSettings(page);
+
+    await expect(page.locator('#set-speed')).toHaveValue('0');
+
+    await closeSettingsAndReturn(page);
+  });
+
   test('reflexieve werkwoorden aan/uit werkt', async ({ page }) => {
     await openSettings(page);
 

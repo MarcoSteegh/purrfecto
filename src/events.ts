@@ -297,6 +297,15 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Overgangssnelheid (alleen UI-timing, geen kaartopbouw nodig)
+    if (target.id === 'set-speed') {
+      const select = target as HTMLSelectElement;
+      const ms = Number(select.value);
+      state.settings.transitionMs = Number.isFinite(ms) ? ms : 220;
+      storage.persistSettings(state.settings);
+      return;
+    }
+
     // Typing-modus
     if (target.id === 'set-typing') {
       const cb = target as HTMLInputElement;
@@ -395,6 +404,11 @@ function bindDirectEvents(): void {
       state.typedAnswer = clozeInput.value;
     });
   }
+
+  // Op de samenvatting staat één actie: maak die direct bereikbaar via het toetsenbord.
+  if (state.showSummaryView) {
+    state.app.querySelector<HTMLButtonElement>('#btn-continue')?.focus();
+  }
 }
 
 export function bindEvents(): void {
@@ -432,6 +446,18 @@ document.addEventListener('keydown', (e) => {
   };
   const g = map[e.key];
   if (g !== undefined) gradeCurrent(g);
+});
+
+// Snel verder na de samenvatting: Enter (of spatie) herstart de sessie.
+// De knop zelf heeft focus; daar handler de native click dit al (geen dubbele actie).
+document.addEventListener('keydown', (e) => {
+  if (state.view !== 'practice' || !state.showSummaryView || !state.session) return;
+  const target = e.target as HTMLElement | null;
+  if (target?.closest?.('#btn-continue')) return;
+  if (e.key === 'Enter' || e.code === 'Space') {
+    e.preventDefault();
+    continueSession();
+  }
 });
 
 // Audio toets A (ook buiten typ-modus)

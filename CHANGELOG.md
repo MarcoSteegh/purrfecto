@@ -13,6 +13,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Uitgebreide regressiecases voor de engine (403 cases) en een unit-test voor cloze-selectie; e2e-asserties voor het cloze-invulveld en de nieuwe preset.
 - Vier ontbrekende tijden: subjuntivo futuro perfecto, condicional perfecto/compuesto progresivo en het -se-progresief van het subjuntivo imperfecto (alleen PRO).
 - Drie werkwoorden: `contradecir`, `apaciguar` en `fraguar` (667 in totaal).
+- Instelbare overgangssnelheid naar de volgende kaart (direct / 80 / 220 / 500 ms) en Enter of spatie om direct verder te gaan na de samenvatting.
 
 ### Gewijzigd
 
@@ -22,6 +23,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Documentatie en worst-case opslagcijfers bijgewerkt (132.066 kaarten ≈ 22,7 MB, nog steeds IndexedDB).
 - Uitleg- en regelteksten gecorrigeerd: e→i/o→u in pretérito vs. subjuntivo imperfecto, en enclitische imperatiefvoorbeelden die de engine echt kan produceren.
 - Taxonomie van `irregularity_type` expliciet gemaakt: de nieuwe tags `zc_verb`, `gir_verb`, `uir_verb`, `ducir_verb` en `guar_verb` beschrijven het spellingspatroon; `go_verb` alleen nog de 1e persoon op `-go` (`saber` → `fully_irregular`). Output van de engine is ongewijzigd gebleven.
+- Throughput voor intensieve gebruikers: `Again` gaat naar een aparte later-bucket en telt niet mee voor het dagdoel; de wachtrij roteert over werkwoorden in plaats van steeds dezelfde frequentste te kiezen.
 
 ## [0.2.0] - 2026-11-18
 

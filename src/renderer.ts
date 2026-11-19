@@ -273,8 +273,9 @@ function renderPractice(): string {
         <div class="stat"><b>${s.again}</b><span>× opnieuw</span></div>
       </div>
       <div class="grades">
-        <button id="btn-continue" class="reveal">Verder oefenen</button>
+        <button id="btn-continue" class="reveal" aria-keyshortcuts="Enter">Verder oefenen (↵)</button>
       </div>
+      <p class="muted">Druk op Enter om direct verder te gaan.</p>
     </div>`;
   }
   if (!state.current) {
@@ -466,6 +467,13 @@ function renderSettings(): string {
     <label for="set-goal">Daily goal:</label>
     <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"
       aria-label="Daily goal, ${state.settings.dailyGoal}"/>
+    <label for="set-speed">Overgang naar volgende kaart:</label>
+    <select id="set-speed" aria-label="Overgangssnelheid selecteren">
+      <option value="0" ${state.settings.transitionMs === 0 ? 'selected' : ''}>Direct (snelste)</option>
+      <option value="80" ${state.settings.transitionMs === 80 ? 'selected' : ''}>Snel (80 ms)</option>
+      <option value="220" ${state.settings.transitionMs === 220 ? 'selected' : ''}>Normaal (220 ms)</option>
+      <option value="500" ${state.settings.transitionMs === 500 ? 'selected' : ''}>Rustig (500 ms)</option>
+    </select>
 
     <h3>Audio</h3>
     <label>

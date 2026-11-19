@@ -76,6 +76,26 @@ test.describe('Toetsenbordsneltoetsen', () => {
     await expect(page.locator('#app')).toBeVisible();
   });
 
+  test('Enter gaat direct verder na de samenvatting', async ({ page }) => {
+    await openSettings(page);
+    await page.locator('#set-typing').uncheck();
+    const goalInput = page.locator('#set-goal');
+    await goalInput.fill('5');
+    await goalInput.press('Enter');
+    await closeSettingsAndReturn(page);
+
+    // Vijf keer Good: het dagdoel is bereikt en de samenvatting verschijnt.
+    for (let i = 0; i < 4; i++) await gradeCard(page, 3);
+    await page.click('#reveal');
+    await page.click('[data-grade="3"]');
+    await expect(page.locator('.summary')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#btn-continue')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await waitForPracticeReady(page);
+    await expect(page.locator('.summary')).toHaveCount(0);
+  });
+
   test('A-toets probeert audio af te spelen zonder error', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
