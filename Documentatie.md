@@ -131,11 +131,13 @@ interface Verb {
   infinitive: string;        // bijv. "hablar"
   translation_nl: string;     // bijv. "spreken"
   group: number;             // 1=-ar, 2=-er, 3=-ir, 4=irregular/reflexive
-  irregularity_type: string | null;  // regular, go_verb, stem_change_e_ie, etc.
+  irregularity_type: string | null;  // regular, go_verb, zc_verb, gir_verb, stem_change_e_ie, etc.
   frequency_rank: number;    // 1 = meest frequent
   is_pro: boolean;          // pro-only werkwoord
 }
 ```
+
+**Taxonomie van `irregularity_type`:** `go_verb` beschrijft alléén de 1e persoon presente op `-go`; de overige vormen van die werkwoorden komen uit de onregelmatige tabellen in `src/engine/irregular.ts`. De expliciete tags `zc_verb` (c→zc), `gir_verb` (g→j), `uir_verb` (-uy-), `ducir_verb` (-j-stam) en `guar_verb` (gu→gü) beschrijven een spellingspatroon; de vormen worden afgeleid door `applyOrthography()` en de -ducir-stamregel, niet door de tag zelf. `go_verb_zc` en `stem_change_e_ie_zc` blijven als legacy gecombineerde tags herkend. De tags zijn dus beschrijvend en voorspellen niet het volledige paradigma; `errorCategory()` in `src/data.ts` vertaalt ze naar de statistiekcategorieën.
 
 ### Tense
 ```typescript
@@ -435,17 +437,18 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 58 tests
+### Vitest (unit tests) — 64 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
 - `src/storage.test.ts` — 20 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, import, foutmeldingen)
-- `src/cards.test.ts` — 4 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
-- `src/data.test.ts` — 5 tests (foutcategorieën en data-dekking)
+- `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
+- `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
+- `src/insights.test.ts` — 4 tests (lokale inzichten)
 - `src/session.test.ts` — 5 tests (grading-statistieken, Again-requeue, transitie-state)
 
 ### Standalone test scripts
-- `test-engine.ts` — 185 conjugatie-tests (`npm run test:engine`)
-- `scripts/audit.ts` — 20 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
+- `test-engine.ts` — 431 conjugatie-tests (`npm run test:engine`)
+- `scripts/audit.ts` — 26 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
 

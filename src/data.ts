@@ -9,19 +9,33 @@ export interface ExampleSentence {
   is_cloze: boolean;
 }
 
-/** Bekende waarden voor irregularity_type in verbs_new.csv (ook gebruikt door de audit). */
+/**
+ * Bekende waarden voor irregularity_type in verbs_new.csv (ook gebruikt door de audit).
+ *
+ * De orthografie-tags (`zc_verb`, `gir_verb`, `uir_verb`, `ducir_verb`,
+ * `guar_verb`) beschrijven een spellingspatroon. De vormen komen uit
+ * `applyOrthography()` / de -ducir-stamregel, niet uit de tag zelf. `go_verb`
+ * beschrijft alléén de 1e persoon op -go; de overige vormen van die werkwoorden
+ * komen uit de onregelmatige tabellen. `go_verb_zc` en `stem_change_e_ie_zc`
+ * blijven als legacy-tag herkend voor oudere gegevens.
+ */
 export const IRREGULARITY_TYPES = new Set([
   'regular',
   'fully_irregular',
   'go_verb',
-  'go_verb_zc',
+  'go_verb_zc', // legacy: gebruik zc_verb
   'stem_change_e_ie',
-  'stem_change_e_ie_zc',
+  'stem_change_e_ie_zc', // e→ie + zc (bijv. empezar)
   'stem_change_o_ue',
   'stem_change_e_i',
   'stem_change_e_i_gu',
   'stem_change_u_ue',
   'stem_change_o_u',
+  'zc_verb',
+  'gir_verb',
+  'uir_verb',
+  'ducir_verb',
+  'guar_verb',
 ]);
 
 /**
@@ -40,10 +54,20 @@ export function errorCategory(irregularityType: string | null, tenseId: number):
     case 'go_verb':
     case 'go_verb_zc':
       return 'Go-verb (-go)';
-    case 'stem_change_e_i_gu':
-      return 'Gu→g-stamverandering';
+    case 'zc_verb':
+      return 'Zc-vervanging (c→zc)';
     case 'stem_change_e_ie_zc':
       return 'Zc-stamverandering';
+    case 'gir_verb':
+      return 'g→j vóór a/o';
+    case 'uir_verb':
+      return '-uir: -uy- in pretérito';
+    case 'ducir_verb':
+      return '-ducir: -j-stam in pretérito';
+    case 'guar_verb':
+      return 'gu→gü vóór e';
+    case 'stem_change_e_i_gu':
+      return 'Gu→g-stamverandering';
     default:
       if (type.startsWith('stem_change_')) return 'Stamverandering';
       if (tenseId >= 9) return 'Samengestelde tijd';

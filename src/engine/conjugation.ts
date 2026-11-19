@@ -361,6 +361,11 @@ function changeFor(
   else if (irr.includes('zc')) base = 'zc';
   else if (irr.includes('go_verb')) base = 'go';
 
+  // De expliciete orthografie-tags (gir_verb, uir_verb, ducir_verb, guar_verb)
+  // vallen bewust buiten deze keten: hun vormen komen uit applyOrthography()
+  // en de -ducir-stamregel, niet uit een stamverandering. zc_verb matcht
+  // wél op 'zc' hierboven en gedraagt zich dus als de legacy go_verb_zc-tag.
+
   // In de pretérito (indefinido én subjuntivo imperfecto) geldt de
   // stamverandering uitsluitend bij -ir-werkwoorden (groep 3): pensar → pensó
   // (geen verandering), maar sentir → sintió/sintiera en dormir →

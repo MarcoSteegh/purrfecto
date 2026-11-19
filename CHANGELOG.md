@@ -21,6 +21,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Sterke pretérito van `tener`/`venir` en afgeleiden gecorrigeerd naar *tuve/tuvo* en *vine/vino*.
 - Documentatie en worst-case opslagcijfers bijgewerkt (132.066 kaarten ≈ 22,7 MB, nog steeds IndexedDB).
 - Uitleg- en regelteksten gecorrigeerd: e→i/o→u in pretérito vs. subjuntivo imperfecto, en enclitische imperatiefvoorbeelden die de engine echt kan produceren.
+- Taxonomie van `irregularity_type` expliciet gemaakt: de nieuwe tags `zc_verb`, `gir_verb`, `uir_verb`, `ducir_verb` en `guar_verb` beschrijven het spellingspatroon; `go_verb` alleen nog de 1e persoon op `-go` (`saber` → `fully_irregular`). Output van de engine is ongewijzigd gebleven.
 
 ## [0.2.0] - 2026-11-18
 

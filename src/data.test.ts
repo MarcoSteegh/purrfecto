@@ -22,6 +22,14 @@ describe('errorCategory', () => {
     expect(errorCategory('stem_change_e_ie_zc', 1)).not.toContain('z→c');
   });
 
+  it('herkent de expliciete orthografie-tags (B2-B4)', () => {
+    expect(errorCategory('zc_verb', 1)).toBe('Zc-vervanging (c→zc)');
+    expect(errorCategory('gir_verb', 1)).toBe('g→j vóór a/o');
+    expect(errorCategory('uir_verb', 1)).toBe('-uir: -uy- in pretérito');
+    expect(errorCategory('ducir_verb', 1)).toBe('-ducir: -j-stam in pretérito');
+    expect(errorCategory('guar_verb', 1)).toBe('gu→gü vóór e');
+  });
+
   it('valt terug op een samengestelde tijd of regelmatig bij onbekende types', () => {
     expect(errorCategory('regular', 9)).toBe('Samengestelde tijd');
     expect(errorCategory(null, 1)).toBe('Regelmatig');
