@@ -683,7 +683,7 @@ const PONER_SUBJ_RA = {
   [P.Ellos]: 'pusieran',
 };
 const PONER_IMP: Partial<Record<Person, string>> = {
-  [P.Tu]: 'pón',
+  [P.Tu]: 'pon',
   [P.El]: 'ponga',
   [P.Nosotros]: 'pongamos',
   [P.Vosotros]: 'poned',
@@ -1613,6 +1613,12 @@ export function lookupIrregular(
   // decir-afgeleiden: imperativo tú is regelmatig (bendice, predice).
   if (prefix && key === 'decir' && tenseKey === 'imperativo_afirmativo' && person === Person.Tu) {
     form = 'dice';
+  }
+
+  // poner-afgeleiden: imperativo tú is meerlettergrepig en krijgt een accent
+  // (compón, supón), terwijl de basisvorm 'pon' geen accent heeft.
+  if (prefix && key === 'poner' && tenseKey === 'imperativo_afirmativo' && person === Person.Tu) {
+    form = 'pón';
   }
 
   // ver-afgeleiden krijgen een accent in de indefinido 1s/3s (prever → preví, previó).

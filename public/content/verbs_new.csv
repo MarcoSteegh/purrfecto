@@ -626,7 +626,7 @@ id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro
 625,ver,zien,2,fully_irregular,624,false
 626,verificar,"verifiëren, controleren",1,regular,625,false
 627,vestir,kleden,3,stem_change_e_i,626,false
-628,vestirse,zich aankleden,4,regular,627,false
+628,vestirse,zich aankleden,4,stem_change_e_i,627,false
 629,viajar,reizen,1,regular,628,false
 630,violar,schenden; verkrachten,1,regular,629,false
 631,visitar,bezoeken,1,regular,630,false

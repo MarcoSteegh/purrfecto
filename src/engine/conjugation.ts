@@ -464,21 +464,41 @@ function accentLastStemVowel(stem: string): string {
   return stem;
 }
 
-/** Accentueer de eerste klinker (habla → hábla, come → cóme). */
-function accentFirstVowel(word: string): string {
-  const index = word.search(/[aeiouáéíóú]/i);
-  return index === -1 ? word : accentAt(word, index);
-}
-
 /** Reflexief gerundium: lavando → lavándose, comiendo → comiéndose. */
 function reflexiveGerundio(gerundio: string): string {
   return accentAt(gerundio, Math.max(0, gerundio.length - 4)) + 'se';
 }
 
-/** Alleen meerlettergrepige vormen hebben een accent nodig bij een enclitisch pronomen. */
+/** Accentueer de klinker van de voorlaatste lettergreep van een imperatiefvorm.
+ *  Tweeklanken (ie/ue, ai/au, …) tellen als één lettergreep; naast elkaar
+ *  staande sterke klinkers (lee, tra-e) vormen een hiatus en tellen als twee. */
 function accentForEnclitic(form: string): string {
-  const vowels = form.match(/[aeiouáéíóú]/gi)?.length ?? 0;
-  return vowels > 1 ? accentFirstVowel(form) : form;
+  // Een bestaand accent (está, sé, …) markeert de klemtoon al.
+  if (/[áéíóúÁÉÍÓÚ]/.test(form)) return form;
+
+  const isStrong = (c: string) => 'aeo'.includes(c.toLowerCase());
+  const groups: { text: string; index: number }[] = [];
+  const re = /[aeiou]+/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(form)) !== null) {
+    const run = match[0];
+    let partStart = 0;
+    for (let i = 1; i <= run.length; i++) {
+      const prev = run[i - 1].toLowerCase();
+      const cur = i < run.length ? run[i].toLowerCase() : '';
+      // Hiatus: gelijke klinkers of twee sterke klinkers naast elkaar.
+      if (i === run.length || prev === cur || (isStrong(prev) && isStrong(cur))) {
+        groups.push({ text: run.slice(partStart, i), index: match.index + partStart });
+        partStart = i;
+      }
+    }
+  }
+  if (groups.length < 2) return form; // één lettergreep: geen accent (di, ve, pon)
+
+  const target = groups[groups.length - 2];
+  // In ie/ue ligt de klemtoon op de tweede (sterke) klinker: siénta, cuénta.
+  const offset = ['ie', 'ue'].includes(target.text.toLowerCase()) ? 1 : 0;
+  return accentAt(form, target.index + offset);
 }
 
 /** Gebiedende wijs met enclitisch reflexief pronomen (lávate, lavémonos, lavaos). */
@@ -864,11 +884,14 @@ export class ConjugationEngine {
         tenseKey === 'imperativo_negativo'
       ) {
         stem = tv.subj;
-        // "ten", "ven", "tened", "venid" gebruiken de gewone stam
-        if (
-          tenseKey === 'imperativo_afirmativo' &&
-          (person === Person.Tu || person === Person.Vosotros)
-        ) {
+        // "ten", "ven", "tened", "venid" gebruiken de gewone stam.
+        // De tú-vorm heeft géén -e uitgang (apocope): ten/ven, maar contén/obtén/…
+        if (tenseKey === 'imperativo_afirmativo' && person === Person.Tu) {
+          stem = inf.slice(0, -2);
+          suffix = '';
+          // Afgeleide vormen (prefix) zijn meerlettergrepig en krijgen een accent.
+          if (inf.length > 5) stem = accentLastStemVowel(stem);
+        } else if (tenseKey === 'imperativo_afirmativo' && person === Person.Vosotros) {
           stem = inf.slice(0, -2);
         }
       }
