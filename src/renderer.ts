@@ -1,4 +1,4 @@
-import { state, type View } from './state';
+import { dailyGoalTarget, state, type View } from './state';
 import { errorCategory, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
@@ -260,6 +260,43 @@ export function renderSafe(): void {
   }
 }
 
+/**
+ * Vervang alleen het oefenpaneel bij een kaartwissel of reveal. Nav, offline-
+ * banner en event-listeners blijven staan; dat scheelt een volledige DOM-rebuild
+ * per kaart bij hoge doorzet.
+ */
+export function renderPracticeCardSafe(): void {
+  if (state.view !== 'practice') {
+    renderSafe();
+    return;
+  }
+  const main = state.app.querySelector<HTMLElement>('#main-content');
+  // De statische index.html heeft ook een #main-content, maar nog geen echte
+  // nav. Alleen na een volledige render is een gerichte kaartwissel veilig.
+  if (!main || !state.app.querySelector('[data-view]')) {
+    renderSafe();
+    return;
+  }
+  cancelGradeTransition();
+  try {
+    main.innerHTML = renderPractice();
+    // De nav blijft staan; alleen de actieve markering moet mee met de view.
+    state.app.querySelectorAll<HTMLElement>('[data-view]').forEach((button) => {
+      button.classList.toggle('active', button.dataset.view === state.view);
+    });
+    bindEvents();
+  } catch (err) {
+    console.error('[Purrfecto] Onverwachte fout bij kaartweergave:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    showErrorBoundary(
+      state.app,
+      'Er ging iets mis',
+      'De kaart kon niet correct worden weergegeven.',
+      message
+    );
+  }
+}
+
 /** Accentknoppen met zichtbare sneltoets (Altgr-combinaties worden vermeden). */
 function accentButtons(): string {
   const buttons = ACCENT_KEYS.map(
@@ -283,7 +320,7 @@ function renderPractice(): string {
     return `<div class="card summary">
       ${mascots.celebrating}
       <h2>Sessie klaar! ${stars}</h2>
-      <p class="muted">Je dagdoel van ${state.settings.dailyGoal} kaarten is gehaald.</p>
+      <p class="muted">Je dagdoel van ${dailyGoalTarget()} kaarten is gehaald.</p>
       <div class="statgrid">
         <div class="stat"><b>${s.answered}</b><span>geoefend</span></div>
         <div class="stat"><b>${pct}%</b><span>vlot juist</span></div>
@@ -362,7 +399,7 @@ function renderPractice(): string {
 
   // Dagdoel-voortgangsbalk
   const answered = state.session?.answered ?? 0;
-  const dailyGoal = state.settings.dailyGoal;
+  const dailyGoal = dailyGoalTarget();
   const pct = dailyGoal > 0 ? Math.min(100, Math.round((answered / dailyGoal) * 100)) : 0;
   const goalDone = answered >= dailyGoal;
   const progressBar = `
@@ -488,7 +525,7 @@ function renderSettings(): string {
       <option value="hardest" ${state.queueFilter === 'hardest' ? 'selected' : ''}>Moeilijkste kaarten (laagste accuracy)</option>
     </select>
     <label for="set-goal">Daily goal:</label>
-    <input type="number" id="set-goal" min="5" max="100" value="${state.settings.dailyGoal}"
+    <input type="number" id="set-goal" min="5" value="${state.settings.dailyGoal}"
       aria-label="Daily goal, ${state.settings.dailyGoal}"/>
     <label for="set-speed">Overgang naar volgende kaart:</label>
     <select id="set-speed" aria-label="Overgangssnelheid selecteren">

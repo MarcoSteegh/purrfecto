@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // Renderen is in deze unit-tests niet nodig; voorkom DOM-afhankelijkheid via renderer/events.
-vi.mock('./renderer', () => ({ renderSafe: vi.fn() }));
+vi.mock('./renderer', () => ({ renderSafe: vi.fn(), renderPracticeCardSafe: vi.fn() }));
 
-import { state } from './state';
-import { recordGrade } from './session';
+import { dailyGoalTarget, state } from './state';
+import { continueSession, recordGrade, startSession } from './session';
 import { gradeCurrent } from './queue';
 import { cancelGradeTransition, GRADE_ANIMATION_MS } from './transition';
 import { TENSES } from './data';
@@ -75,6 +75,47 @@ describe('recordGrade', () => {
       again: 1,
       sessions: 1,
     });
+  });
+});
+
+describe('continueSession', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetInsights();
+    state.session = null;
+    state.settings = { ...DEFAULT_SETTINGS, dailyGoal: 5, autoBackupEnabled: false };
+    state.cards = new Map();
+    state.queue = [];
+    state.laterQueue = [];
+    state.current = null;
+    state.currentFromLater = false;
+    state.view = 'practice';
+    state.showSummaryView = true;
+  });
+
+  it('behoudt de tellers en verhoogt het doel met één ronde', () => {
+    startSession();
+    recordGrade(Grade.Good);
+    recordGrade(Grade.Good);
+    state.session = { ...state.session!, answered: 5, correct: 4 };
+    expect(dailyGoalTarget()).toBe(5);
+
+    continueSession();
+
+    expect(state.session).toMatchObject({
+      answered: 5,
+      correct: 4,
+      good: 2,
+      goalExtensions: 1,
+    });
+    expect(state.showSummaryView).toBe(false);
+    expect(dailyGoalTarget()).toBe(10);
+  });
+
+  it('start alsnog een sessie als er geen tellers zijn', () => {
+    continueSession();
+    expect(state.session).toMatchObject({ answered: 0, goalExtensions: 0 });
+    expect(state.showSummaryView).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { localDateKey } from './insights';
-import { state, type SessionStats } from './state';
+import { dailyGoalTarget, state, type SessionStats } from './state';
 
 /**
  * Herstelbare oefenstaat. Dit is bewust gescheiden van de SR-kaarten: wachtrij,
@@ -43,6 +43,7 @@ function normalizeSession(value: unknown, now: number): SessionStats | null {
     easy: nonNegativeInt(raw.easy),
     startedAt:
       typeof raw.startedAt === 'number' && Number.isFinite(raw.startedAt) ? raw.startedAt : now,
+    goalExtensions: nonNegativeInt(raw.goalExtensions),
   };
 }
 
@@ -128,9 +129,7 @@ export function restoreSessionState(): void {
     const session = sameDay ? normalizeSession(parsed.session, now) : null;
     state.session = session;
     state.showSummaryView =
-      sameDay &&
-      parsed.showSummaryView === true &&
-      (session?.answered ?? 0) >= state.settings.dailyGoal;
+      sameDay && parsed.showSummaryView === true && (session?.answered ?? 0) >= dailyGoalTarget();
     state.revealed = sameDay && currentKey !== null && parsed.revealed === true;
     state.typedAnswer = sameDay && typeof parsed.typedAnswer === 'string' ? parsed.typedAnswer : '';
     state.typingFeedback =

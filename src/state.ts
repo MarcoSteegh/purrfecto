@@ -15,6 +15,22 @@ export interface SessionStats {
   good: number;
   easy: number;
   startedAt: number;
+  /** Aantal extra doel-rondes na "Verder oefenen"; tellers blijven behouden. */
+  goalExtensions: number;
+}
+
+/**
+ * Effectief dagdoel: het ingestelde doel plus eventuele extra rondes via
+ * "Verder oefenen". Daardoor resetten de sessietellers niet en verschijnt de
+ * samenvatting niet direct opnieuw.
+ */
+export function dailyGoalTarget(): number {
+  const base =
+    Number.isFinite(state.settings.dailyGoal) && state.settings.dailyGoal > 0
+      ? Math.max(1, Math.floor(state.settings.dailyGoal))
+      : 10;
+  const extensions = Math.max(0, state.session?.goalExtensions ?? 0);
+  return base * (1 + extensions);
 }
 
 export const state = {

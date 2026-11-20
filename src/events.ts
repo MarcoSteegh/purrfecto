@@ -1,7 +1,7 @@
 import { state, type View } from './state';
 import { DEFAULT_SETTINGS, Grade, QueueFilter } from './types';
 import * as storage from './storage';
-import { renderSafe, showStatus } from './renderer';
+import { renderPracticeCardSafe, renderSafe, showStatus } from './renderer';
 import { nextCard, gradeCurrent, refillQueue } from './queue';
 import { continueSession, startSession } from './session';
 import { submitTyped, submitCloze } from './typing';
@@ -234,7 +234,7 @@ function bindDelegatedEvents(): void {
     if (target.closest('#reveal')) {
       state.revealed = true;
       state.typingFeedback = 'none';
-      renderSafe();
+      renderPracticeCardSafe();
       return;
     }
 
@@ -523,7 +523,11 @@ function bindDelegatedEvents(): void {
     // Daily goal
     if (target.id === 'set-goal') {
       const input = target as HTMLInputElement;
-      state.settings.dailyGoal = Math.max(5, Math.min(100, Number(input.value)));
+      const value = Math.floor(Number(input.value));
+      // Geen vast plafond: een heavy user kan 300+ kaarten per dag instellen.
+      if (Number.isFinite(value) && value > 0) {
+        state.settings.dailyGoal = Math.max(5, value);
+      }
       storage.persistSettings(state.settings);
       input.setAttribute('aria-label', `Daily goal, ${state.settings.dailyGoal}`);
       return;
@@ -725,7 +729,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       state.revealed = true;
       state.typingFeedback = 'none';
-      renderSafe();
+      renderPracticeCardSafe();
     }
     return;
   }
@@ -744,7 +748,7 @@ document.addEventListener('keydown', (e) => {
     if (!state.revealed) {
       state.revealed = true;
       state.typingFeedback = 'none';
-      renderSafe();
+      renderPracticeCardSafe();
     }
     return;
   }

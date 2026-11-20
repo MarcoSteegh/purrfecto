@@ -29,6 +29,8 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Uitleg- en regelteksten gecorrigeerd: e→i/o→u in pretérito vs. subjuntivo imperfecto, en enclitische imperatiefvoorbeelden die de engine echt kan produceren.
 - Taxonomie van `irregularity_type` expliciet gemaakt: de nieuwe tags `zc_verb`, `gir_verb`, `uir_verb`, `ducir_verb` en `guar_verb` beschrijven het spellingspatroon; `go_verb` alleen nog de 1e persoon op `-go` (`saber` → `fully_irregular`). Output van de engine is ongewijzigd gebleven.
 - Throughput voor intensieve gebruikers: `Again` gaat naar een aparte later-bucket en telt niet mee voor het dagdoel; de wachtrij roteert over werkwoorden in plaats van steeds dezelfde frequentste te kiezen.
+- Het dagdoel heeft geen maximum van 100 meer en de wachtrij gebruikt een vaste buffer van 200 kaarten in plaats van `dailyGoal * 3`. `Verder oefenen` behoudt de sessietellers en verhoogt het effectieve doel met één ronde.
+- Kaartwissels en reveal vervangen alleen het oefenpaneel; nav, offline-banner en event-listeners blijven staan. Dat voorkomt een volledige DOM-rebuild per kaart bij hoge doorzet.
 
 ## [0.2.0] - 2026-11-18
 

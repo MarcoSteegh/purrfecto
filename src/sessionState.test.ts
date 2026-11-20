@@ -89,6 +89,7 @@ describe('herstelbare oefenstaat', () => {
       good: 1,
       easy: 1,
       startedAt: Date.now(),
+      goalExtensions: 1,
     };
 
     saveSessionState();
@@ -116,7 +117,43 @@ describe('herstelbare oefenstaat', () => {
     expect(state.revealed).toBe(true);
     expect(state.typedAnswer).toBe('habl');
     expect(state.typingFeedback).toBe('close');
-    expect(state.session).toMatchObject({ answered: 3, correct: 2, again: 1 });
+    expect(state.session).toMatchObject({
+      answered: 3,
+      correct: 2,
+      again: 1,
+      goalExtensions: 1,
+    });
+  });
+
+  it('behoudt extra doel-rondes na herladen', () => {
+    state.settings.dailyGoal = 5;
+    state.session = {
+      answered: 5,
+      correct: 4,
+      again: 0,
+      hard: 1,
+      good: 3,
+      easy: 1,
+      startedAt: Date.now(),
+      goalExtensions: 1,
+    };
+    state.showSummaryView = false;
+    state.current = state.cards.get('1:1:1')!;
+    saveSessionState();
+
+    state.session = null;
+    state.current = null;
+    restoreSessionState();
+
+    expect(state.session).toMatchObject({ answered: 5, goalExtensions: 1 });
+    expect(state.showSummaryView).toBe(false); // doel is nu 10, niet 5
+
+    state.session!.answered = 10;
+    state.showSummaryView = true;
+    saveSessionState();
+    state.session = null;
+    restoreSessionState();
+    expect(state.showSummaryView).toBe(true);
   });
 
   it('negeert onbekende sleutels en duplicaten', () => {
@@ -163,6 +200,7 @@ describe('herstelbare oefenstaat', () => {
       good: 2,
       easy: 2,
       startedAt: Date.now(),
+      goalExtensions: 0,
     };
     saveSessionState();
 

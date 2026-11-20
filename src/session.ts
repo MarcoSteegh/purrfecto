@@ -14,6 +14,7 @@ export function startSession(): void {
     good: 0,
     easy: 0,
     startedAt: Date.now(),
+    goalExtensions: 0,
   };
   state.showSummaryView = false;
   recordSessionStart();
@@ -73,7 +74,17 @@ export function showSummary(): void {
   renderSafe();
 }
 
+/**
+ * Ga verder na de samenvatting zonder de sessietellers te wissen. Het dagdoel
+ * wordt met één ronde verhoogd, anders zou `nextCard()` direct opnieuw de
+ * samenvatting tonen.
+ */
 export function continueSession(): void {
-  startSession();
+  if (!state.session) {
+    startSession();
+  } else {
+    state.session.goalExtensions += 1;
+    state.showSummaryView = false;
+  }
   nextCard();
 }

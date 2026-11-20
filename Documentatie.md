@@ -78,7 +78,7 @@ src/
 ├── dialog.ts          # Toegankelijke bevestigingsdialog met preview (native <dialog>)
 ├── dataSafety.ts      # Herstelpunt, preview en undo voor import/reset
 ├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
-├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
+├── renderer.ts        # HTML-generatie: render, renderPractice(CardSafe), renderSettings, renderStats, renderTables, renderAbout
 ├── events.ts          # Event delegation, keyboard handlers, offline-status
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → restoreSessionState → render/nextCard
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
@@ -123,15 +123,15 @@ tests/e2e/            # Playwright end-to-end tests
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
 | `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts` |
-| `queue.ts` | Wachtrij, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts` |
+| `queue.ts` | Wachtrij met vaste buffer (200), rotatie, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
-| `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
+| `session.ts` | Sessie-statistieken, doelrondes bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
 | `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, huidige kaart en tellers | `state.ts`, `insights.ts` |
 | `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
 | `dialog.ts` | Native `<dialog>` met preview, Escape/Annuleren en bevestigen | — |
 | `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
-| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
+| `renderer.ts` | HTML-generatie: render, renderPractice, renderPracticeCardSafe, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
 | `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts` |
 | `main.ts` | Init-orchestration, herstel van oefenstaat | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts` |
 
@@ -315,11 +315,16 @@ SM-2 algoritme per kaart. Parameters:
 | Good | 2 | interval × easeFactor, repetitions++, streak++ |
 | Easy | 3 | interval × easeFactor × 1.3, repetitions++, streak++ |
 
-`refillQueue()` selecteert voor `due`/`all` round-robin één kaart per werkwoord en
-verschuift daarbij de bewaarde `queueRotation`-cursor. Daardoor komt een volgende
-vulling niet telkens uit dezelfde frequentste werkwoorden. De `hard`/`hardest`
-filters blijven een expliciete ranking en worden niet geroteerd. Kaarten uit de
-`laterQueue` worden pas aangeboden als de normale wachtrij leeg is.
+`refillQueue()` vult een vaste werkbuffer van 200 kaarten (`QUEUE_REFILL_SIZE`,
+onafhankelijk van het dagdoel) en selecteert voor `due`/`all` round-robin één kaart
+per werkwoord. Daarbij verschuift de bewaarde `queueRotation`-cursor, zodat een
+volgende vulling niet telkens uit dezelfde frequentste werkwoorden komt. De
+`hard`/`hardest`-filters blijven een expliciete ranking en worden niet geroteerd.
+Kaarten uit de `laterQueue` worden pas aangeboden als de normale wachtrij leeg is.
+
+Het dagdoel heeft geen maximum meer; `dailyGoalTarget()` berekent het effectieve
+doel als `dailyGoal × (1 + goalExtensions)`. `Verder oefenen` verhoogt
+`goalExtensions` met één en laat `answered`, `correct`, `good`, enz. intact.
 
 ### Ease factor update
 ```
@@ -407,7 +412,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Oefenstaat bij herladen
 
 - `queueFilter` zit nu in `UserSettings` (met default `due`) en wordt door `initState()` naar `state.queueFilter` gespiegeld; obsolete of corrupte waarden worden bij migratie teruggezet naar `due`
-- `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue`, plus huidige kaart, sessietellers, onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
+- `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue`, plus huidige kaart, sessietellers (incl. `goalExtensions`), onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
 - `saveSessionState()` wordt aangeroepen bij elke kaartwissel, direct na een grade en bij `visibilitychange`/`pagehide`. Tijdens een grade-transitie wordt de huidige kaart als `null` bewaard, zodat een reload geen reeds beoordeelde kaart opnieuw toont.
 - `restoreSessionState()` draait ná `buildCards()`; onbekende/ dubbele sleutels worden genegeerd. Alleen als er geen herstelde kaart of samenvatting is, roept `main.ts` nog `nextCard()` aan.
 - Op een andere lokale dag blijven wachtrij en later-bucket behouden, maar starten sessietellers, typtekst en samenvatting weer bij nul. Reset en import wissen de opgeslagen oefenstaat.
@@ -441,6 +446,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia; zoekbalk voor naslag per werkwoord met detailweergave van alle tijden/personen via `lookup.ts`
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI via `showErrorBoundary()`
+- `renderPracticeCardSafe()` — vervangt bij kaartwissel/reveal alléén `#main-content`; nav, offline-banner en listeners blijven staan. Bij de eerste render (statische `index.html` zonder navknoppen) valt het terug op `renderSafe()`.
 
 ### Events (`src/events.ts`)
 
@@ -479,7 +485,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 97 tests
+### Vitest (unit tests) — 100 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
@@ -487,8 +493,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 7 tests (lokale inzichten, dagactiviteit, buffering, pruning)
-- `src/session.test.ts` — 6 tests (grading-statistieken, later-bucket, transitie-state)
-- `src/sessionState.test.ts` — 6 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie)
+- `src/session.test.ts` — 8 tests (grading-statistieken, later-bucket, transitie-state, doelrondes bij verder oefenen)
+- `src/sessionState.test.ts` — 7 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie, extra doelrondes)
 - `src/queue.test.ts` — 6 tests (wachtrijrotatie, later-bucket, focus-selectie, overgangssnelheid)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 
@@ -509,7 +515,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e`, 29 tests)
+10. Playwright E2E tests (`npm run e2e`, 33 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

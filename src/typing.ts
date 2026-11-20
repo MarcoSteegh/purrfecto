@@ -1,5 +1,5 @@
 import { state } from './state';
-import { renderSafe } from './renderer';
+import { renderPracticeCardSafe } from './renderer';
 
 /**
  * Vergelijk getypt antwoord met correcte vorm; accenten zijn optioneel.
@@ -48,13 +48,13 @@ export function submitTyped(): void {
   if (got === want) {
     state.typingFeedback = 'correct';
     state.revealed = true;
-    renderSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
+    renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     return;
   }
   const dist = levenshtein(got, want);
   state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
   state.revealed = true; // toon correcte vorm + gradatie-knoppen
-  renderSafe();
+  renderPracticeCardSafe();
 }
 
 export function submitCloze(): void {
@@ -69,11 +69,11 @@ export function submitCloze(): void {
   if (got === want) {
     state.typingFeedback = 'correct';
     state.revealed = true;
-    renderSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
+    renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     return;
   }
   const dist = levenshtein(got, want);
   state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
   state.revealed = true;
-  renderSafe();
+  renderPracticeCardSafe();
 }

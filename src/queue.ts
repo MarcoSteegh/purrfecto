@@ -1,9 +1,9 @@
 import { isDue } from './engine/spacedRepetition';
 import { Card, Grade } from './types';
-import { state } from './state';
+import { dailyGoalTarget, state } from './state';
 import { recordGrade } from './session';
 import { showSummary } from './session';
-import { renderSafe } from './renderer';
+import { renderPracticeCardSafe } from './renderer';
 import { updateSr } from './engine/spacedRepetition';
 import * as storage from './storage';
 import { saveSessionState } from './sessionState';
@@ -13,6 +13,12 @@ import {
   isGradeTransitionActive,
   scheduleGradeTransition,
 } from './transition';
+
+/**
+ * Werkbuffer voor de wachtrij. Onafhankelijk van het dagdoel: bij een hoog
+ * doel (bijv. 300) zou `dailyGoal * 3` anders direct duizenden kaarten laden.
+ */
+export const QUEUE_REFILL_SIZE = 200;
 
 /**
  * Kies een roterende selectie uit `candidates`: één kaart per werkwoord per
@@ -90,7 +96,7 @@ export function refillQueue(): void {
     const focused = candidates.filter((c) => focus.has(c.key)).sort(byHardest);
     state.focusCardKeys = null;
     if (focused.length > 0) {
-      state.queue = focused.slice(0, state.settings.dailyGoal * 3);
+      state.queue = focused.slice(0, QUEUE_REFILL_SIZE);
       return;
     }
   }
@@ -103,7 +109,7 @@ export function refillQueue(): void {
     // Alleen kaarten die minstens 1 fout hebben, gesorteerd op accuracy (laagste eerst)
     candidates = candidates.filter((c) => c.totalIncorrect > 0);
   }
-  const limit = state.settings.dailyGoal * 3;
+  const limit = QUEUE_REFILL_SIZE;
 
   // "hard"/"hardest" zijn expliciete rankings: die niet roteren.
   if (state.queueFilter === 'hard' || state.queueFilter === 'hardest') {
@@ -120,11 +126,7 @@ export function refillQueue(): void {
 
 export function nextCard(): void {
   // Dagdoel gehaald? → toon samenvatting (vóórdat een kaart uit de wachtrij wordt gepopt)
-  if (
-    state.session &&
-    state.session.answered >= state.settings.dailyGoal &&
-    state.view === 'practice'
-  ) {
+  if (state.session && state.session.answered >= dailyGoalTarget() && state.view === 'practice') {
     state.current = null;
     saveSessionState();
     showSummary();
@@ -140,7 +142,7 @@ export function nextCard(): void {
   state.typedAnswer = '';
   state.typingFeedback = 'none';
   saveSessionState();
-  renderSafe();
+  renderPracticeCardSafe();
   if (state.settings.typingMode && state.current) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
   }

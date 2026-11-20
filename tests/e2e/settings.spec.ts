@@ -26,6 +26,20 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await closeSettingsAndReturn(page);
   });
 
+  test('een hoog dagdoel (300) wordt niet afgekapt', async ({ page }) => {
+    await openSettings(page);
+    const goalInput = page.locator('#set-goal');
+    expect(await goalInput.getAttribute('max')).toBeNull();
+    await goalInput.fill('300');
+    await goalInput.press('Enter');
+    await closeSettingsAndReturn(page);
+
+    await page.reload();
+    await openSettings(page);
+    await expect(page.locator('#set-goal')).toHaveValue('300');
+    await closeSettingsAndReturn(page);
+  });
+
   test('overgangssnelheid blijft behouden na refresh', async ({ page }) => {
     await openSettings(page);
 

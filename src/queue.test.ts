@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-vi.mock('./renderer', () => ({ renderSafe: vi.fn() }));
+vi.mock('./renderer', () => ({ renderSafe: vi.fn(), renderPracticeCardSafe: vi.fn() }));
 vi.mock('./storage', () => ({
   persistSettings: vi.fn(),
   saveCard: vi.fn(),
@@ -8,7 +8,7 @@ vi.mock('./storage', () => ({
 }));
 
 import { state } from './state';
-import { refillQueue } from './queue';
+import { QUEUE_REFILL_SIZE, refillQueue } from './queue';
 import { scheduleGradeTransition } from './transition';
 import { TENSES } from './data';
 import { Card, DEFAULT_SETTINGS, Person, Verb } from './types';
@@ -59,17 +59,26 @@ describe('refillQueue', () => {
     }
   });
 
-  it('roteert over werkwoorden in plaats van steeds de frequentste te nemen', () => {
+  it('roteert over werkwoorden met een vaste buffer, onafhankelijk van het dagdoel', () => {
+    // Meer werkwoorden dan de buffer, zodat de rotatie echt doorloopt.
+    state.cards = new Map();
+    for (let v = 0; v < 300; v++) {
+      const card = makeCard(v, 1);
+      state.cards.set(card.key, card);
+    }
+
     refillQueue();
     const first = state.queue.map((c) => c.verb.id);
-    expect(first).toHaveLength(15);
-    expect(new Set(first).size).toBe(15); // één kaart per werkwoord
+    expect(first).toHaveLength(QUEUE_REFILL_SIZE);
+    expect(first[0]).toBe(1);
 
+    state.settings.dailyGoal = 500; // heavy user: geen dailyGoal*3-buffer meer
     state.queue = [];
     refillQueue();
+    expect(state.queue).toHaveLength(QUEUE_REFILL_SIZE);
     const second = state.queue.map((c) => c.verb.id);
-    expect(second.every((id) => !first.includes(id))).toBe(true);
-    expect(state.settings.queueRotation).toBe(30); // twee vullingen van 15 werkwoorden
+    expect(second[0]).toBe(101); // 200 posities verder in de rotatie
+    expect(state.settings.queueRotation).toBe(99); // (200 + 200) % 301
   });
 
   it('laat hard/hardest als expliciete ranking ongeroteerd', () => {
@@ -105,7 +114,7 @@ describe('refillQueue', () => {
 
     state.queue = [];
     refillQueue();
-    expect(state.queue).toHaveLength(15); // terug naar de normale vulling
+    expect(state.queue).toHaveLength(QUEUE_REFILL_SIZE); // terug naar de normale vulling
   });
 });
 
