@@ -2,11 +2,12 @@ import { state, type View } from './state';
 import { errorCategory, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
-import { Person, Grade, APP_NAME, APP_VERSION } from './types';
+import { Person, Grade, APP_NAME, APP_VERSION, Verb } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
 import { cancelGradeTransition } from './transition';
 import { getInsights } from './insights';
+import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 
 export function personEs(p: Person): string {
   return {
@@ -18,6 +19,8 @@ export function personEs(p: Person): string {
     [Person.Ellos]: 'ellos/ellas',
   }[p];
 }
+
+const PERSON_LABELS = ['yo', 'tú', 'él/ella', 'nosotros', 'vosotros', 'ellos/ellas'];
 
 export { clozeSentence } from './cloze';
 
@@ -707,8 +710,82 @@ function renderStats(): string {
   </div>`;
 }
 
+/** Zoekbalk en resultatenlijst, zowel in het overzicht als in de detailweergave. */
+function renderVerbSearch(): string {
+  const results = searchVerbs(state.tableQuery, state.verbs, LOOKUP_RESULT_LIMIT);
+  const resultsHtml =
+    state.tableQuery.trim() === ''
+      ? '<p class="muted">Typ een infinitief of Nederlandse vertaling, bijvoorbeeld <b>hablar</b> of <b>spreken</b>.</p>'
+      : results.length === 0
+        ? '<p class="muted">Geen werkwoorden gevonden.</p>'
+        : `<div class="lookup-results" role="listbox" aria-label="Zoekresultaten">
+            ${results
+              .map((verb, i) => {
+                const active = i === state.lookupIndex;
+                return `<button type="button" class="lookup-result ${active ? 'active' : ''}" data-verb-id="${verb.id}" role="option" aria-selected="${active}">
+                  <b>${escapeHtml(verb.infinitive)}</b>
+                  <span class="muted">${escapeHtml(verb.translation_nl)}</span>
+                  ${verb.is_pro ? '<span class="pro-badge">PRO</span>' : ''}
+                </button>`;
+              })
+              .join('')}
+          </div>`;
+
+  return `<div class="lookup-panel">
+    <label for="verb-search">Werkwoord opzoeken</label>
+    <input id="verb-search" type="search" value="${escapeHtml(state.tableQuery)}"
+      placeholder="Bijv. hablar of spreken" aria-label="Zoek een werkwoord"
+      aria-keyshortcuts="Enter" autocomplete="off"/>
+    ${resultsHtml}
+  </div>`;
+}
+
+/** Alle tijden en personen voor één werkwoord, gegenereerd met de oefen-engine. */
+function renderVerbDetail(verb: Verb): string {
+  const sections = buildVerbLookup(verb)
+    .map((section) => {
+      const rows = section.rows
+        .map((row) => {
+          const pro = row.tense.is_pro_only ? '<span class="pro-badge">PRO</span>' : '';
+          const header = `<div class="lookup-tense"><b>${escapeHtml(row.tense.name_es)}</b>
+            <span class="muted">${escapeHtml(row.tense.name_nl)}</span>${pro}</div>`;
+          if (row.tense.mood === 'gerundio') {
+            return `<div class="table-card open">${header}
+              <div class="table-content"><p class="lookup-gerundio">${escapeHtml(row.forms[0] ?? '—')}</p></div>
+            </div>`;
+          }
+          return `<div class="table-card open">${header}
+            <div class="table-content">
+              <table class="conjugation-table">
+                <thead><tr>${PERSON_LABELS.map((label) => `<th>${label}</th>`).join('')}</tr></thead>
+                <tbody><tr>${row.forms.map((form) => `<td>${escapeHtml(form)}</td>`).join('')}</tr></tbody>
+              </table>
+            </div>
+          </div>`;
+        })
+        .join('');
+      return `<section class="lookup-section"><h3>${escapeHtml(section.label)}</h3>${rows}</section>`;
+    })
+    .join('');
+
+  return `<div class="lookup-detail">
+    <div class="lookup-head">
+      <div>
+        <h2>${escapeHtml(verb.infinitive)}</h2>
+        <p class="muted">${escapeHtml(verb.translation_nl)} · groep ${verb.group}${verb.is_pro ? ' · PRO' : ''}</p>
+      </div>
+      <button id="btn-lookup-clear" class="reveal subtle" aria-label="Terug naar de vervoegingstabellen">Terug naar tabellen</button>
+    </div>
+    ${sections}
+  </div>`;
+}
+
 function renderTables(): string {
-  const personLabels = ['yo', 'tú', 'él/ella', 'nosotros', 'vosotros', 'ellos/ellas'];
+  const searchHtml = renderVerbSearch();
+  const selectedVerb = state.verbs.find((v) => v.id === state.selectedLookupVerbId) ?? null;
+  if (selectedVerb) {
+    return `<div class="panel">${searchHtml}${renderVerbDetail(selectedVerb)}</div>`;
+  }
 
   // Groepeer tijden per categorie
   const categories: Record<string, string[]> = {
@@ -762,6 +839,7 @@ function renderTables(): string {
     return `<div class="panel">
       <h2>Onregelmatige voltooid deelwoorden</h2>
       <p class="muted">Werkwoorden met een onregelmatig voltooid deelwoord (participio). Deze worden gebruikt in samengestelde tijden (he hablado, había comido, enz.).</p>
+      ${searchHtml}
       <div class="table-tabs">${tabsHtml}</div>
       <table class="stats-table participle-table">
         <thead><tr><th>Werkwoord</th><th>Voltooid deelwoord</th><th>Voorbeeld</th></tr></thead>
@@ -787,17 +865,15 @@ function renderTables(): string {
         groups: { label: string; infinitive: string; forms: string[] }[];
       }) => {
         const isOpen = state.openTables.has(table.tense);
-        const rows = personLabels
-          .map((person, i) => {
-            const cells = table.groups
-              .map(
-                (g: { label: string; infinitive: string; forms: string[] }) =>
-                  `<td>${escapeHtml(g.forms[i] ?? '—')}</td>`
-              )
-              .join('');
-            return `<tr><th>${person}</th>${cells}</tr>`;
-          })
-          .join('');
+        const rows = PERSON_LABELS.map((person, i) => {
+          const cells = table.groups
+            .map(
+              (g: { label: string; infinitive: string; forms: string[] }) =>
+                `<td>${escapeHtml(g.forms[i] ?? '—')}</td>`
+            )
+            .join('');
+          return `<tr><th>${person}</th>${cells}</tr>`;
+        }).join('');
 
         const header =
           `<th></th>` +
@@ -827,6 +903,7 @@ function renderTables(): string {
   return `<div class="panel">
     <h2>Vervoegingstabellen</h2>
     <p class="muted">Overzicht van regelmatige vervoegingen per tijd en groep.</p>
+    ${searchHtml}
     <div class="table-tabs">${tabsHtml}</div>
     ${tablesHtml}
     <div class="table-actions">

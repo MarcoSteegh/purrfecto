@@ -69,6 +69,7 @@ src/
 ├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
 ├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
 ├── cards.ts           # Werkwoorden laden, kaarten bouwen, zinnen koppelen
+├── lookup.ts          # Werkwoordzoeker + generatie van alle tijden/personen
 ├── queue.ts           # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
 ├── transition.ts      # Expliciete grade-transitie (begin/annuleer/plan kaartwissel)
 ├── session.ts         # Sessie-statistieken
@@ -85,6 +86,7 @@ src/
 ├── data.test.ts       # Unit tests (data-consistentie)
 ├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
 ├── queue.test.ts      # Unit tests (wachtrijrotatie, later-bucket, overgangssnelheid)
+├── lookup.test.ts     # Unit tests (accentloos zoeken, ranking, tijdgeneratie)
 └── engine/
     ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
     ├── irregular.ts           # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
@@ -113,12 +115,13 @@ tests/e2e/            # Playwright end-to-end tests
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
+| `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
 | `queue.ts` | Wachtrij, grading, SR-opslag | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
 | `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
-| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `state.ts`, `events.ts` |
-| `events.ts` | Event delegation, keyboard handlers, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts` |
+| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `state.ts`, `events.ts` |
+| `events.ts` | Event delegation, keyboard handlers, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts` |
 | `main.ts` | Init-orchestration | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts` |
 
 ---
@@ -343,6 +346,9 @@ export const state = {
   listenersBound: false,
   tablesTab: 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
   openTables: new Set<string>(),
+  tableQuery: '',                    // zoekterm voor werkwoord-naslag
+  selectedLookupVerbId: null,        // geselecteerd werkwoord in de detailweergave
+  lookupIndex: 0,                    // actieve zoekresultaat bij pijltjestoetsen
 };
 ```
 
@@ -408,7 +414,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
 - `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, PRO-badges op geavanceerde tijden en snelknoppen `data-tense-preset` (*Aanbevolen*, *Alles aan*, *Alles uit*)
 - `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie + lokale inzichten (categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export)
-- `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia
+- `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia; zoekbalk voor naslag per werkwoord met detailweergave van alle tijden/personen via `lookup.ts`
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI via `showErrorBoundary()`
 
@@ -420,7 +426,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindDirectEvents()` — directe bindings (submit, input) bij elke render
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
-- View-wisseling: focus springt naar eerste interactieve element
+- Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie
+- View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
 
 ### Typing (`src/typing.ts`)
@@ -446,7 +453,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 70 tests
+### Vitest (unit tests) — 77 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
 - `src/storage.test.ts` — 20 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, import, foutmeldingen)
@@ -455,6 +462,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/insights.test.ts` — 4 tests (lokale inzichten)
 - `src/session.test.ts` — 6 tests (grading-statistieken, later-bucket, transitie-state)
 - `src/queue.test.ts` — 5 tests (wachtrijrotatie, later-bucket, overgangssnelheid)
+- `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 
 ### Standalone test scripts
 - `test-engine.ts` — 431 conjugatie-tests (`npm run test:engine`)

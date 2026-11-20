@@ -10,13 +10,46 @@ import { attachSentences, buildCards } from './cards';
 import { personEs } from './renderer';
 import { TENSES } from './data';
 import { recordView, resetInsights } from './insights';
+import { LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
+
+// De zoekbalk van de werkwoord-naslag krijgt de focus terug na een re-render,
+// zodat zoeken en met pijltjes/Enter selecteren ononderbroken kan.
+let restoreVerbSearchFocus = false;
+let lookupCaret: number | null = null;
+
+function markVerbSearchFocus(caret: number | null = null): void {
+  restoreVerbSearchFocus = true;
+  lookupCaret = caret;
+}
+
+function focusVerbSearch(): void {
+  const search = state.app.querySelector<HTMLInputElement>('#verb-search');
+  if (!search) return;
+  search.focus();
+  const caret = lookupCaret ?? search.value.length;
+  search.setSelectionRange(caret, caret);
+  restoreVerbSearchFocus = false;
+  lookupCaret = null;
+}
 
 /** Zet focus op het eerste interactieve element na een view-wisseling. */
 function focusFirstInteractive(): void {
+  // De naslag-zoekbalk heeft al expliciet de focus gekregen.
+  if (document.activeElement?.id === 'verb-search') return;
   const first = state.app.querySelector<HTMLElement>(
     'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
   );
   if (first) first.focus();
+}
+
+/** Selecteer het actieve zoekresultaat (Enter in het zoekveld). */
+function selectLookupResult(): void {
+  const results = searchVerbs(state.tableQuery, state.verbs, LOOKUP_RESULT_LIMIT);
+  const verb = results[state.lookupIndex];
+  if (!verb) return;
+  state.selectedLookupVerbId = verb.id;
+  markVerbSearchFocus();
+  renderSafe();
 }
 
 /** Gedelegeerde listeners — slechts eenmaal binden. */
@@ -37,9 +70,32 @@ function bindDelegatedEvents(): void {
       if (state.view === 'practice' && !state.current) {
         nextCard();
       } else {
+        if (state.view === 'tables') markVerbSearchFocus();
         renderSafe();
       }
       focusFirstInteractive();
+      return;
+    }
+
+    // Naslag per werkwoord: kies een zoekresultaat
+    const lookupResult = target.closest<HTMLElement>('[data-verb-id]');
+    if (lookupResult) {
+      const verbId = Number(lookupResult.getAttribute('data-verb-id'));
+      if (state.verbs.some((v) => v.id === verbId)) {
+        state.selectedLookupVerbId = verbId;
+        markVerbSearchFocus();
+        renderSafe();
+      }
+      return;
+    }
+
+    // Terug van het werkwoorddetail naar het tabellenoverzicht
+    if (target.closest('#btn-lookup-clear')) {
+      state.selectedLookupVerbId = null;
+      state.tableQuery = '';
+      state.lookupIndex = 0;
+      markVerbSearchFocus();
+      renderSafe();
       return;
     }
 
@@ -403,6 +459,47 @@ function bindDirectEvents(): void {
     clozeInput.addEventListener('input', () => {
       state.typedAnswer = clozeInput.value;
     });
+  }
+
+  // Werkwoord-naslag: zoeken, pijltjeskiezen en Enter selecteren.
+  const verbSearch = state.app.querySelector<HTMLInputElement>('#verb-search');
+  if (verbSearch) {
+    if (restoreVerbSearchFocus) focusVerbSearch();
+    verbSearch.addEventListener('input', () => {
+      state.tableQuery = verbSearch.value;
+      state.selectedLookupVerbId = null;
+      state.lookupIndex = 0;
+      markVerbSearchFocus(verbSearch.selectionStart);
+      renderSafe();
+    });
+    verbSearch.addEventListener('keydown', (e) => {
+      const results = searchVerbs(state.tableQuery, state.verbs, LOOKUP_RESULT_LIMIT);
+      if (e.key === 'Enter' && results.length > 0) {
+        e.preventDefault();
+        selectLookupResult();
+      } else if (e.key === 'ArrowDown' && results.length > 0) {
+        e.preventDefault();
+        state.lookupIndex = Math.min(state.lookupIndex + 1, results.length - 1);
+        markVerbSearchFocus(verbSearch.selectionStart);
+        renderSafe();
+      } else if (e.key === 'ArrowUp' && results.length > 0) {
+        e.preventDefault();
+        state.lookupIndex = Math.max(state.lookupIndex - 1, 0);
+        markVerbSearchFocus(verbSearch.selectionStart);
+        renderSafe();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        state.tableQuery = '';
+        state.selectedLookupVerbId = null;
+        state.lookupIndex = 0;
+        markVerbSearchFocus(0);
+        renderSafe();
+      }
+    });
+  } else {
+    // Geen zoekbalk in deze view: vergeet een eventuele focus-restore.
+    restoreVerbSearchFocus = false;
+    lookupCaret = null;
   }
 
   // Op de samenvatting staat één actie: maak die direct bereikbaar via het toetsenbord.

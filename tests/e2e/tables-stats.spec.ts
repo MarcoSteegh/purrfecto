@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { waitForPracticeReady } from './helpers';
 
 test.describe('Tabellen- en stats-view', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('#app', { state: 'visible', timeout: 60_000 });
+    await waitForPracticeReady(page);
   });
 
   test('tables-view schakelt tussen tabs en vouwt accordions uit/in', async ({ page }) => {
@@ -28,6 +29,24 @@ test.describe('Tabellen- en stats-view', () => {
 
     await page.click('[data-view="practice"]');
     await expect(page.locator('#app')).toBeVisible();
+  });
+
+  test('werkwoord zoeken toont alle tijden van dat werkwoord', async ({ page }) => {
+    await page.click('[data-view="tables"]');
+    const search = page.locator('#verb-search');
+    await expect(search).toBeVisible();
+
+    await search.fill('spreken');
+    await expect(page.locator('[data-verb-id="1"]')).toBeVisible();
+    await search.press('Enter');
+
+    await expect(page.locator('.lookup-detail h2')).toHaveText('hablar');
+    await expect(page.locator('.lookup-detail')).toContainText('hablo');
+    await expect(page.locator('.lookup-section')).toHaveCount(4);
+
+    await page.click('#btn-lookup-clear');
+    await expect(search).toHaveValue('');
+    await expect(page.locator('.lookup-detail')).toHaveCount(0);
   });
 
   test('stats-view renderen zonder fouten', async ({ page }) => {

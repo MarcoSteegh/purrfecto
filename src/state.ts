@@ -42,6 +42,10 @@ export const state = {
   listenersBound: false,
   tablesTab: 'indicativo' as 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
   openTables: new Set<string>(),
+  /** Zoekterm en selectie voor naslag per werkwoord (UI-state, niet gepersisteerd). */
+  tableQuery: '',
+  selectedLookupVerbId: null as number | null,
+  lookupIndex: 0,
 };
 
 /**

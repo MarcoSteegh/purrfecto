@@ -416,6 +416,91 @@ main {
   margin-bottom: 1rem;
 }
 
+/* Werkwoord-naslag (zoeken + detailweergave) */
+.lookup-panel {
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.lookup-panel label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.lookup-panel input[type='search'] {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.lookup-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.lookup-result {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.lookup-result:hover,
+.lookup-result.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.lookup-result .muted,
+.lookup-result.active .muted {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.lookup-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.lookup-section {
+  margin-top: 1.25rem;
+}
+
+.lookup-section h3 {
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+
+.lookup-tense {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.75rem;
+  background: var(--panel);
+}
+
+.lookup-gerundio {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
 /* Conjugation tables (legacy, kept for compatibility) */
 .table-card.legacy {
   margin-bottom: 1.5rem;

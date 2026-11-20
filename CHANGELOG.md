@@ -14,6 +14,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Vier ontbrekende tijden: subjuntivo futuro perfecto, condicional perfecto/compuesto progresivo en het -se-progresief van het subjuntivo imperfecto (alleen PRO).
 - Drie werkwoorden: `contradecir`, `apaciguar` en `fraguar` (667 in totaal).
 - Instelbare overgangssnelheid naar de volgende kaart (direct / 80 / 220 / 500 ms) en Enter of spatie om direct verder te gaan na de samenvatting.
+- Naslag per werkwoord in Tabellen: accentloos zoeken op infinitief of Nederlandse vertaling, met pijltjestoetsen/Enter en een detailweergave van alle tijden en personen.
 
 ### Gewijzigd
 
