@@ -84,6 +84,21 @@ describe('storage migration', () => {
       expect(settings.storageVersion).toBe(STORAGE_VERSION);
       expect(settings.enabledTenseIds).toEqual([1, 2]);
       expect(settings.dailyGoal).toBe(10);
+      expect(settings.queueFilter).toBe('due');
+    });
+
+    it('normaliseert een ontbrekende of ongeldige queueFilter', () => {
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({ ...DEFAULT_SETTINGS, queueFilter: undefined })
+      );
+      expect(loadSettings().queueFilter).toBe('due');
+
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({ ...DEFAULT_SETTINGS, queueFilter: 'nonsense' })
+      );
+      expect(loadSettings().queueFilter).toBe('due');
     });
 
     it('keeps settings that already have storageVersion', () => {
@@ -117,6 +132,11 @@ describe('storage migration', () => {
       expect(raw).not.toBeNull();
       const parsed = JSON.parse(raw as string);
       expect(parsed.storageVersion).toBe(STORAGE_VERSION);
+    });
+
+    it('persist de queueFilter', () => {
+      saveSettings({ ...DEFAULT_SETTINGS, queueFilter: 'hardest' });
+      expect(loadSettings().queueFilter).toBe('hardest');
     });
   });
 

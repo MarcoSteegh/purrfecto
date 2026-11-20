@@ -209,7 +209,10 @@ describe('gradeCurrent', () => {
     cancelGradeTransition();
 
     vi.advanceTimersByTime(GRADE_ANIMATION_MS);
-    expect(state.current).toBe(card);
+    // De beoordeelde kaart blijft weg, ook al is de kaartwissel geannuleerd.
+    expect(state.current).toBeNull();
+    expect(state.queue.map((c) => c.key)).toEqual([next.key]);
+    expect(JSON.parse(localStorage.getItem('conjugato.sessionState')!).currentKey).toBeNull();
     expect(state.transition).toBe('idle');
     expect(state.gradeTimer).toBeNull();
   });

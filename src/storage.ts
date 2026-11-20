@@ -1,4 +1,4 @@
-import { Card, UserSettings, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
+import { Card, UserSettings, DEFAULT_SETTINGS, QueueFilter, STORAGE_VERSION } from './types';
 import { errorCategory } from './data';
 import { isDue } from './engine/spacedRepetition';
 import { jsonBytes, LOCAL_CACHE_LIMIT_BYTES, toSrEntry, type SrEntry } from './storageFootprint';
@@ -6,6 +6,7 @@ import { flushInsights, getInsights } from './insights';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
+const QUEUE_FILTERS: QueueFilter[] = ['due', 'all', 'hard', 'hardest'];
 
 // ── Centrale opslagfoutmelding ──
 // Alle vangsten in deze module melden via dezelfde handler. De app kan die
@@ -161,6 +162,8 @@ function migrateSettings(raw: UserSettings): UserSettings {
   settings.longestStreak = typeof settings.longestStreak === 'number' ? settings.longestStreak : 0;
   settings.lastPracticeDate =
     typeof settings.lastPracticeDate === 'string' ? settings.lastPracticeDate : '';
+  // Nieuwe/default waarden die in oudere backups ontbreken of corrupt zijn.
+  if (!QUEUE_FILTERS.includes(settings.queueFilter)) settings.queueFilter = 'due';
 
   if (settings.storageVersion === STORAGE_VERSION) return settings;
 
@@ -187,7 +190,8 @@ export function loadSettings(): UserSettings {
       parsed.longestStreak === undefined ||
       parsed.lastPracticeDate === undefined ||
       parsed.transitionMs === undefined ||
-      parsed.queueRotation === undefined
+      parsed.queueRotation === undefined ||
+      parsed.queueFilter === undefined
     ) {
       saveSettings(migrated);
     }
@@ -221,6 +225,7 @@ export function saveSettings(s: UserSettings): void {
     s.currentStreak = typeof s.currentStreak === 'number' ? s.currentStreak : 0;
     s.longestStreak = typeof s.longestStreak === 'number' ? s.longestStreak : 0;
     s.lastPracticeDate = typeof s.lastPracticeDate === 'string' ? s.lastPracticeDate : '';
+    if (!QUEUE_FILTERS.includes(s.queueFilter)) s.queueFilter = 'due';
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   } catch (err) {
     reportStorageError('Instellingen opslaan mislukt (quota?)', err, 'localstorage');

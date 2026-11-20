@@ -73,10 +73,11 @@ src/
 ├── queue.ts           # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
 ├── transition.ts      # Expliciete grade-transitie (begin/annuleer/plan kaartwissel)
 ├── session.ts         # Sessie-statistieken
+├── sessionState.ts    # Herstelbare oefenstaat (queue, later-bucket, huidige kaart, tellers)
 ├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 ├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
 ├── events.ts          # Event delegation, keyboard handlers, offline-status
-├── main.ts            # Init: loadVerbs → loadSentences → buildCards → nextCard
+├── main.ts            # Init: loadVerbs → loadSentences → buildCards → restoreSessionState → render/nextCard
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
 ├── typing.test.ts     # Unit tests (typing, normalisatie, feedback)
@@ -85,6 +86,7 @@ src/
 ├── cards.test.ts      # Unit tests (kaartopbouw, person-herstel)
 ├── data.test.ts       # Unit tests (data-consistentie)
 ├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
+├── sessionState.test.ts # Unit tests (herstel van oefenstaat, later-bucket, dagwissel)
 ├── queue.test.ts      # Unit tests (wachtrijrotatie, later-bucket, overgangssnelheid)
 ├── lookup.test.ts     # Unit tests (accentloos zoeken, ranking, tijdgeneratie)
 └── engine/
@@ -117,13 +119,14 @@ tests/e2e/            # Playwright end-to-end tests
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
 | `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts` |
-| `queue.ts` | Wachtrij, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts` |
+| `queue.ts` | Wachtrij, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
 | `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
+| `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, huidige kaart en tellers | `state.ts`, `insights.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts` |
-| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts` |
-| `main.ts` | Init-orchestration | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts` |
+| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts` |
+| `main.ts` | Init-orchestration, herstel van oefenstaat | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts` |
 
 ---
 
@@ -344,7 +347,7 @@ export const state = {
   session: SessionStats | null,
   showSummaryView: false,
   isOnline: navigator.onLine,
-  queueFilter: 'due' | 'all' | 'hard' | 'hardest',  // UI-state (niet in UserSettings/persisteerd)
+  queueFilter: 'due' | 'all' | 'hard' | 'hardest',  // gespiegeld uit UserSettings, dus gepersisteerd
   listenersBound: false,
   tablesTab: 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
   openTables: new Set<string>(),
@@ -392,10 +395,18 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Import wordt ondersteund via de instellingen (bestand selecteren → importeren)
 - `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); de inzichten zijn lokaal en gaan alléén mee via deze door de gebruiker gestarte export
 
+### Oefenstaat bij herladen
+
+- `queueFilter` zit nu in `UserSettings` (met default `due`) en wordt door `initState()` naar `state.queueFilter` gespiegeld; obsolete of corrupte waarden worden bij migratie teruggezet naar `due`
+- `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue`, plus huidige kaart, sessietellers, onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
+- `saveSessionState()` wordt aangeroepen bij elke kaartwissel, direct na een grade en bij `visibilitychange`/`pagehide`. Tijdens een grade-transitie wordt de huidige kaart als `null` bewaard, zodat een reload geen reeds beoordeelde kaart opnieuw toont.
+- `restoreSessionState()` draait ná `buildCards()`; onbekende/ dubbele sleutels worden genegeerd. Alleen als er geen herstelde kaart of samenvatting is, roept `main.ts` nog `nextCard()` aan.
+- Op een andere lokale dag blijven wachtrij en later-bucket behouden, maar starten sessietellers, typtekst en samenvatting weer bij nul. Reset en import wissen de opgeslagen oefenstaat.
+
 ### Lokale inzichten
 
 - `src/insights.ts` bewaart `conjugato.insights` in localStorage: `appStartedAt`, `timeToFirstCardMs`, `viewCounts`, `sessionsStarted`, `sessionsEnded`, `lastSessionEndedIn`, `lastSessionAnswered`, `lastActivityAt` en `dailyActivity` (beoordelingen/juist/opnieuw/sessies per lokale `YYYY-MM-DD`)
-- `markAppStart()` vóór `initState()`, `markFirstCard()` na de eerste `nextCard()`; audio-preload gebeurt daarna (lagere TBT)
+- `markAppStart()` vóór `initState()`, `markFirstCard()` nadat de eerste kaart is gerenderd (via `nextCard()` of de herstelde staat); audio-preload gebeurt daarna (lagere TBT)
 - `recordView()` wordt aangeroepen bij echte view-navigatie; `recordSessionStart()` in `startSession()`; `recordSessionEnd()` één keer bij `visibilitychange`/`pagehide`
 - `recordGradeActivity()` telt beoordelingen in-memory; `flushInsights()` schrijft gebundeld weg en ruimt op tot 30 dagen. Flush gebeurt bij het renderen van de statistieken, bij het verlaten van de pagina en vóór de stats-export — dus geen localStorage-write per kaart.
 - `getDailyActivity(days)` vult lege dagen aan met nullen; `getInsights()` geeft een diepe kopie zodat callers de interne state niet kunnen muteren
@@ -431,7 +442,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie
-- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` gebruikt de selectie eenmalig (zwakste eerst). Filterwijziging, reset en import wissen de selectie.
+- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` gebruikt de selectie eenmalig (zwakste eerst). Filterwijziging, reset en import wissen de selectie (reset/import verwijderen ook de opgeslagen oefenstaat).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
 
@@ -458,14 +469,15 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 81 tests
+### Vitest (unit tests) — 89 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
-- `src/storage.test.ts` — 20 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, import, foutmeldingen)
+- `src/storage.test.ts` — 22 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, queueFilter, import, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 7 tests (lokale inzichten, dagactiviteit, buffering, pruning)
 - `src/session.test.ts` — 6 tests (grading-statistieken, later-bucket, transitie-state)
+- `src/sessionState.test.ts` — 6 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie)
 - `src/queue.test.ts` — 6 tests (wachtrijrotatie, later-bucket, focus-selectie, overgangssnelheid)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 

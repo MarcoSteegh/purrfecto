@@ -1,0 +1,152 @@
+import { localDateKey } from './insights';
+import { state, type SessionStats } from './state';
+
+/**
+ * Herstelbare oefenstaat. Dit is bewust gescheiden van de SR-kaarten: wachtrij,
+ * later-bucket en sessietellers zijn UI-voortgang, geen leerstof. De data staat
+ * in localStorage, is klein en wordt bij elke kaartwissel bijgewerkt.
+ */
+const SESSION_KEY = 'conjugato.sessionState';
+const SESSION_VERSION = 1;
+
+type TypingFeedback = 'none' | 'correct' | 'wrong' | 'close';
+const FEEDBACK_STATES: TypingFeedback[] = ['none', 'correct', 'wrong', 'close'];
+
+interface PersistedSession {
+  version: number;
+  savedAt: number;
+  localDate: string;
+  queue: string[];
+  laterQueue: string[];
+  currentKey: string | null;
+  currentFromLater: boolean;
+  revealed: boolean;
+  typedAnswer: string;
+  typingFeedback: TypingFeedback;
+  session: SessionStats | null;
+  showSummaryView: boolean;
+}
+
+function nonNegativeInt(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+}
+
+function normalizeSession(value: unknown, now: number): SessionStats | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<SessionStats>;
+  return {
+    answered: nonNegativeInt(raw.answered),
+    correct: nonNegativeInt(raw.correct),
+    again: nonNegativeInt(raw.again),
+    hard: nonNegativeInt(raw.hard),
+    good: nonNegativeInt(raw.good),
+    easy: nonNegativeInt(raw.easy),
+    startedAt:
+      typeof raw.startedAt === 'number' && Number.isFinite(raw.startedAt) ? raw.startedAt : now,
+  };
+}
+
+function keyList(value: unknown, exclude: Set<string>): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const key of value) {
+    if (typeof key !== 'string' || key.length === 0) continue;
+    if (exclude.has(key) || seen.has(key) || !state.cards.has(key)) continue;
+    seen.add(key);
+    result.push(key);
+  }
+  return result;
+}
+
+/** Schrijf een compacte snapshot van de huidige oefenstaat weg. */
+export function saveSessionState(): void {
+  // Tijdens een grade-transitie is de huidige kaart al beoordeeld. Door null te
+  // bewaren voorkomen we dat die kaart na een reload een tweede keer verschijnt.
+  const grading = state.transition === 'grading';
+  const snapshot: PersistedSession = {
+    version: SESSION_VERSION,
+    savedAt: Date.now(),
+    localDate: localDateKey(),
+    queue: state.queue.map((c) => c.key),
+    laterQueue: state.laterQueue.map((c) => c.key),
+    currentKey: grading ? null : (state.current?.key ?? null),
+    currentFromLater: !grading && state.currentFromLater,
+    revealed: !grading && state.revealed,
+    typedAnswer: grading ? '' : state.typedAnswer,
+    typingFeedback: grading ? 'none' : state.typingFeedback,
+    session: state.session ? { ...state.session } : null,
+    showSummaryView: state.showSummaryView,
+  };
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Oefenstaat is niet-kritiek: bij quota-gebrek gewoon doorslaan.
+  }
+}
+
+/**
+ * Herstel de oefenstaat ná buildCards(), zodat alle kaarten weer beschikbaar
+ * zijn. Alleen sleutels worden opgeslagen; de kaarten zelf komen uit de SR-state.
+ */
+export function restoreSessionState(): void {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(SESSION_KEY);
+  } catch {
+    return;
+  }
+  if (!raw) return;
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<PersistedSession>;
+    if (parsed.version !== SESSION_VERSION || typeof parsed.savedAt !== 'number') {
+      clearSessionState();
+      return;
+    }
+    if (!Number.isFinite(parsed.savedAt)) {
+      clearSessionState();
+      return;
+    }
+
+    const now = Date.now();
+    const sameDay = parsed.localDate === localDateKey();
+    const currentKey =
+      typeof parsed.currentKey === 'string' && state.cards.has(parsed.currentKey)
+        ? parsed.currentKey
+        : null;
+    const excluded = new Set<string>(currentKey ? [currentKey] : []);
+
+    state.queue = keyList(parsed.queue, excluded).map((key) => state.cards.get(key)!);
+    state.laterQueue = keyList(parsed.laterQueue, excluded).map((key) => state.cards.get(key)!);
+    state.current = currentKey ? (state.cards.get(currentKey) ?? null) : null;
+    state.currentFromLater = currentKey !== null && parsed.currentFromLater === true;
+    state.focusCardKeys = null;
+
+    // Tellers en antwoordtekst horen bij de oefendag van de snapshot. Op een
+    // andere dag begint de sessie weer bij nul, maar de wachtrij blijft behouden.
+    const session = sameDay ? normalizeSession(parsed.session, now) : null;
+    state.session = session;
+    state.showSummaryView =
+      sameDay &&
+      parsed.showSummaryView === true &&
+      (session?.answered ?? 0) >= state.settings.dailyGoal;
+    state.revealed = sameDay && currentKey !== null && parsed.revealed === true;
+    state.typedAnswer = sameDay && typeof parsed.typedAnswer === 'string' ? parsed.typedAnswer : '';
+    state.typingFeedback =
+      sameDay && FEEDBACK_STATES.includes(parsed.typingFeedback as TypingFeedback)
+        ? (parsed.typingFeedback as TypingFeedback)
+        : 'none';
+  } catch {
+    clearSessionState();
+  }
+}
+
+/** Verwijder de oefenstaat (reset, import of corrupte data). */
+export function clearSessionState(): void {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Zie saveSessionState(): opslagfouten mogen de app niet breken.
+  }
+}

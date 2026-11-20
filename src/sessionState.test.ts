@@ -1,0 +1,203 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { localDateKey } from './insights';
+import { clearSessionState, restoreSessionState, saveSessionState } from './sessionState';
+import { state } from './state';
+import { TENSES } from './data';
+import { Card, DEFAULT_SETTINGS, Person, Verb } from './types';
+
+const SESSION_KEY = 'conjugato.sessionState';
+
+function makeCard(verbIndex: number, person: number): Card {
+  const verb: Verb = {
+    id: verbIndex + 1,
+    infinitive: `verb${verbIndex + 1}`,
+    translation_nl: '',
+    group: 1,
+    irregularity_type: null,
+    frequency_rank: verbIndex + 1,
+    is_pro: false,
+  };
+  return {
+    key: `${verb.id}:1:${person}`,
+    verb,
+    tense: TENSES[0],
+    person: person as Person,
+    form: 'hablo',
+    explanation: '',
+    easeFactor: 2.5,
+    intervalDays: 0,
+    repetitions: 0,
+    lastReviewed: null,
+    nextReview: 0,
+    totalCorrect: 0,
+    totalIncorrect: 0,
+    streakCorrect: 0,
+  };
+}
+
+function snapshot(): Record<string, unknown> {
+  return JSON.parse(localStorage.getItem(SESSION_KEY)!) as Record<string, unknown>;
+}
+
+describe('herstelbare oefenstaat', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 2, 10));
+    state.settings = { ...DEFAULT_SETTINGS };
+    state.cards = new Map();
+    for (let v = 0; v < 3; v++) {
+      for (let p = 1; p <= 6; p++) {
+        const card = makeCard(v, p);
+        state.cards.set(card.key, card);
+      }
+    }
+    state.queue = [];
+    state.laterQueue = [];
+    state.current = null;
+    state.currentFromLater = false;
+    state.revealed = false;
+    state.typedAnswer = '';
+    state.typingFeedback = 'none';
+    state.session = null;
+    state.showSummaryView = false;
+    state.focusCardKeys = null;
+    state.transition = 'idle';
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
+  it('bewaart wachtrij, later-bucket, huidige kaart en sessietellers', () => {
+    const first = state.cards.get('1:1:1')!;
+    const second = state.cards.get('2:1:2')!;
+    const current = state.cards.get('3:1:3')!;
+    state.queue = [first, second];
+    state.laterQueue = [state.cards.get('1:1:4')!];
+    state.current = current;
+    state.revealed = true;
+    state.typedAnswer = 'habl';
+    state.typingFeedback = 'close';
+    state.session = {
+      answered: 3,
+      correct: 2,
+      again: 1,
+      hard: 1,
+      good: 1,
+      easy: 1,
+      startedAt: Date.now(),
+    };
+
+    saveSessionState();
+    expect(snapshot()).toMatchObject({
+      version: 1,
+      localDate: localDateKey(),
+      queue: [first.key, second.key],
+      laterQueue: ['1:1:4'],
+      currentKey: current.key,
+      revealed: true,
+      typedAnswer: 'habl',
+      typingFeedback: 'close',
+    });
+
+    state.queue = [];
+    state.laterQueue = [];
+    state.current = null;
+    state.session = null;
+    state.revealed = false;
+
+    restoreSessionState();
+    expect(state.queue.map((c) => c.key)).toEqual([first.key, second.key]);
+    expect(state.laterQueue.map((c) => c.key)).toEqual(['1:1:4']);
+    expect((state.current as Card | null)?.key).toBe(current.key);
+    expect(state.revealed).toBe(true);
+    expect(state.typedAnswer).toBe('habl');
+    expect(state.typingFeedback).toBe('close');
+    expect(state.session).toMatchObject({ answered: 3, correct: 2, again: 1 });
+  });
+
+  it('negeert onbekende sleutels en duplicaten', () => {
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        version: 1,
+        savedAt: Date.now(),
+        localDate: localDateKey(),
+        queue: ['1:1:1', '1:1:1', 'bestaat-niet', '2:1:2'],
+        laterQueue: ['3:1:3', 'bestaat-niet'],
+        currentKey: null,
+        session: null,
+      })
+    );
+
+    restoreSessionState();
+    expect(state.queue.map((c) => c.key)).toEqual(['1:1:1', '2:1:2']);
+    expect(state.laterQueue.map((c) => c.key)).toEqual(['3:1:3']);
+  });
+
+  it('verwijdert een corrupte snapshot', () => {
+    localStorage.setItem(SESSION_KEY, '{geen-json');
+    restoreSessionState();
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ version: 99, savedAt: Date.now() }));
+    restoreSessionState();
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it('houdt de wachtrij maar start een nieuwe sessie op een andere dag', () => {
+    const card = state.cards.get('1:1:1')!;
+    state.queue = [card];
+    state.laterQueue = [state.cards.get('2:1:2')!];
+    state.current = state.cards.get('3:1:3')!;
+    state.revealed = true;
+    state.typedAnswer = 'habl';
+    state.session = {
+      answered: 5,
+      correct: 4,
+      again: 1,
+      hard: 0,
+      good: 2,
+      easy: 2,
+      startedAt: Date.now(),
+    };
+    saveSessionState();
+
+    vi.setSystemTime(new Date(2026, 0, 3, 9));
+    state.queue = [];
+    state.laterQueue = [];
+    state.current = null;
+    state.session = null;
+    restoreSessionState();
+
+    expect(state.queue.map((c) => c.key)).toEqual([card.key]);
+    expect(state.laterQueue).toHaveLength(1);
+    expect(state.session).toBeNull();
+    expect(state.revealed).toBe(false);
+    expect(state.typedAnswer).toBe('');
+  });
+
+  it('bewaart geen huidige kaart tijdens een grade-transitie', () => {
+    state.current = state.cards.get('1:1:1')!;
+    state.queue = [state.cards.get('2:1:2')!];
+    state.transition = 'grading';
+
+    saveSessionState();
+    state.current = null;
+    state.queue = [];
+    restoreSessionState();
+
+    expect(state.current).toBeNull();
+    expect(state.queue.map((c) => c.key)).toEqual(['2:1:2']);
+  });
+
+  it('clearSessionState verwijdert de opgeslagen oefenstaat', () => {
+    saveSessionState();
+    expect(localStorage.getItem(SESSION_KEY)).not.toBeNull();
+    clearSessionState();
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+});

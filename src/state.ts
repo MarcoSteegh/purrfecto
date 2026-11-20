@@ -56,5 +56,6 @@ export const state = {
  */
 export async function initState(): Promise<void> {
   state.settings = await storage.loadSettingsWithFallback();
+  state.queueFilter = state.settings.queueFilter;
   state.cards = await storage.loadCardsWithFallback();
 }

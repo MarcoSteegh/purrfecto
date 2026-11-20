@@ -1,11 +1,12 @@
 import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
 import { initState, state } from './state';
-import { showErrorBoundary, showStatus } from './renderer';
+import { renderSafe, showErrorBoundary, showStatus } from './renderer';
 import { downloadBackup, getStorageDiagnostics, setStorageErrorHandler } from './storage';
 import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
 import { flushInsights, markAppStart, markFirstCard, recordSessionEnd } from './insights';
+import { restoreSessionState, saveSessionState } from './sessionState';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
 window.addEventListener('error', (event) => {
@@ -63,6 +64,7 @@ const updateSW = registerSW({
 function flushOnExit(): void {
   recordSessionEnd(state.view, state.session?.answered ?? 0);
   flushInsights();
+  saveSessionState();
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushOnExit();
@@ -77,7 +79,11 @@ async function init(): Promise<void> {
     await loadVerbs();
     await loadSentences();
     await buildCards(false);
-    nextCard();
+    restoreSessionState();
+    // Een herstelde kaart (of samenvatting) mag niet door nextCard() worden
+    // overschreven; alleen renderen als er al een zichtbare staat is.
+    if (state.current || state.showSummaryView) renderSafe();
+    else nextCard();
     markFirstCard();
     // Audio is niet nodig voor de eerste kaart; uitstellen verlaagt de TBT.
     if (state.settings.audioEnabled) void preloadEspeak();

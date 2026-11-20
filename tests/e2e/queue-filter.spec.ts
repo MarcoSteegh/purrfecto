@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { resetApp, openSettings, goToView } from './helpers';
+import { gradeCard, goToView, openSettings, resetApp, waitForPracticeReady } from './helpers';
 
 test.describe('Wachtrij-filter (due / all / hard / hardest)', () => {
   test.beforeEach(async ({ page }) => {
@@ -45,17 +45,42 @@ test.describe('Wachtrij-filter (due / all / hard / hardest)', () => {
     await expect(page.locator('#app')).toBeVisible();
   });
 
-  test('queueFilter is UI-state en wordt niet gepersisteerd (reset naar "due")', async ({
+  test('queueFilter, sessievoortgang en later-bucket blijven bewaard bij herladen', async ({
     page,
   }) => {
+    // Eén juiste antwoord telt voor het dagdoel; "Opnieuw" vult de later-bucket.
+    await gradeCard(page, 3);
+    await page.click('#reveal');
+    await page.click('[data-grade="0"]');
+    await expect(page.locator('#reveal')).toBeVisible();
+
+    // Niet-standaard filter kiezen en wachten tot de kaart opnieuw gerenderd is.
     await openSettings(page);
-    await page.selectOption('#set-filter', 'hardest');
-    await page.click('[data-view="practice"]');
+    await page.selectOption('#set-filter', 'all');
+    await goToView(page, 'practice');
+    await expect(page.locator('#reveal')).toBeVisible();
+
+    const before = await page.evaluate(() => ({
+      settings: JSON.parse(localStorage.getItem('conjugato.settings')!),
+      session: JSON.parse(localStorage.getItem('conjugato.sessionState')!),
+    }));
+    expect(before.settings.queueFilter).toBe('all');
+    expect(before.session.session.answered).toBe(1);
+    expect(before.session.laterQueue).toHaveLength(1);
 
     await page.reload();
-    await page.click('[data-view="settings"]');
+    await waitForPracticeReady(page);
 
-    // queueFilter zit in state.ts (UI-state), niet in UserSettings, dus niet gepersisteerd
-    await expect(page.locator('#set-filter')).toHaveValue('due');
+    await openSettings(page);
+    await expect(page.locator('#set-filter')).toHaveValue('all');
+    await goToView(page, 'practice');
+    await expect(page.locator('.progress-label')).toContainText('1 / 10 kaarten');
+
+    const after = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('conjugato.sessionState')!)
+    );
+    expect(after.session.answered).toBe(1);
+    expect(after.laterQueue).toHaveLength(1);
+    expect(after.currentKey).toBe(before.session.currentKey);
   });
 });

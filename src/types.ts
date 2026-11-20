@@ -97,6 +97,8 @@ export interface UserSettings {
   transitionMs: number;
   /** Cursor voor de roterende wachtrij, zodat niet steeds dezelfde werkwoorden komen. */
   queueRotation: number;
+  /** Actieve wachtrijfilter; blijft bewaard bij herladen. */
+  queueFilter: QueueFilter;
   // Gamification (niet-opdringerig)
   currentStreak: number; // huidige streak (dagen op rij)
   longestStreak: number; // beste streak ooit
@@ -122,6 +124,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   autoBackupEnabled: true,
   transitionMs: 220,
   queueRotation: 0,
+  queueFilter: 'due',
   currentStreak: 0,
   longestStreak: 0,
   lastPracticeDate: '',

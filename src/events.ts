@@ -12,6 +12,7 @@ import { errorCategory, TENSES } from './data';
 import { recordView, resetInsights } from './insights';
 import { LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { cancelGradeTransition } from './transition';
+import { clearSessionState } from './sessionState';
 
 // De zoekbalk van de werkwoord-naslag krijgt de focus terug na een re-render,
 // zodat zoeken en met pijltjes/Enter selecteren ononderbroken kan.
@@ -294,6 +295,7 @@ function bindDelegatedEvents(): void {
     if (target.closest('#btn-reset')) {
       if (confirm('Alle voortgang wissen?')) {
         resetInsights();
+        clearSessionState();
         state.focusCardKeys = null;
         state.cards = new Map();
         // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
@@ -329,7 +331,9 @@ function bindDelegatedEvents(): void {
       }
       try {
         const imported = storage.importData(await file.text());
+        clearSessionState();
         state.settings = imported.settings;
+        state.queueFilter = state.settings.queueFilter;
         storage.persistSettings(state.settings);
         state.cards = imported.cards;
         state.focusCardKeys = null;
@@ -468,7 +472,9 @@ function bindDelegatedEvents(): void {
     // Queue-filter
     if (target.id === 'set-filter') {
       const select = target as HTMLSelectElement;
-      state.queueFilter = select.value as QueueFilter;
+      state.settings.queueFilter = select.value as QueueFilter;
+      state.queueFilter = state.settings.queueFilter;
+      storage.persistSettings(state.settings);
       state.focusCardKeys = null;
       refillQueue();
       nextCard();

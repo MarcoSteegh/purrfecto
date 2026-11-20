@@ -6,6 +6,7 @@ import { showSummary } from './session';
 import { renderSafe } from './renderer';
 import { updateSr } from './engine/spacedRepetition';
 import * as storage from './storage';
+import { saveSessionState } from './sessionState';
 import {
   beginGradeTransition,
   cancelGradeTransition,
@@ -125,6 +126,7 @@ export function nextCard(): void {
     state.view === 'practice'
   ) {
     state.current = null;
+    saveSessionState();
     showSummary();
     return;
   }
@@ -137,6 +139,7 @@ export function nextCard(): void {
   state.revealed = false;
   state.typedAnswer = '';
   state.typingFeedback = 'none';
+  saveSessionState();
   renderSafe();
   if (state.settings.typingMode && state.current) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
@@ -157,6 +160,15 @@ export async function gradeCurrent(grade: Grade): Promise<void> {
   }
   // Alleen de gewijzigde kaart incrementeel wegschrijven (O(1) i.p.v. de hele Map).
   void storage.saveCard(updated, state.settings);
+
+  // De kaart is nu beoordeeld. Door state.current leeg te maken voorkomen we
+  // dat een reload midden in de feedback-animatie dezelfde kaart opnieuw toont.
+  state.current = null;
+  state.currentFromLater = false;
+  state.revealed = false;
+  state.typedAnswer = '';
+  state.typingFeedback = 'none';
+  saveSessionState();
 
   // Feedback-animatie op de huidige kaart vóór de wissel. De transitie staat in
   // `state`, zodat een render/view-wissel de pending timer kan annuleren.

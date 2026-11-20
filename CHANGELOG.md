@@ -16,6 +16,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Instelbare overgangssnelheid naar de volgende kaart (direct / 80 / 220 / 500 ms) en Enter of spatie om direct verder te gaan na de samenvatting.
 - Naslag per werkwoord in Tabellen: accentloos zoeken op infinitief of Nederlandse vertaling, met pijltjestoetsen/Enter en een detailweergave van alle tijden en personen.
 - Statistieken met activiteitstrends over de laatste 14 dagen (alleen lokaal) en `Oefen`-knoppen om zwakke kaarten, werkwoorden of foutcategorieën direct in een gerichte sessie te oefenen.
+- Herstel van de oefenstaat bij herladen: de wachtrijfilter, sessietellers, huidige kaart en later-bucket blijven bewaard; een nieuwe dag start wel weer met een lege sessie.
 
 ### Gewijzigd
 
