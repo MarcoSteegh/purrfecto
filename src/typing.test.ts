@@ -1,5 +1,50 @@
 import { describe, it, expect } from 'vitest';
 import { normalize, levenshtein } from './typing';
+import { ACCENT_KEYS, accentFromKeyboard, insertAccent, shortcutFor } from './accents';
+
+function keyEvent(
+  key: string,
+  mods: Partial<{ altKey: boolean; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }> = {}
+) {
+  return {
+    key,
+    altKey: mods.altKey ?? false,
+    shiftKey: mods.shiftKey ?? false,
+    ctrlKey: mods.ctrlKey ?? false,
+    metaKey: mods.metaKey ?? false,
+  };
+}
+
+describe('accent-sneltoetsen', () => {
+  it('mapt elke Alt-combinatie op het juiste teken', () => {
+    for (const accent of ACCENT_KEYS) {
+      expect(
+        accentFromKeyboard(keyEvent(accent.key, { altKey: true, shiftKey: accent.shift }))
+      ).toBe(accent.char);
+      expect(shortcutFor(accent.char)).toBe(accent.shortcut);
+    }
+  });
+
+  it('laat gewoon typen en AltGr-combinaties met rust', () => {
+    expect(accentFromKeyboard(keyEvent('a'))).toBeNull();
+    expect(accentFromKeyboard(keyEvent('a', { altKey: true, shiftKey: true }))).toBeNull();
+    expect(accentFromKeyboard(keyEvent('a', { altKey: true, ctrlKey: true }))).toBeNull();
+    expect(accentFromKeyboard(keyEvent('e', { altKey: true, metaKey: true }))).toBeNull();
+    expect(accentFromKeyboard(keyEvent('u', { altKey: true }))).toBe('ú');
+    expect(accentFromKeyboard(keyEvent('U', { altKey: true, shiftKey: true }))).toBe('ü');
+    expect(accentFromKeyboard(keyEvent('?', { altKey: true, shiftKey: true }))).toBe('¿');
+    expect(accentFromKeyboard(keyEvent('/', { altKey: true, shiftKey: true }))).toBe('¿');
+    expect(accentFromKeyboard(keyEvent('!', { altKey: true, shiftKey: true }))).toBe('¡');
+    expect(accentFromKeyboard(keyEvent('1', { altKey: true, shiftKey: true }))).toBe('¡');
+  });
+
+  it('voegt een accent in op de caret en vervangt een selectie', () => {
+    expect(insertAccent('hab', 3, 3, 'é')).toEqual({ value: 'habé', caret: 4 });
+    expect(insertAccent('hablar', 3, 5, 'í')).toEqual({ value: 'habír', caret: 4 });
+    expect(insertAccent('año', 99, 99, '¡')).toEqual({ value: 'año¡', caret: 4 });
+    expect(insertAccent('hola', -5, -5, '¿')).toEqual({ value: '¿hola', caret: 1 });
+  });
+});
 
 describe('normalize', () => {
   it('lowercases and trims', () => {

@@ -8,6 +8,7 @@ import { bindEvents } from './events';
 import { cancelGradeTransition } from './transition';
 import { flushInsights, getDailyActivity, getInsights } from './insights';
 import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
+import { ACCENT_KEYS } from './accents';
 
 export function personEs(p: Person): string {
   return {
@@ -258,6 +259,19 @@ export function renderSafe(): void {
   }
 }
 
+/** Accentknoppen met zichtbare sneltoets (Altgr-combinaties worden vermeden). */
+function accentButtons(): string {
+  const buttons = ACCENT_KEYS.map(
+    ({ char, shortcut }) =>
+      `<button type="button" class="accent-btn" data-accent="${char}" title="${char} — ${shortcut}" ` +
+      `aria-label="Voeg ${char} in (${shortcut})" aria-keyshortcuts="${shortcut}">${char}</button>`
+  ).join('');
+  return `<div class="accent-buttons" role="group" aria-label="Spaanse accenten en symbolen">
+      ${buttons}
+      <span class="accent-hint">Sneltoetsen: Alt+letter · ü: Alt+Shift+U · ¿: Alt+? · ¡: Alt+!</span>
+    </div>`;
+}
+
 function renderPractice(): string {
   // Sessie-samenvatting
   if (state.showSummaryView && state.session) {
@@ -301,23 +315,19 @@ function renderPractice(): string {
       </div>
       <form id="cloze-form" class="typebox">
         <input id="cloze-input" type="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="Vul de ontbrekende vorm in…" value="" />
+               spellcheck="false" placeholder="Vul de ontbrekende vorm in…" value="${escapeHtml(state.typedAnswer)}" />
         <button type="submit">Controleer (↵)</button>
       </form>
-      <div class="accent-buttons" role="group" aria-label="Spaanse accenten">
-        ${['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'].map((a) => `<button type="button" class="accent-btn" data-accent="${a}" aria-label="Voeg ${a} in">${a}</button>`).join('')}
-      </div>
+      ${accentButtons()}
       <button id="reveal" class="reveal subtle">Weet ik niet — toon antwoord</button>`;
   } else if (typing) {
     answerHtml = `
       <form id="type-form" class="typebox">
         <input id="type-input" type="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="Typ de vorm…" value="" />
+               spellcheck="false" placeholder="Typ de vorm…" value="${escapeHtml(state.typedAnswer)}" />
         <button type="submit">Controleer (↵)</button>
       </form>
-      <div class="accent-buttons" role="group" aria-label="Spaanse accenten">
-        ${['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'].map((a) => `<button type="button" class="accent-btn" data-accent="${a}" aria-label="Voeg ${a} in">${a}</button>`).join('')}
-      </div>
+      ${accentButtons()}
       <button id="reveal" class="reveal subtle">Weet ik niet — toon antwoord</button>`;
   } else if (state.revealed) {
     const fb =
@@ -340,10 +350,10 @@ function renderPractice(): string {
           : ''
       }
       <div class="grades">
-        <button data-grade="${Grade.Again}" class="g-again">${icons.wrong} 1 Opnieuw</button>
-        <button data-grade="${Grade.Hard}" class="g-hard">2 Moeilijk</button>
-        <button data-grade="${Grade.Good}" class="g-good">${icons.correct} 3 Goed</button>
-        <button data-grade="${Grade.Easy}" class="g-easy">${icons.star} 4 Makkelijk</button>
+        <button data-grade="${Grade.Again}" class="g-again" aria-keyshortcuts="1">${icons.wrong} 1 Opnieuw</button>
+        <button data-grade="${Grade.Hard}" class="g-hard" aria-keyshortcuts="2">2 Moeilijk</button>
+        <button data-grade="${Grade.Good}" class="g-good" aria-keyshortcuts="3">${icons.correct} 3 Goed</button>
+        <button data-grade="${Grade.Easy}" class="g-easy" aria-keyshortcuts="4">${icons.star} 4 Makkelijk</button>
       </div>`;
   } else {
     answerHtml = `<button id="reveal" class="reveal">Toon antwoord (Spatie)</button>`;

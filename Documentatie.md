@@ -74,6 +74,7 @@ src/
 ├── transition.ts      # Expliciete grade-transitie (begin/annuleer/plan kaartwissel)
 ├── session.ts         # Sessie-statistieken
 ├── sessionState.ts    # Herstelbare oefenstaat (queue, later-bucket, huidige kaart, tellers)
+├── accents.ts         # Gedeelde sneltoetsen voor Spaanse accenten + invoeglogica op de caret
 ├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 ├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
 ├── events.ts          # Event delegation, keyboard handlers, offline-status
@@ -123,9 +124,10 @@ tests/e2e/            # Playwright end-to-end tests
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
 | `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
 | `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, huidige kaart en tellers | `state.ts`, `insights.ts` |
+| `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
-| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts` |
-| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts` |
+| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
+| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts` |
 | `main.ts` | Init-orchestration, herstel van oefenstaat | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts` |
 
 ---
@@ -441,6 +443,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindDirectEvents()` — directe bindings (submit, input) bij elke render
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
+- Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie
 - Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` gebruikt de selectie eenmalig (zwakste eerst). Filterwijziging, reset en import wissen de selectie (reset/import verwijderen ook de opgeslagen oefenstaat).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
@@ -469,9 +472,9 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 89 tests
+### Vitest (unit tests) — 92 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
-- `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
+- `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/storage.test.ts` — 22 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, queueFilter, import, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)

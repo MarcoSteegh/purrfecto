@@ -96,12 +96,32 @@ test.describe('Toetsenbordsneltoetsen', () => {
     await expect(page.locator('.summary')).toHaveCount(0);
   });
 
-  test('A-toets probeert audio af te spelen zonder error', async ({ page }) => {
+  test('A-toets en accent-sneltoetsen tijdens het typen', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.press('body', 'a');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(250);
+
+    const input = page.locator('#type-input');
+    await expect(input).toBeVisible();
+    await input.fill('hab');
+    await input.press('Alt+e');
+    await input.press('Alt+Shift+u');
+    await input.press('Alt+Shift+?');
+    await expect(input).toHaveValue('habéü¿');
+
+    // Klik op een accentknop met de caret midden in het woord: de positie blijft.
+    await input.evaluate((el) => (el as HTMLInputElement).setSelectionRange(1, 1));
+    await page.click('[data-accent="ñ"]');
+    await expect(input).toHaveValue('hñabéü¿');
+    await expect(input).toBeFocused();
+
+    // Spatie hoort bij het antwoord; Enter controleert het formulier.
+    await input.press('Space');
+    await expect(input).toHaveValue('hñ abéü¿');
+    await input.press('Enter');
+    await expect(page.locator('[data-grade="3"]')).toBeVisible();
 
     expect(errors).toHaveLength(0);
   });

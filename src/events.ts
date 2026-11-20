@@ -13,6 +13,7 @@ import { recordView, resetInsights } from './insights';
 import { LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { cancelGradeTransition } from './transition';
 import { clearSessionState } from './sessionState';
+import { accentFromKeyboard, insertAccent } from './accents';
 
 // De zoekbalk van de werkwoord-naslag krijgt de focus terug na een re-render,
 // zodat zoeken en met pijltjes/Enter selecteren ononderbroken kan.
@@ -32,6 +33,23 @@ function focusVerbSearch(): void {
   search.setSelectionRange(caret, caret);
   restoreVerbSearchFocus = false;
   lookupCaret = null;
+}
+
+/** Het actieve invoerveld voor het getypte antwoord. */
+function typingInput(): HTMLInputElement | null {
+  return (
+    state.app.querySelector<HTMLInputElement>('#type-input') ??
+    state.app.querySelector<HTMLInputElement>('#cloze-input')
+  );
+}
+
+/** Caret vóór een accentknop de focus wegneemt, en na een re-render. */
+let caretBeforeAccentClick: { start: number; end: number } | null = null;
+let typingCaret: number | null = null;
+
+function restoreTypingCaret(input: HTMLInputElement): void {
+  const caret = Math.max(0, Math.min(typingCaret ?? input.value.length, input.value.length));
+  input.setSelectionRange(caret, caret);
 }
 
 /** Zet focus op het eerste interactieve element na een view-wisseling. */
@@ -88,6 +106,19 @@ function bindDelegatedEvents(): void {
   // Voorkom dubbele listeners bij herhaalde renders
   if (state.listenersBound) return;
   state.listenersBound = true;
+
+  // Bewaar de caret vóór een accentknop de focus van het invoerveld wegneemt.
+  // Bij een klik (ook op touch) blijft de invoegpositie daardoor behouden.
+  state.app.addEventListener('pointerdown', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target?.closest?.('[data-accent]')) return;
+    const input = typingInput();
+    if (!input) return;
+    caretBeforeAccentClick = {
+      start: input.selectionStart ?? input.value.length,
+      end: input.selectionEnd ?? input.value.length,
+    };
+  });
 
   // ── Gedelegeerde click-handler (één listener op de container) ──
   state.app.addEventListener('click', async (e) => {
@@ -225,21 +256,24 @@ function bindDelegatedEvents(): void {
       return;
     }
 
-    // Accent-knoppen (Spaanse accenten invoegen)
+    // Accent-knoppen (Spaanse accenten invoegen op de caret)
     const accentBtn = target.closest('[data-accent]');
     if (accentBtn) {
       const accent = accentBtn.getAttribute('data-accent') ?? '';
-      const input =
-        state.app.querySelector<HTMLInputElement>('#type-input') ??
-        state.app.querySelector<HTMLInputElement>('#cloze-input');
+      const input = typingInput();
       if (input && accent) {
-        const start = input.selectionStart ?? input.value.length;
-        const end = input.selectionEnd ?? input.value.length;
-        input.value = input.value.slice(0, start) + accent + input.value.slice(end);
-        input.selectionStart = input.selectionEnd = start + accent.length;
+        const caret = caretBeforeAccentClick ?? {
+          start: input.selectionStart ?? input.value.length,
+          end: input.selectionEnd ?? input.value.length,
+        };
+        const inserted = insertAccent(input.value, caret.start, caret.end, accent);
+        input.value = inserted.value;
+        input.setSelectionRange(inserted.caret, inserted.caret);
+        typingCaret = inserted.caret;
         input.focus();
         state.typedAnswer = input.value;
       }
+      caretBeforeAccentClick = null;
       return;
     }
 
@@ -509,21 +543,33 @@ function bindDirectEvents(): void {
     submitCloze();
   });
 
-  const typeInput = state.app.querySelector<HTMLInputElement>('#type-input');
-  if (typeInput) {
-    typeInput.focus();
-    typeInput.addEventListener('input', () => {
-      state.typedAnswer = typeInput.value;
+  function bindTypingInput(input: HTMLInputElement): void {
+    input.focus();
+    restoreTypingCaret(input);
+    input.addEventListener('input', () => {
+      state.typedAnswer = input.value;
+      typingCaret = input.selectionStart;
+    });
+    // Alt+letter (en Alt+Shift+letter voor ü) zonder de normale typflow te breken.
+    input.addEventListener('keydown', (e) => {
+      const char = accentFromKeyboard(e);
+      if (!char) return;
+      e.preventDefault();
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      const inserted = insertAccent(input.value, start, end, char);
+      input.value = inserted.value;
+      input.setSelectionRange(inserted.caret, inserted.caret);
+      typingCaret = inserted.caret;
+      state.typedAnswer = input.value;
     });
   }
 
+  const typeInput = state.app.querySelector<HTMLInputElement>('#type-input');
+  if (typeInput) bindTypingInput(typeInput);
+
   const clozeInput = state.app.querySelector<HTMLInputElement>('#cloze-input');
-  if (clozeInput) {
-    clozeInput.focus();
-    clozeInput.addEventListener('input', () => {
-      state.typedAnswer = clozeInput.value;
-    });
-  }
+  if (clozeInput) bindTypingInput(clozeInput);
 
   // Werkwoord-naslag: zoeken, pijltjeskiezen en Enter selecteren.
   const verbSearch = state.app.querySelector<HTMLInputElement>('#verb-search');
@@ -566,6 +612,16 @@ function bindDirectEvents(): void {
     lookupCaret = null;
   }
 
+  // Na het invullen/onthullen is het invoerveld weg. Zet de focus op de eerste
+  // beoordelingsknop als er geen bewuste focus meer is, zodat 1-4 direct werken.
+  if (
+    state.revealed &&
+    state.current &&
+    (!document.activeElement || document.activeElement === document.body)
+  ) {
+    state.app.querySelector<HTMLButtonElement>('[data-grade]')?.focus();
+  }
+
   // Op de samenvatting staat één actie: maak die direct bereikbaar via het toetsenbord.
   if (state.showSummaryView) {
     state.app.querySelector<HTMLButtonElement>('#btn-continue')?.focus();
@@ -580,8 +636,11 @@ export function bindEvents(): void {
 // ── Globale keyboard handlers ──
 document.addEventListener('keydown', (e) => {
   if (state.view !== 'practice' || !state.current) return;
-  // in typ-modus: spatie/1-4 in input laten; Enter submit via form
-  if (state.settings.typingMode && !state.revealed) {
+
+  // Zolang een invoerveld staat, horen alle toetsen bij het antwoord: spatie
+  // en 1-4 mogen dan geen actie uitvoeren. Enter submit via het formulier,
+  // Escape onthult het antwoord. Dit geldt ook voor cloze-modus.
+  if (state.app.querySelector('#type-input, #cloze-input')) {
     if (e.key === 'Escape') {
       state.revealed = true;
       state.typingFeedback = 'none';
@@ -589,6 +648,16 @@ document.addEventListener('keydown', (e) => {
     }
     return;
   }
+
+  // Geen globale sneltoetsen terwijl de gebruiker in een ander tekstveld typt.
+  const target = e.target as HTMLElement | null;
+  if (
+    target &&
+    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  ) {
+    return;
+  }
+
   if (e.code === 'Space') {
     e.preventDefault();
     if (!state.revealed) {
@@ -627,7 +696,13 @@ document.addEventListener('keydown', (e) => {
   // Niet uitspreken als de gebruiker aan het typen is in een inputveld
   const target = e.target as HTMLElement | null;
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
-  if (e.key.toLowerCase() === 'a' && state.settings.audioEnabled) {
+  if (
+    e.key.toLowerCase() === 'a' &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    state.settings.audioEnabled
+  ) {
     speakEs(
       state.revealed
         ? `${personEs(state.current.person)} ${state.current.form}`
