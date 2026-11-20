@@ -42,6 +42,18 @@ test.describe('Export van voortgang', () => {
     const gradedCards = data.cards.filter((c) => c.totalCorrect + c.totalIncorrect > 0);
     expect(gradedCards.length).toBeGreaterThan(0);
 
+    // Import toont eerst een preview en maakt een herstelpunt; undo werkt ook.
+    await page.locator('#btn-import-input').setInputFiles(filePath!);
+    await expect(page.locator('#confirm-dialog')).toBeVisible();
+    await expect(page.locator('#confirm-details')).toContainText('Backup:');
+    await expect(page.locator('#btn-undo')).toHaveCount(0);
+    await page.click('#btn-confirm-action');
+    await expect(page.locator('#btn-undo')).toBeVisible();
+    await page.click('#btn-undo');
+    await expect(page.locator('#confirm-dialog')).toBeVisible();
+    await page.click('#btn-confirm-action');
+    await expect(page.locator('#btn-undo')).toHaveCount(0);
+
     await page.click('[data-view="practice"]');
   });
 });

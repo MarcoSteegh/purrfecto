@@ -221,6 +221,19 @@ export function getInsights(): LocalInsights {
   };
 }
 
+/** Herstel inzichten uit een herstelpunt (undo van import/reset). */
+export function replaceInsights(insights: LocalInsights): void {
+  const empty = emptyInsights();
+  current = {
+    ...empty,
+    ...insights,
+    viewCounts: { ...empty.viewCounts, ...(insights.viewCounts ?? {}) },
+    dailyActivity: { ...empty.dailyActivity, ...(insights.dailyActivity ?? {}) },
+  };
+  activityDirty = false;
+  save();
+}
+
 /** Wis alle lokale inzichten (o.a. bij "Reset voortgang"). */
 export function resetInsights(): void {
   current = emptyInsights();

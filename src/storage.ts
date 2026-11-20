@@ -39,11 +39,23 @@ export function reportStorageError(
 
 // ── IndexedDB configuratie (primaire opslag) ──
 const IDB_NAME = 'purrfecto-backup';
-const IDB_VERSION = 1;
+const IDB_VERSION = 2;
 const IDB_STORE_SETTINGS = 'settings';
 const IDB_STORE_CARDS = 'cards';
+const IDB_STORE_UNDO = 'undo';
 const IDB_SETTINGS_ID = 'current';
 const IDB_META_ID = 'meta';
+const IDB_UNDO_ID = 'latest';
+/** Fallback als IndexedDB niet beschikbaar is (grote snapshots passen niet altijd in localStorage). */
+const UNDO_FALLBACK_KEY = 'conjugato.undoBackup';
+
+export interface UndoRecord {
+  id: typeof IDB_UNDO_ID;
+  savedAt: number;
+  reason: 'import' | 'reset';
+  /** JSON met settings, kaarten, inzichten en oefenstaat. */
+  data: string;
+}
 
 interface StorageMeta {
   id: typeof IDB_META_ID;
@@ -73,6 +85,9 @@ function openIDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(IDB_STORE_CARDS)) {
         db.createObjectStore(IDB_STORE_CARDS, { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains(IDB_STORE_UNDO)) {
+        db.createObjectStore(IDB_STORE_UNDO, { keyPath: 'id' });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -571,6 +586,79 @@ export function getStorageDiagnostics(cardCount?: number): StorageDiagnostics {
     lastGradeWriteMs,
     cacheLimitBytes: LOCAL_CACHE_LIMIT_BYTES,
   };
+}
+
+// ── Herstelpunt voor import/reset ──
+// De volledige snapshot staat in IndexedDB (kan MB's groot zijn); localStorage
+// bevat alleen de lichte metadata voor de undo-knop. Bij afwezige IDB gebruiken
+// we de localStorage-fallback.
+
+export async function saveUndoRecord(record: UndoRecord): Promise<void> {
+  if (typeof indexedDB !== 'undefined') {
+    try {
+      const db = await openIDB();
+      const tx = db.transaction(IDB_STORE_UNDO, 'readwrite');
+      tx.objectStore(IDB_STORE_UNDO).put(record);
+      await txDone(tx);
+      db.close();
+      try {
+        localStorage.removeItem(UNDO_FALLBACK_KEY);
+      } catch {
+        // Metadata is niet-kritiek.
+      }
+      return;
+    } catch (err) {
+      reportStorageError('Herstelpunt opslaan mislukt', err, 'indexeddb');
+    }
+  }
+  try {
+    localStorage.setItem(UNDO_FALLBACK_KEY, JSON.stringify(record));
+  } catch (err) {
+    reportStorageError('Herstelpunt opslaan in localStorage mislukt', err, 'localstorage');
+  }
+}
+
+export async function loadUndoRecord(): Promise<UndoRecord | null> {
+  if (typeof indexedDB !== 'undefined') {
+    try {
+      const db = await openIDB();
+      const tx = db.transaction(IDB_STORE_UNDO, 'readonly');
+      const req = tx.objectStore(IDB_STORE_UNDO).get(IDB_UNDO_ID);
+      const record = (await reqDone(req)) as UndoRecord | undefined;
+      await txDone(tx);
+      db.close();
+      if (record && typeof record.data === 'string') return record;
+    } catch (err) {
+      reportStorageError('Herstelpunt laden mislukt', err, 'indexeddb');
+    }
+  }
+  try {
+    const raw = localStorage.getItem(UNDO_FALLBACK_KEY);
+    if (!raw) return null;
+    const record = JSON.parse(raw) as UndoRecord;
+    return typeof record.data === 'string' ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearUndoRecord(): Promise<void> {
+  if (typeof indexedDB !== 'undefined') {
+    try {
+      const db = await openIDB();
+      const tx = db.transaction(IDB_STORE_UNDO, 'readwrite');
+      tx.objectStore(IDB_STORE_UNDO).delete(IDB_UNDO_ID);
+      await txDone(tx);
+      db.close();
+    } catch (err) {
+      reportStorageError('Herstelpunt wissen mislukt', err, 'indexeddb');
+    }
+  }
+  try {
+    localStorage.removeItem(UNDO_FALLBACK_KEY);
+  } catch {
+    // Zie hierboven: opslagfouten mogen de app niet breken.
+  }
 }
 
 /** Download de huidige voortgang als JSON-backup (ook gebruikt als herstelactie). */

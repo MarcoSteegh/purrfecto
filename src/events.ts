@@ -14,6 +14,13 @@ import { LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { cancelGradeTransition } from './transition';
 import { clearSessionState } from './sessionState';
 import { accentFromKeyboard, insertAccent } from './accents';
+import { confirmAction } from './dialog';
+import {
+  createUndoSnapshot,
+  currentSummary,
+  previewBackup,
+  restoreUndoSnapshot,
+} from './dataSafety';
 
 // De zoekbalk van de werkwoord-naslag krijgt de focus terug na een re-render,
 // zodat zoeken en met pijltjes/Enter selecteren ononderbroken kan.
@@ -325,27 +332,81 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Herstel het herstelpunt van de laatste import/reset.
+    if (target.closest('#btn-undo')) {
+      const meta = state.app.querySelector('#btn-undo')?.textContent ?? 'herstelpunt';
+      const confirmed = await confirmAction({
+        title: 'Laatste actie ongedaan maken?',
+        description:
+          'De voortgang van vóór de laatste import of reset wordt teruggezet. Huidige wijzigingen gaan verloren.',
+        details: [
+          meta.trim(),
+          'Instellingen, kaarten, statistieken en oefenstaat worden hersteld.',
+          'Wil je eerst een kopie bewaren? Gebruik dan "Exporteer voortgang".',
+        ],
+        confirmLabel: 'Herstellen',
+      });
+      if (!confirmed) return;
+
+      const restored = await restoreUndoSnapshot();
+      if (!restored) {
+        showStatus('Geen geldig herstelpunt gevonden.', 5000);
+        renderSafe();
+        return;
+      }
+      cancelGradeTransition();
+      state.focusCardKeys = null;
+      state.queue = [];
+      state.laterQueue = [];
+      state.current = null;
+      state.currentFromLater = false;
+      state.revealed = false;
+      state.typedAnswer = '';
+      state.typingFeedback = 'none';
+      state.session = null;
+      state.showSummaryView = false;
+      await buildCards();
+      nextCard();
+      showStatus(`Voortgang hersteld (${restored.cardCount} kaarten).`, 5000);
+      return;
+    }
+
     // Reset voortgang
     if (target.closest('#btn-reset')) {
-      if (confirm('Alle voortgang wissen?')) {
-        resetInsights();
-        clearSessionState();
-        state.focusCardKeys = null;
-        state.cards = new Map();
-        // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
-        state.session = null;
-        state.showSummaryView = false;
-        state.current = null;
+      const summary = currentSummary();
+      const confirmed = await confirmAction({
+        title: 'Alle voortgang wissen?',
+        description:
+          'Beoordeelde kaarten en lokale statistieken worden gewist. Je instellingen blijven behouden.',
+        details: [
+          `${summary.reviewedCards} kaarten met voortgang en ${summary.answers} antwoorden worden gewist`,
+          `${summary.cardCount} kaarten worden opnieuw opgebouwd met een lege SR-state`,
+          'Er wordt eerst een herstelpunt gemaakt; daarna kun je "Ongedaan maken" gebruiken.',
+        ],
+        confirmLabel: 'Wis voortgang',
+        danger: true,
+      });
+      if (!confirmed) return;
+
+      await createUndoSnapshot('reset');
+      resetInsights();
+      clearSessionState();
+      state.focusCardKeys = null;
+      state.cards = new Map();
+      // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
+      state.session = null;
+      state.showSummaryView = false;
+      state.current = null;
+      state.queue = [];
+      state.laterQueue = [];
+      state.revealed = false;
+      // buildCards() vult de kaarten opnieuw en schrijft de lege SR-state weg.
+      // Pas daarna de wachtrij vullen, anders wordt er een lege wachtrij gepakt.
+      void buildCards().then(() => {
         state.queue = [];
-        state.revealed = false;
-        // buildCards() vult de kaarten opnieuw en schrijft de lege SR-state weg.
-        // Pas daarna de wachtrij vullen, anders wordt er een lege wachtrij gepakt.
-        void buildCards().then(() => {
-          state.queue = [];
-          state.current = null;
-          nextCard();
-        });
-      }
+        state.current = null;
+        nextCard();
+      });
       return;
     }
   });
@@ -354,17 +415,34 @@ function bindDelegatedEvents(): void {
   state.app.addEventListener('change', async (e) => {
     const target = e.target as HTMLElement;
 
-    // Importeer backupbestand
+    // Importeer backupbestand (preview → herstelpunt → importeren)
     if (target.id === 'btn-import-input') {
       const input = target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file) return;
-      if (!confirm('Huidige voortgang vervangen door de inhoud van dit bestand?')) {
-        input.value = '';
-        return;
-      }
       try {
-        const imported = storage.importData(await file.text());
+        const json = await file.text();
+        const preview = previewBackup(json);
+        const current = currentSummary();
+        const confirmed = await confirmAction({
+          title: 'Voortgang importeren?',
+          description: `De huidige voortgang wordt vervangen door die uit "${file.name}".`,
+          details: [
+            preview.exportedAt
+              ? `Backup gemaakt op ${new Date(preview.exportedAt).toLocaleString('nl-NL')}`
+              : 'Backup zonder datum',
+            `Backup: ${preview.summary.cardCount} kaarten, ${preview.summary.reviewedCards} met voortgang, ${preview.summary.answers} antwoorden`,
+            `Huidig: ${current.cardCount} kaarten, ${current.reviewedCards} met voortgang, ${current.answers} antwoorden`,
+            `Instellingen uit het bestand: ${preview.summary.tenseCount} tijden, dagdoel ${preview.summary.dailyGoal}`,
+            'Er wordt eerst een herstelpunt gemaakt; daarna kun je "Ongedaan maken" gebruiken.',
+          ],
+          confirmLabel: 'Importeren',
+          danger: true,
+        });
+        if (!confirmed) return;
+
+        await createUndoSnapshot('import');
+        const imported = preview.imported;
         clearSessionState();
         state.settings = imported.settings;
         state.queueFilter = state.settings.queueFilter;
@@ -375,13 +453,16 @@ function bindDelegatedEvents(): void {
         // de geïmporteerde SR-state voor de kaarten die nog bestaan.
         await buildCards();
         state.queue = [];
+        state.laterQueue = [];
         state.current = null;
         state.revealed = false;
+        state.typedAnswer = '';
+        state.typingFeedback = 'none';
         nextCard();
-        alert('Voortgang geïmporteerd.');
+        showStatus('Voortgang geïmporteerd. Gebruik "Ongedaan maken" om terug te gaan.', 6000);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        alert(`Importeren mislukt: ${message}`);
+        showStatus(`Importeren mislukt: ${message}`, 6000);
       } finally {
         input.value = '';
       }

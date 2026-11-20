@@ -75,13 +75,16 @@ src/
 ├── session.ts         # Sessie-statistieken
 ├── sessionState.ts    # Herstelbare oefenstaat (queue, later-bucket, huidige kaart, tellers)
 ├── accents.ts         # Gedeelde sneltoetsen voor Spaanse accenten + invoeglogica op de caret
+├── dialog.ts          # Toegankelijke bevestigingsdialog met preview (native <dialog>)
+├── dataSafety.ts      # Herstelpunt, preview en undo voor import/reset
 ├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 ├── renderer.ts        # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
 ├── events.ts          # Event delegation, keyboard handlers, offline-status
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → restoreSessionState → render/nextCard
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
-├── typing.test.ts     # Unit tests (typing, normalisatie, feedback)
+├── typing.test.ts     # Unit tests (typing, normalisatie, feedback, accent-sneltoetsen)
+├── dataSafety.test.ts # Unit tests (preview, herstelpunt, undo)
 ├── storage.test.ts    # Unit tests (opslag, IDB-fallback, migratie, import)
 ├── insights.test.ts   # Unit tests (tijd tot eerste kaart, views, sessies, dagactiviteit, reset)
 ├── cards.test.ts      # Unit tests (kaartopbouw, person-herstel)
@@ -125,6 +128,8 @@ tests/e2e/            # Playwright end-to-end tests
 | `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
 | `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, huidige kaart en tellers | `state.ts`, `insights.ts` |
 | `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
+| `dialog.ts` | Native `<dialog>` met preview, Escape/Annuleren en bevestigen | — |
+| `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
 | `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts` |
@@ -394,7 +399,9 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `exportData()` genereert een JSON-bestand met version, settings en cards
 - `downloadBackup()` wordt zowel door de export-knop als door de herstelactie bij opslagfouten gebruikt
-- Import wordt ondersteund via de instellingen (bestand selecteren → importeren)
+- Import wordt ondersteund via de instellingen (bestand selecteren → preview → importeren)
+- Vóór import en reset toont `dialog.ts` een preview (kaarten, beoordeelde kaarten, antwoorden, tijden/dagdoel) en maakt `dataSafety.ts` een herstelpunt. De volledige snapshot staat in IndexedDB-store `undo`; alleen lichte metadata (`conjugato.undoMeta`) staat in localStorage voor de undo-knop. Bij ontbrekende IDB is er een localStorage-fallback (`conjugato.undoBackup`).
+- Met `Ongedaan maken` in Instellingen worden settings, kaarten, inzichten en oefenstaat van vóór de laatste import/reset teruggezet; het herstelpunt wordt daarna verwijderd.
 - `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); de inzichten zijn lokaal en gaan alléén mee via deze door de gebruiker gestarte export
 
 ### Oefenstaat bij herladen
@@ -445,7 +452,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie
-- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` gebruikt de selectie eenmalig (zwakste eerst). Filterwijziging, reset en import wissen de selectie (reset/import verwijderen ook de opgeslagen oefenstaat).
+- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` gebruikt de selectie eenmalig (zwakste eerst). Filterwijziging, reset en import wissen de selectie (reset/import verwijderen ook de opgeslagen oefenstaat; vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
 
@@ -472,9 +479,10 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 92 tests
+### Vitest (unit tests) — 97 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
+- `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
 - `src/storage.test.ts` — 22 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, queueFilter, import, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)

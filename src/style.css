@@ -220,6 +220,48 @@ main {
   height: 1.25rem;
 }
 
+/* Bevestigingsdialog met preview vóór import/reset/undo */
+.confirm-dialog {
+  max-width: min(32rem, 90vw);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0;
+  background: var(--panel);
+  color: var(--text);
+}
+.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+.confirm-content {
+  padding: 1.25rem;
+}
+.confirm-dialog h2 {
+  margin-top: 0;
+}
+#confirm-details {
+  padding-left: 1.2rem;
+}
+.confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.confirm-actions button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  min-height: 44px;
+}
+.confirm-actions button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
 /* Instellingen: gegroepeerde tijdenlijst met snelknoppen en PRO-badges */
 .settings-panel h3 {
   border-top: 1px solid var(--border);

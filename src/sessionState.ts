@@ -142,6 +142,25 @@ export function restoreSessionState(): void {
   }
 }
 
+/** Ruwe snapshot voor het herstelpunt van import/reset. */
+export function readSessionStateRaw(): string | null {
+  try {
+    return localStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Zet de oefenstaat terug uit een herstelpunt. */
+export function writeSessionStateRaw(raw: string | null): void {
+  try {
+    if (raw) localStorage.setItem(SESSION_KEY, raw);
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Zie saveSessionState(): opslagfouten mogen de app niet breken.
+  }
+}
+
 /** Verwijder de oefenstaat (reset, import of corrupte data). */
 export function clearSessionState(): void {
   try {

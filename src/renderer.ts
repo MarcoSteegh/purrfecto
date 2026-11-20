@@ -9,6 +9,7 @@ import { cancelGradeTransition } from './transition';
 import { flushInsights, getDailyActivity, getInsights } from './insights';
 import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { ACCENT_KEYS } from './accents';
+import { getUndoMeta } from './dataSafety';
 
 export function personEs(p: Person): string {
   return {
@@ -393,6 +394,15 @@ function renderPractice(): string {
 `;
 }
 
+/** Toon alleen een undo-knop als er een herstelpunt van import/reset bestaat. */
+function undoButton(): string {
+  const meta = getUndoMeta();
+  if (!meta) return '';
+  const when = new Date(meta.savedAt).toLocaleString('nl-NL');
+  const action = meta.reason === 'import' ? 'import' : 'reset';
+  return `<button id="btn-undo" class="undo" title="Zet de voortgang van vóór de laatste ${action} terug">Ongedaan maken — ${action} (${escapeHtml(when)})</button>`;
+}
+
 function renderSettings(): string {
   const tenseGroups = [
     { label: 'Indicativo', tenses: TENSES.filter((t) => t.mood === 'indicativo') },
@@ -516,6 +526,7 @@ function renderSettings(): string {
     <button id="btn-import">${icons.import} Importeer voortgang (JSON)</button>
     <input type="file" id="btn-import-input" accept="application/json,.json" hidden />
     <button id="btn-reset" class="danger">${icons.reset} Reset voortgang</button>
+    ${undoButton()}
   </div>`;
 }
 

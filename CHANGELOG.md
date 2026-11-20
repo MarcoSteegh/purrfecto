@@ -18,6 +18,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Statistieken met activiteitstrends over de laatste 14 dagen (alleen lokaal) en `Oefen`-knoppen om zwakke kaarten, werkwoorden of foutcategorieën direct in een gerichte sessie te oefenen.
 - Herstel van de oefenstaat bij herladen: de wachtrijfilter, sessietellers, huidige kaart en later-bucket blijven bewaard; een nieuwe dag start wel weer met een lege sessie.
 - Sneltoetsen voor Spaanse accenten en symbolen (`Alt+letter`, `Alt+Shift+U`, `Alt+?`, `Alt+!`) in het type- en cloze-veld, met zichtbare labels en caret-behoud bij de accentknoppen.
+- Preview vóór importeren en resetten, met een automatisch herstelpunt in IndexedDB en een `Ongedaan maken`-knop in Instellingen.
 
 ### Gewijzigd
 

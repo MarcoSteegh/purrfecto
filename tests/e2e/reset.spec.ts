@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import {
   resetApp,
   gradeCard,
-  acceptDialog,
   countStoredCards,
   readStoredCards,
   waitForPracticeReady,
@@ -20,8 +19,10 @@ test.describe('Reset voortgang', () => {
     await gradeCard(page, 2);
 
     await page.click('[data-view="settings"]');
-    acceptDialog(page);
     await page.click('#btn-reset');
+    await expect(page.locator('#confirm-dialog')).toBeVisible();
+    await expect(page.locator('#confirm-details')).toContainText('kaarten met voortgang');
+    await page.click('#btn-confirm-action');
 
     await page.click('[data-view="practice"]');
     await page.waitForTimeout(1000);
@@ -35,8 +36,9 @@ test.describe('Reset voortgang', () => {
     expect(await countStoredCards(page)).toBeGreaterThan(0);
 
     await page.click('[data-view="settings"]');
-    acceptDialog(page);
     await page.click('#btn-reset');
+    await expect(page.locator('#confirm-dialog')).toBeVisible();
+    await page.click('#btn-confirm-action');
 
     // buildCards() is asynchroon: wacht tot de verse SR-state in IDB staat.
     await expect
@@ -53,5 +55,19 @@ test.describe('Reset voortgang', () => {
       true
     );
     await expect(page.locator('#app')).toBeVisible();
+
+    // Het herstelpunt van vóór de reset bevat de beoordeelde kaart nog.
+    await page.click('[data-view="settings"]');
+    await expect(page.locator('#btn-undo')).toBeVisible();
+    await page.click('#btn-undo');
+    await expect(page.locator('#confirm-dialog')).toBeVisible();
+    await page.click('#btn-confirm-action');
+    await expect(page.locator('#btn-undo')).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const cards = await readStoredCards(page);
+        return cards.some((card) => Number(card.repetitions) > 0);
+      })
+      .toBe(true);
   });
 });
