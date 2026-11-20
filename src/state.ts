@@ -28,6 +28,8 @@ export const state = {
   laterQueue: [] as Card[],
   /** Komt de huidige kaart uit de later-bucket? (telt niet mee voor het dagdoel) */
   currentFromLater: false,
+  /** Tijdelijke expliciete kaartselectie voor "oefen zwakke kaarten" (UI-state). */
+  focusCardKeys: null as Set<string> | null,
   current: null as Card | null,
   revealed: false,
   typedAnswer: '',

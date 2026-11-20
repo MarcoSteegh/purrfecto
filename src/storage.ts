@@ -2,7 +2,7 @@ import { Card, UserSettings, DEFAULT_SETTINGS, STORAGE_VERSION } from './types';
 import { errorCategory } from './data';
 import { isDue } from './engine/spacedRepetition';
 import { jsonBytes, LOCAL_CACHE_LIMIT_BYTES, toSrEntry, type SrEntry } from './storageFootprint';
-import { getInsights } from './insights';
+import { flushInsights, getInsights } from './insights';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
@@ -637,6 +637,8 @@ const PERSON_LABEL_NL: Record<number, string> = {
 
 /** Exporteer alle statistieken als JSON: kaarten, sessie-stats, en aggregaties. */
 export function exportStats(cards: Map<string, Card>, settings: UserSettings): string {
+  // Zorg dat ook de laatste, nog gebufferde beoordelingen in de export zitten.
+  flushInsights();
   const now = Date.now();
   const all = [...cards.values()];
   const reviewed = all.filter((c) => c.lastReviewed !== null);

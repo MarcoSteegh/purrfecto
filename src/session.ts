@@ -3,7 +3,7 @@ import { Grade } from './types';
 import { nextCard } from './queue';
 import { renderSafe } from './renderer';
 import * as storage from './storage';
-import { recordSessionStart } from './insights';
+import { localDateKey, recordGradeActivity, recordSessionStart } from './insights';
 
 export function startSession(): void {
   state.session = {
@@ -44,25 +44,18 @@ export function recordGrade(grade: Grade, countsTowardGoal = grade !== Grade.Aga
       state.session!.easy += 1;
       break;
   }
+  recordGradeActivity(grade);
   updateStreak();
-}
-
-/** Lokale datum als YYYY-MM-DD (zomertijd-vriendelijk, in tegenstelling tot toISOString). */
-function isoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
 }
 
 /** Update de daily streak (niet-opdringerig — geen straf bij missen). */
 function updateStreak(): void {
-  const today = isoDate(new Date());
+  const today = localDateKey();
   if (state.settings.lastPracticeDate === today) return; // al geteld vandaag
 
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = isoDate(yesterdayDate);
+  const yesterday = localDateKey(yesterdayDate);
   if (state.settings.lastPracticeDate === yesterday) {
     state.settings.currentStreak += 1;
   } else {

@@ -5,7 +5,7 @@ import { showErrorBoundary, showStatus } from './renderer';
 import { downloadBackup, getStorageDiagnostics, setStorageErrorHandler } from './storage';
 import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
-import { markAppStart, markFirstCard, recordSessionEnd } from './insights';
+import { flushInsights, markAppStart, markFirstCard, recordSessionEnd } from './insights';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
 window.addEventListener('error', (event) => {
@@ -59,14 +59,15 @@ const updateSW = registerSW({
 });
 
 // Lokale inzichten: één sessie-einde per pagina, ook bij tab-sluiten/pagehide.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') {
-    recordSessionEnd(state.view, state.session?.answered ?? 0);
-  }
-});
-window.addEventListener('pagehide', () => {
+// Daarbij ook de gebufferde dagactiviteit wegschrijven (geen write per kaart).
+function flushOnExit(): void {
   recordSessionEnd(state.view, state.session?.answered ?? 0);
+  flushInsights();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushOnExit();
 });
+window.addEventListener('pagehide', flushOnExit);
 
 // ---------- Init ----------
 async function init(): Promise<void> {

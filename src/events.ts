@@ -1,16 +1,17 @@
 import { state, type View } from './state';
 import { DEFAULT_SETTINGS, Grade, QueueFilter } from './types';
 import * as storage from './storage';
-import { renderSafe } from './renderer';
+import { renderSafe, showStatus } from './renderer';
 import { nextCard, gradeCurrent, refillQueue } from './queue';
-import { continueSession } from './session';
+import { continueSession, startSession } from './session';
 import { submitTyped, submitCloze } from './typing';
 import { speakEs } from './audio';
 import { attachSentences, buildCards } from './cards';
 import { personEs } from './renderer';
-import { TENSES } from './data';
+import { errorCategory, TENSES } from './data';
 import { recordView, resetInsights } from './insights';
 import { LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
+import { cancelGradeTransition } from './transition';
 
 // De zoekbalk van de werkwoord-naslag krijgt de focus terug na een re-render,
 // zodat zoeken en met pijltjes/Enter selecteren ononderbroken kan.
@@ -52,6 +53,35 @@ function selectLookupResult(): void {
   renderSafe();
 }
 
+/**
+ * Start een gerichte oefensessie vanuit de statistieken. De kaarten worden als
+ * eenmalige focus-selectie meegegeven aan refillQueue(), zodat de bestaande
+ * wachtrijlogica ongewijzigd blijft.
+ */
+function startFocusedPractice(cardKeys: string[], label: string): void {
+  const available = new Set(cardKeys.filter((key) => state.cards.has(key)));
+  if (available.size === 0) {
+    showStatus('Deze kaarten zijn niet meer beschikbaar.', 4000);
+    return;
+  }
+
+  cancelGradeTransition();
+  state.focusCardKeys = available;
+  state.queue = [];
+  state.laterQueue = [];
+  state.current = null;
+  state.currentFromLater = false;
+  state.revealed = false;
+  state.typedAnswer = '';
+  state.typingFeedback = 'none';
+  state.showSummaryView = false;
+  state.view = 'practice';
+  recordView('practice');
+  startSession();
+  nextCard();
+  showStatus(`Oefen ${label} (${available.size} kaarten)`, 4000);
+}
+
 /** Gedelegeerde listeners — slechts eenmaal binden. */
 function bindDelegatedEvents(): void {
   // Voorkom dubbele listeners bij herhaalde renders
@@ -74,6 +104,31 @@ function bindDelegatedEvents(): void {
         renderSafe();
       }
       focusFirstInteractive();
+      return;
+    }
+
+    // Gericht oefenen vanuit de statistieken (zwakke kaart / werkwoord / categorie)
+    const practiceCard = target.closest('[data-practice-card]');
+    if (practiceCard) {
+      const key = practiceCard.getAttribute('data-practice-card') ?? '';
+      startFocusedPractice([key], 'deze kaart');
+      return;
+    }
+    const practiceVerb = target.closest('[data-practice-verb]');
+    if (practiceVerb) {
+      const verbId = Number(practiceVerb.getAttribute('data-practice-verb'));
+      const keys = [...state.cards.values()].filter((c) => c.verb.id === verbId).map((c) => c.key);
+      const verb = state.verbs.find((v) => v.id === verbId);
+      startFocusedPractice(keys, verb?.infinitive ?? 'dit werkwoord');
+      return;
+    }
+    const practiceCategory = target.closest('[data-practice-category]');
+    if (practiceCategory) {
+      const category = practiceCategory.getAttribute('data-practice-category') ?? '';
+      const keys = [...state.cards.values()]
+        .filter((c) => errorCategory(c.verb.irregularity_type, c.tense.id) === category)
+        .map((c) => c.key);
+      startFocusedPractice(keys, category.toLowerCase());
       return;
     }
 
@@ -239,6 +294,7 @@ function bindDelegatedEvents(): void {
     if (target.closest('#btn-reset')) {
       if (confirm('Alle voortgang wissen?')) {
         resetInsights();
+        state.focusCardKeys = null;
         state.cards = new Map();
         // Ook de sessie en de getoonde kaart wissen, zodat de UI consistent is
         state.session = null;
@@ -276,6 +332,7 @@ function bindDelegatedEvents(): void {
         state.settings = imported.settings;
         storage.persistSettings(state.settings);
         state.cards = imported.cards;
+        state.focusCardKeys = null;
         // buildCards() vult de kaarten met de nieuwe settings opnieuw en bewaart
         // de geïmporteerde SR-state voor de kaarten die nog bestaan.
         await buildCards();
@@ -412,6 +469,7 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-filter') {
       const select = target as HTMLSelectElement;
       state.queueFilter = select.value as QueueFilter;
+      state.focusCardKeys = null;
       refillQueue();
       nextCard();
       return;

@@ -64,7 +64,7 @@ src/
 ├── state.ts           # Gedeelde mutable state (state-object)
 ├── storage.ts         # IndexedDB (primair), localStorage-cache, schema-migratie, export/import
 ├── storageFootprint.ts # SR-state, byte-schatting en opslagbudgetten
-├── insights.ts        # Lokale, niet-verzonden inzichten (conjugato.insights)
+├── insights.ts        # Lokale, niet-verzonden inzichten + dagelijkse activiteit voor trends
 ├── data.ts            # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 ├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
 ├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
@@ -81,7 +81,7 @@ src/
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
 ├── typing.test.ts     # Unit tests (typing, normalisatie, feedback)
 ├── storage.test.ts    # Unit tests (opslag, IDB-fallback, migratie, import)
-├── insights.test.ts   # Unit tests (tijd tot eerste kaart, views, sessies, reset)
+├── insights.test.ts   # Unit tests (tijd tot eerste kaart, views, sessies, dagactiviteit, reset)
 ├── cards.test.ts      # Unit tests (kaartopbouw, person-herstel)
 ├── data.test.ts       # Unit tests (data-consistentie)
 ├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
@@ -116,12 +116,13 @@ tests/e2e/            # Playwright end-to-end tests
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
-| `queue.ts` | Wachtrij, grading, SR-opslag | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts` |
+| `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts` |
+| `queue.ts` | Wachtrij, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
-| `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
+| `session.ts` | Sessie-statistieken | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
-| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `state.ts`, `events.ts` |
-| `events.ts` | Event delegation, keyboard handlers, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts` |
+| `renderer.ts` | HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts` |
+| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts` |
 | `main.ts` | Init-orchestration | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts` |
 
 ---
@@ -333,6 +334,7 @@ export const state = {
   queue: [] as Card[],
   laterQueue: [] as Card[],          // "Opnieuw"-kaarten, apart van het dagdoel
   currentFromLater: false,
+  focusCardKeys: null,               // eenmalige selectie vanuit de statistieken
   current: null as Card | null,
   revealed: false,
   typedAnswer: '',
@@ -392,9 +394,11 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ### Lokale inzichten
 
-- `src/insights.ts` bewaart `conjugato.insights` in localStorage: `appStartedAt`, `timeToFirstCardMs`, `viewCounts`, `sessionsStarted`, `sessionsEnded`, `lastSessionEndedIn`, `lastSessionAnswered` en `lastActivityAt`
+- `src/insights.ts` bewaart `conjugato.insights` in localStorage: `appStartedAt`, `timeToFirstCardMs`, `viewCounts`, `sessionsStarted`, `sessionsEnded`, `lastSessionEndedIn`, `lastSessionAnswered`, `lastActivityAt` en `dailyActivity` (beoordelingen/juist/opnieuw/sessies per lokale `YYYY-MM-DD`)
 - `markAppStart()` vóór `initState()`, `markFirstCard()` na de eerste `nextCard()`; audio-preload gebeurt daarna (lagere TBT)
 - `recordView()` wordt aangeroepen bij echte view-navigatie; `recordSessionStart()` in `startSession()`; `recordSessionEnd()` één keer bij `visibilitychange`/`pagehide`
+- `recordGradeActivity()` telt beoordelingen in-memory; `flushInsights()` schrijft gebundeld weg en ruimt op tot 30 dagen. Flush gebeurt bij het renderen van de statistieken, bij het verlaten van de pagina en vóór de stats-export — dus geen localStorage-write per kaart.
+- `getDailyActivity(days)` vult lege dagen aan met nullen; `getInsights()` geeft een diepe kopie zodat callers de interne state niet kunnen muteren
 - `resetInsights()` wordt aangeroepen bij “Reset voortgang”; corrupte of ontoegankelijke localStorage breekt de app niet
 - Er zijn geen netwerkverzoeken, geen accounts en geen koppeling aan andere data; weergave in `renderStats()` en deelname via stats-export zijn expliciet
 
@@ -413,7 +417,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `render()` genereert HTML via template strings en zet `app.innerHTML`
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
 - `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, PRO-badges op geavanceerde tijden en snelknoppen `data-tense-preset` (*Aanbevolen*, *Alles aan*, *Alles uit*)
-- `renderStats()` — statistieken + moeilijkste kaarten + moeilijkste werkwoorden + foutanalyse per categorie + lokale inzichten (categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export)
+- `renderStats()` — statistieken + activiteitstrends (14 dagen, 7-dagssamenvatting) + moeilijkste kaarten/werkwoorden + foutanalyse per categorie + lokale inzichten, allemaal met `Oefen`-knoppen (`data-practice-card`, `data-practice-verb`, `data-practice-category`). Categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export.
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia; zoekbalk voor naslag per werkwoord met detailweergave van alle tijden/personen via `lookup.ts`
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI via `showErrorBoundary()`
@@ -427,6 +431,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie
+- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` gebruikt de selectie eenmalig (zwakste eerst). Filterwijziging, reset en import wissen de selectie.
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
 
@@ -453,15 +458,15 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 77 tests
+### Vitest (unit tests) — 81 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 9 tests (normalisatie, Levenshtein)
 - `src/storage.test.ts` — 20 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, import, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
-- `src/insights.test.ts` — 4 tests (lokale inzichten)
+- `src/insights.test.ts` — 7 tests (lokale inzichten, dagactiviteit, buffering, pruning)
 - `src/session.test.ts` — 6 tests (grading-statistieken, later-bucket, transitie-state)
-- `src/queue.test.ts` — 5 tests (wachtrijrotatie, later-bucket, overgangssnelheid)
+- `src/queue.test.ts` — 6 tests (wachtrijrotatie, later-bucket, focus-selectie, overgangssnelheid)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 
 ### Standalone test scripts

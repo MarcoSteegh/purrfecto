@@ -58,6 +58,20 @@ function rotatedSelection(candidates: Card[], limit: number): Card[] {
   return result;
 }
 
+/** Zwakste kaarten eerst: laagste accuracy, dan meeste fouten. */
+function byHardest(a: Card, b: Card): number {
+  const accA =
+    a.totalCorrect + a.totalIncorrect > 0
+      ? a.totalCorrect / (a.totalCorrect + a.totalIncorrect)
+      : 1;
+  const accB =
+    b.totalCorrect + b.totalIncorrect > 0
+      ? b.totalCorrect / (b.totalCorrect + b.totalIncorrect)
+      : 1;
+  if (accA !== accB) return accA - accB;
+  return b.totalIncorrect - a.totalIncorrect;
+}
+
 export function refillQueue(): void {
   const now = Date.now();
   const laterKeys = new Set(state.laterQueue.map((c) => c.key));
@@ -67,6 +81,19 @@ export function refillQueue(): void {
     (c) =>
       c.verb.id > 0 && c.tense.id > 0 && c.person >= 1 && c.person <= 6 && !laterKeys.has(c.key)
   );
+
+  // Expliciete focus-selectie vanuit de statistieken: alléén deze kaarten,
+  // zwakste eerst, ongeacht de standaard queue-filter. De selectie is eenmalig.
+  if (state.focusCardKeys) {
+    const focus = state.focusCardKeys;
+    const focused = candidates.filter((c) => focus.has(c.key)).sort(byHardest);
+    state.focusCardKeys = null;
+    if (focused.length > 0) {
+      state.queue = focused.slice(0, state.settings.dailyGoal * 3);
+      return;
+    }
+  }
+
   if (state.queueFilter === 'due') {
     candidates = candidates.filter((c) => isDue(c, now));
   } else if (state.queueFilter === 'hard') {
@@ -79,21 +106,9 @@ export function refillQueue(): void {
 
   // "hard"/"hardest" zijn expliciete rankings: die niet roteren.
   if (state.queueFilter === 'hard' || state.queueFilter === 'hardest') {
-    candidates.sort((a, b) => {
-      if (state.queueFilter === 'hardest') {
-        const accA =
-          a.totalCorrect + a.totalIncorrect > 0
-            ? a.totalCorrect / (a.totalCorrect + a.totalIncorrect)
-            : 1;
-        const accB =
-          b.totalCorrect + b.totalIncorrect > 0
-            ? b.totalCorrect / (b.totalCorrect + b.totalIncorrect)
-            : 1;
-        if (accA !== accB) return accA - accB;
-        return b.totalIncorrect - a.totalIncorrect;
-      }
-      return a.nextReview - b.nextReview;
-    });
+    candidates.sort(
+      state.queueFilter === 'hardest' ? byHardest : (a, b) => a.nextReview - b.nextReview
+    );
     state.queue = candidates.slice(0, limit);
     return;
   }

@@ -49,6 +49,7 @@ describe('refillQueue', () => {
     state.queueFilter = 'all';
     state.queue = [];
     state.laterQueue = [];
+    state.focusCardKeys = null;
     state.cards = new Map();
     for (let v = 0; v < 40; v++) {
       for (let p = 1; p <= 6; p++) {
@@ -88,6 +89,23 @@ describe('refillQueue', () => {
     state.laterQueue = [later];
     refillQueue();
     expect(state.queue.some((c) => c.key === later.key)).toBe(false);
+  });
+
+  it('gebruikt een expliciete focus-selectie eenmalig, zwakste eerst', () => {
+    const weak = state.cards.get('1:1:1')!;
+    const middle = state.cards.get('2:1:1')!;
+    const strong = state.cards.get('3:1:1')!;
+    state.cards.set(weak.key, { ...weak, totalCorrect: 1, totalIncorrect: 5 });
+    state.cards.set(middle.key, { ...middle, totalCorrect: 9, totalIncorrect: 1 });
+    state.focusCardKeys = new Set([weak.key, middle.key, strong.key]);
+
+    refillQueue();
+    expect(state.queue.map((c) => c.key)).toEqual([weak.key, middle.key, strong.key]);
+    expect(state.focusCardKeys).toBeNull();
+
+    state.queue = [];
+    refillQueue();
+    expect(state.queue).toHaveLength(15); // terug naar de normale vulling
   });
 });
 

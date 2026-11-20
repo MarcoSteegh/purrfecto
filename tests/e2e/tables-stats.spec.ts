@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { waitForPracticeReady } from './helpers';
+import { goToView, waitForPracticeReady } from './helpers';
 
 test.describe('Tabellen- en stats-view', () => {
   test.beforeEach(async ({ page }) => {
@@ -49,16 +49,26 @@ test.describe('Tabellen- en stats-view', () => {
     await expect(page.locator('.lookup-detail')).toHaveCount(0);
   });
 
-  test('stats-view renderen zonder fouten', async ({ page }) => {
-    await page.click('[data-view="stats"]');
+  test('stats-view toont trends en oefenacties zonder fouten', async ({ page }) => {
+    // "Opnieuw" maakt een zwakke kaart (data-grade is de enum-waarde 0).
+    await page.click('#reveal');
+    await page.click('[data-grade="0"]');
+    await expect(page.locator('#reveal')).toBeVisible();
+
+    await goToView(page, 'stats');
     await page.waitForTimeout(300);
 
     await expect(page.locator('#app')).toBeVisible();
     await expect(page.locator('#app')).toContainText('Lokale inzichten');
     await expect(page.locator('#app')).toContainText('sessies gestart');
     await expect(page.locator('#app')).toContainText('Bezoeken');
+    await expect(page.locator('.trend-section')).toBeVisible();
+    await expect(page.locator('.activity-day')).toHaveCount(14);
+    await expect(page.locator('[data-practice-card]').first()).toBeVisible();
 
-    await page.click('[data-view="practice"]');
+    await page.locator('[data-practice-card]').first().click();
+    await expect(page.locator('[data-view="practice"]')).toHaveClass(/active/);
+    await expect(page.locator('#reveal, #type-input, [data-grade]').first()).toBeVisible();
   });
 
   test('about-view toont versie en credits', async ({ page }) => {

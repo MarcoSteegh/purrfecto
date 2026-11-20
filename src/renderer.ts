@@ -6,7 +6,7 @@ import { Person, Grade, APP_NAME, APP_VERSION, Verb } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
 import { cancelGradeTransition } from './transition';
-import { getInsights } from './insights';
+import { flushInsights, getDailyActivity, getInsights } from './insights';
 import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 
 export function personEs(p: Person): string {
@@ -530,6 +530,8 @@ function renderMilestones(current: number, longest: number): string {
 }
 
 function renderStats(): string {
+  // Gebufferde beoordelingen zijn nu zichtbaar in de trends én opgeslagen.
+  flushInsights();
   const all = [...state.cards.values()];
   const reviewed = all.filter((c) => c.lastReviewed !== null);
   const due = all.filter((c) => isDue(c));
@@ -554,14 +556,20 @@ function renderStats(): string {
     })
     .slice(0, 10);
 
-  // Per-werkwoord aggregatie
-  const byVerb: Map<string, { verb: string; correct: number; incorrect: number }> = new Map();
+  // Per-werkwoord aggregatie (id bewaren voor de "oefen dit werkwoord"-actie)
+  const byVerb: Map<number, { verbId: number; verb: string; correct: number; incorrect: number }> =
+    new Map();
   for (const c of reviewed) {
-    const name = c.verb.infinitive;
-    const entry = byVerb.get(name) ?? { verb: name, correct: 0, incorrect: 0 };
+    const id = c.verb.id;
+    const entry = byVerb.get(id) ?? {
+      verbId: id,
+      verb: c.verb.infinitive,
+      correct: 0,
+      incorrect: 0,
+    };
     entry.correct += c.totalCorrect;
     entry.incorrect += c.totalIncorrect;
-    byVerb.set(name, entry);
+    byVerb.set(id, entry);
   }
   const verbStats = [...byVerb.values()]
     .filter((v) => v.incorrect > 0)
@@ -577,10 +585,10 @@ function renderStats(): string {
       ? hardest
           .map(
             (c) =>
-              `<tr><td>${escapeHtml(c.verb.infinitive)}</td><td>${escapeHtml(c.tense.name_es)}</td><td>${personEs(c.person)}</td><td>${c.totalCorrect}/${c.totalCorrect + c.totalIncorrect}</td><td>${c.totalIncorrect}</td></tr>`
+              `<tr><td>${escapeHtml(c.verb.infinitive)}</td><td>${escapeHtml(c.tense.name_es)}</td><td>${personEs(c.person)}</td><td>${c.totalCorrect}/${c.totalCorrect + c.totalIncorrect}</td><td>${c.totalIncorrect}</td><td><button type="button" class="practice-action" data-practice-card="${escapeHtml(c.key)}" aria-label="Oefen ${escapeHtml(c.verb.infinitive)}">Oefen</button></td></tr>`
           )
           .join('')
-      : '<tr><td colspan="5" class="muted">Nog geen fouten — goed bezig!</td></tr>';
+      : '<tr><td colspan="6" class="muted">Nog geen fouten — goed bezig!</td></tr>';
 
   const verbRows =
     verbStats.length > 0
@@ -590,10 +598,10 @@ function renderStats(): string {
               v.correct + v.incorrect > 0
                 ? Math.round((v.correct / (v.correct + v.incorrect)) * 100)
                 : 100;
-            return `<tr><td>${escapeHtml(v.verb)}</td><td>${v.correct}</td><td>${v.incorrect}</td><td>${acc}%</td></tr>`;
+            return `<tr><td>${escapeHtml(v.verb)}</td><td>${v.correct}</td><td>${v.incorrect}</td><td>${acc}%</td><td><button type="button" class="practice-action" data-practice-verb="${v.verbId}" aria-label="Oefen werkwoord ${escapeHtml(v.verb)}">Oefen</button></td></tr>`;
           })
           .join('')
-      : '<tr><td colspan="4" class="muted">Nog geen fouten — goed bezig!</td></tr>';
+      : '<tr><td colspan="5" class="muted">Nog geen fouten — goed bezig!</td></tr>';
 
   // Foutanalyse per werkwoordgroep / fouttype
   const errorCategories: Map<
@@ -621,14 +629,14 @@ function renderStats(): string {
         e.correct + e.incorrect > 0
           ? Math.round((e.correct / (e.correct + e.incorrect)) * 100)
           : 100;
-      return `<tr><td>${escapeHtml(e.category)}</td><td>${e.cards}</td><td>${e.correct}</td><td>${e.incorrect}</td><td>${acc}%</td></tr>`;
+      return `<tr><td>${escapeHtml(e.category)}</td><td>${e.cards}</td><td>${e.correct}</td><td>${e.incorrect}</td><td>${acc}%</td><td><button type="button" class="practice-action" data-practice-category="${escapeHtml(e.category)}" aria-label="Oefen categorie ${escapeHtml(e.category)}">Oefen</button></td></tr>`;
     })
     .join('');
 
   const categoryTable =
     categoryRows.length > 0
       ? `<table class="stats-table">
-           <thead><tr><th>Categorie</th><th>Kaarten</th><th>Juist</th><th>Fouten</th><th>Accuracy</th></tr></thead>
+           <thead><tr><th>Categorie</th><th>Kaarten</th><th>Juist</th><th>Fouten</th><th>Accuracy</th><th>Actie</th></tr></thead>
            <tbody>${categoryRows}</tbody>
          </table>`
       : '<p class="muted">Nog geen fouten — goed bezig!</p>';
@@ -651,6 +659,26 @@ function renderStats(): string {
   const lastSession = insights.lastSessionEndedIn
     ? `${viewLabels[insights.lastSessionEndedIn]} na ${insights.lastSessionAnswered} antwoorden`
     : 'Nog geen sessie beëindigd';
+
+  // Trends: dagelijkse activiteit, inclusief lege dagen, met de zwakke dagen
+  // zichtbaar als balken. Alleen lokaal verzameld; niets wordt verstuurd.
+  const activity = getDailyActivity(14);
+  const maxAnswered = Math.max(1, ...activity.map((d) => d.answered));
+  const last7 = activity.slice(-7);
+  const weekAnswered = last7.reduce((sum, d) => sum + d.answered, 0);
+  const weekCorrect = last7.reduce((sum, d) => sum + d.correct, 0);
+  const weekAccuracy = weekAnswered > 0 ? Math.round((weekCorrect / weekAnswered) * 100) : 0;
+  const activityRows = activity
+    .map((d) => {
+      const width = Math.round((d.answered / maxAnswered) * 100);
+      const label = d.date.slice(5).replace('-', '/');
+      return `<div class="activity-day" title="${d.date}: ${d.answered} beoordelingen, ${d.correct} juist, ${d.again} opnieuw, ${d.sessions} sessies">
+        <span class="activity-label">${label}</span>
+        <div class="activity-track"><div class="activity-bar" style="width:${width}%"></div></div>
+        <span class="activity-count">${d.answered}</span>
+      </div>`;
+    })
+    .join('');
 
   return `<div class="panel">
     <h2>Statistieken</h2>
@@ -677,15 +705,26 @@ function renderStats(): string {
       ${renderMilestones(state.settings.currentStreak, state.settings.longestStreak)}
     </div>
 
+    <div class="trend-section">
+      <h3>Activiteit (laatste 14 dagen)</h3>
+      <p class="muted">Beoordelingen per dag. Dit patroon staat alléén op dit apparaat.</p>
+      <div class="statgrid">
+        <div class="stat"><b>${weekAnswered}</b><span>beoordelingen afgelopen 7 dagen</span></div>
+        <div class="stat"><b>${weekAccuracy}%</b><span>accuracy afgelopen 7 dagen</span></div>
+      </div>
+      <div class="activity-chart" role="img" aria-label="Dagelijkse activiteit over de laatste 14 dagen">${activityRows}</div>
+    </div>
+
     <h3>Moeilijkste kaarten</h3>
+    <p class="muted">Met <b>Oefen</b> start je direct een sessie met alléén deze zwakke kaarten.</p>
     <table class="stats-table">
-      <thead><tr><th>Werkwoord</th><th>Tijd</th><th>Persoon</th><th>Juist/Totaal</th><th>Fouten</th></tr></thead>
+      <thead><tr><th>Werkwoord</th><th>Tijd</th><th>Persoon</th><th>Juist/Totaal</th><th>Fouten</th><th>Actie</th></tr></thead>
       <tbody>${hardestRows}</tbody>
     </table>
 
     <h3>Moeilijkste werkwoorden</h3>
     <table class="stats-table">
-      <thead><tr><th>Werkwoord</th><th>Juist</th><th>Fouten</th><th>Accuracy</th></tr></thead>
+      <thead><tr><th>Werkwoord</th><th>Juist</th><th>Fouten</th><th>Accuracy</th><th>Actie</th></tr></thead>
       <tbody>${verbRows}</tbody>
     </table>
 

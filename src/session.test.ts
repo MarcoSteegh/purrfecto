@@ -8,6 +8,7 @@ import { recordGrade } from './session';
 import { gradeCurrent } from './queue';
 import { cancelGradeTransition, GRADE_ANIMATION_MS } from './transition';
 import { TENSES } from './data';
+import { getInsights, localDateKey, resetInsights } from './insights';
 import { Card, DEFAULT_SETTINGS, Grade, Person } from './types';
 
 function makeCard(overrides: Partial<Card> = {}): Card {
@@ -41,6 +42,7 @@ function makeCard(overrides: Partial<Card> = {}): Card {
 describe('recordGrade', () => {
   beforeEach(() => {
     localStorage.clear();
+    resetInsights();
     state.session = null;
     state.settings = { ...DEFAULT_SETTINGS, dailyGoal: 100, autoBackupEnabled: false };
     state.cards = new Map();
@@ -65,12 +67,21 @@ describe('recordGrade', () => {
       again: 1,
       hard: 1,
     });
+
+    // trends tellen alle beoordelingen, ook Again; de dagdoel-teller doet dat niet
+    expect(getInsights().dailyActivity[localDateKey()]).toMatchObject({
+      answered: 4,
+      correct: 2,
+      again: 1,
+      sessions: 1,
+    });
   });
 });
 
 describe('gradeCurrent', () => {
   beforeEach(() => {
     localStorage.clear();
+    resetInsights();
     state.session = null;
     state.settings = {
       ...DEFAULT_SETTINGS,
