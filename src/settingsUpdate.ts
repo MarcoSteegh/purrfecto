@@ -3,6 +3,7 @@ import { nextCard, refillQueue } from './queue';
 import { renderSafe } from './renderer';
 import { state } from './state';
 import * as storage from './storage';
+import { hasRemoteChange } from './tabSync';
 import type { UserSettings } from './types';
 
 interface WorkWaiter {
@@ -169,6 +170,7 @@ export function updateSettings(
   mutate: (settings: UserSettings) => void,
   options: SettingsUpdateOptions = {}
 ): Promise<void> {
+  if (hasRemoteChange()) return Promise.resolve();
   mutate(state.settings);
   const persist = requestPersist();
 
@@ -188,6 +190,7 @@ export function updateSettings(
 
 /** Vervang de volledige settings (import/undo) via hetzelfde write-pad. */
 export function replaceSettings(settings: UserSettings): Promise<void> {
+  if (hasRemoteChange()) return Promise.resolve();
   state.settings = settings;
   state.queueFilter = settings.queueFilter;
   return requestPersist();
@@ -197,6 +200,7 @@ export function replaceSettings(settings: UserSettings): Promise<void> {
 export function saveCardsAfterSettingsChange(
   mutate?: (settings: UserSettings) => void
 ): Promise<void> {
+  if (hasRemoteChange()) return Promise.resolve();
   if (mutate) mutate(state.settings);
   return Promise.all([
     requestPersist(),

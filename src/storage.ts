@@ -1,8 +1,17 @@
 import { Card, UserSettings, DEFAULT_SETTINGS, QueueFilter, STORAGE_VERSION } from './types';
 import { errorCategory } from './data';
 import { isDue } from './engine/spacedRepetition';
-import { jsonBytes, LOCAL_CACHE_LIMIT_BYTES, toSrEntry } from './storageFootprint';
-import { flushInsights, getInsights, type LocalInsights } from './insights';
+import {
+  jsonBytes,
+  LOCAL_CACHE_LIMIT_BYTES,
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_CARDS,
+  MAX_IMPORT_KEY_LENGTH,
+  MAX_IMPORT_TENSE_IDS,
+  toSrEntry,
+} from './storageFootprint';
+import { flushInsights, getInsights, parseInsights, type LocalInsights } from './insights';
+import { markLocalWrite } from './tabSync';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
@@ -72,22 +81,33 @@ let lastKnownCardCount = 0;
 let lastGradeWriteMs: number | null = null;
 
 /**
- * Alle settings-writes naar IndexedDB lopen serieel. Bij snelle opeenvolgende
- * instellingswijzigingen mag een oudere snapshot niet ná een nieuwere wegschrijven.
+ * Alle IndexedDB-schrijfopdrachten lopen serieel. Een oude kaart- of settings-
+ * write mag nooit ná een nieuwere (of ná een volledige snapshot) landen.
  */
-let settingsWriteChain: Promise<void> = Promise.resolve();
+let idbWriteChain: Promise<unknown> = Promise.resolve();
 
 function cloneSettings(settings: UserSettings): UserSettings {
-  return { ...settings, enabledTenseIds: [...settings.enabledTenseIds] };
+  return {
+    ...settings,
+    enabledTenseIds: [...(Array.isArray(settings.enabledTenseIds) ? settings.enabledTenseIds : [])],
+  };
 }
 
-function enqueueSettingsWrite(write: () => Promise<void>): Promise<void> {
-  const result = settingsWriteChain.then(write);
-  settingsWriteChain = result.then(
+function enqueueIdbWrite<T>(write: () => Promise<T>): Promise<T> {
+  const result = idbWriteChain.then(write, write);
+  idbWriteChain = result.then(
     () => undefined,
     () => undefined
   );
   return result;
+}
+
+/** Wacht tot alle ingeplande IndexedDB-writes zijn afgerond. */
+export function waitForIdbWrites(): Promise<void> {
+  return idbWriteChain.then(
+    () => undefined,
+    () => undefined
+  );
 }
 
 function nowMs(): number {
@@ -198,15 +218,49 @@ async function writeSettingsToIDB(db: IDBDatabase, settings: UserSettings): Prom
   await txDone(tx);
 }
 
+function safeCount(value: unknown, fallback: number, max: number): number {
+  const number = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return Math.max(0, Math.min(max, Math.floor(number)));
+}
+
+function safeNumber(value: unknown, fallback: number, min: number, max: number): number {
+  const number = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return Math.max(min, Math.min(max, number));
+}
+
 /** Migreer settings van elke eerdere versie naar STORAGE_VERSION. */
 function migrateSettings(raw: UserSettings): UserSettings {
   const settings: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
 
-  // Zorg dat streak-velden altijd geldige waarden hebben (oude data kan undefined bevatten)
-  settings.currentStreak = typeof settings.currentStreak === 'number' ? settings.currentStreak : 0;
-  settings.longestStreak = typeof settings.longestStreak === 'number' ? settings.longestStreak : 0;
+  // Ook imports gaan door dit pad: een corrupt of extreem veld mag niet tot een
+  // oneindige rebuild-loop of een onbruikbare UI leiden.
+  const ids = Array.isArray(settings.enabledTenseIds)
+    ? settings.enabledTenseIds
+    : DEFAULT_SETTINGS.enabledTenseIds;
+  settings.enabledTenseIds = [
+    ...new Set(
+      ids
+        .filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0)
+        .slice(0, MAX_IMPORT_TENSE_IDS)
+    ),
+  ];
+  settings.dailyGoal = Math.max(
+    1,
+    safeCount(settings.dailyGoal, DEFAULT_SETTINGS.dailyGoal, 100_000)
+  );
+  settings.transitionMs = safeCount(settings.transitionMs, DEFAULT_SETTINGS.transitionMs, 5_000);
+  settings.queueRotation = safeCount(
+    settings.queueRotation,
+    DEFAULT_SETTINGS.queueRotation,
+    1_000_000_000
+  );
+  settings.currentStreak = safeCount(settings.currentStreak, 0, 1_000_000);
+  settings.longestStreak = safeCount(settings.longestStreak, 0, 1_000_000);
   settings.lastPracticeDate =
-    typeof settings.lastPracticeDate === 'string' ? settings.lastPracticeDate : '';
+    typeof settings.lastPracticeDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(settings.lastPracticeDate)
+      ? settings.lastPracticeDate
+      : '';
   // Nieuwe/default waarden die in oudere backups ontbreken of corrupt zijn.
   if (!QUEUE_FILTERS.includes(settings.queueFilter)) settings.queueFilter = 'due';
 
@@ -316,6 +370,7 @@ export function saveSettings(s: UserSettings): void {
     s.lastPracticeDate = typeof s.lastPracticeDate === 'string' ? s.lastPracticeDate : '';
     if (!QUEUE_FILTERS.includes(s.queueFilter)) s.queueFilter = 'due';
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    markLocalWrite('settings');
   } catch (err) {
     reportStorageError('Instellingen opslaan mislukt (quota?)', err, 'localstorage');
   }
@@ -324,7 +379,7 @@ export function saveSettings(s: UserSettings): void {
 /** Spiegel settings naar IndexedDB, zodat ze ook na verlies van localStorage kloppen. */
 export function saveSettingsToIDB(settings: UserSettings): Promise<void> {
   const snapshot = cloneSettings(settings);
-  return enqueueSettingsWrite(async () => {
+  return enqueueIdbWrite(async () => {
     let db: IDBDatabase | null = null;
     try {
       db = await openIDB();
@@ -350,7 +405,7 @@ export function persistSettings(settings: UserSettings): Promise<void> {
 
 /** Maak een Card-object met alleen SR-state (verb/tense/form/explanation worden in buildCards ingevuld). */
 function makeSrCard(raw: Record<string, unknown>): Card {
-  const key = (raw.key as string) ?? '';
+  const key = typeof raw.key === 'string' ? raw.key.slice(0, MAX_IMPORT_KEY_LENGTH) : '';
   // person staat niet in de SR-state; haal het uit de key (${verbId}:${tenseId}:${person})
   const personFromKey = Number(key.split(':')[2]);
   return {
@@ -371,14 +426,17 @@ function makeSrCard(raw: Record<string, unknown>): Card {
         : (0 as Card['person']),
     form: '',
     explanation: '',
-    easeFactor: (raw.easeFactor as number) ?? 2.5,
-    intervalDays: (raw.intervalDays as number) ?? 0,
-    repetitions: (raw.repetitions as number) ?? 0,
-    lastReviewed: (raw.lastReviewed as number | null) ?? null,
-    nextReview: (raw.nextReview as number) ?? 0,
-    totalCorrect: (raw.totalCorrect as number) ?? 0,
-    totalIncorrect: (raw.totalIncorrect as number) ?? 0,
-    streakCorrect: (raw.streakCorrect as number) ?? 0,
+    easeFactor: safeNumber(raw.easeFactor, 2.5, 1.3, 5),
+    intervalDays: safeCount(raw.intervalDays, 0, 100_000),
+    repetitions: safeCount(raw.repetitions, 0, 1_000_000),
+    lastReviewed:
+      typeof raw.lastReviewed === 'number' && Number.isFinite(raw.lastReviewed)
+        ? Math.max(0, raw.lastReviewed)
+        : null,
+    nextReview: safeCount(raw.nextReview, 0, Number.MAX_SAFE_INTEGER),
+    totalCorrect: safeCount(raw.totalCorrect, 0, 1_000_000_000),
+    totalIncorrect: safeCount(raw.totalIncorrect, 0, 1_000_000_000),
+    streakCorrect: safeCount(raw.streakCorrect, 0, 1_000_000),
   };
 }
 
@@ -485,6 +543,16 @@ function updateCache(card: Card, enabled: boolean): void {
     clearLocalCache();
     return;
   }
+  // Bij grote datasets is de cache afwezig. Die dan per grade opnieuw opbouwen
+  // zou O(n) zijn en concurrent cache-schrijven veroorzaken; IDB is source of truth.
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(CARDS_KEY);
+  } catch (err) {
+    reportStorageError('LocalStorage-cache lezen mislukt', err, 'localstorage');
+    return;
+  }
+  if (!raw) return;
   const cached = loadCards();
   cached.set(card.key, card);
   writeCache(cached, true);
@@ -521,12 +589,20 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
       const idbCards = await readAllCards(db);
       const merged = mergeCardMaps(legacy, idbCards);
       const settings = loadSettings();
-      await enqueueSettingsWrite(() => writeFullSnapshot(db, merged, settings));
-      writeCache(merged, settings.autoBackupEnabled);
-      storageMode = 'indexeddb';
-      migrationDone = true;
-      lastKnownCardCount = merged.size;
-      return merged;
+      const migrated = await enqueueIdbWrite(async () => {
+        // Een tweede tabblad kan de migratie intussen hebben afgerond; lees
+        // opnieuw vóór de schrijfopdracht zodat we diens werk niet overschrijven.
+        const currentMeta = await getMeta(db);
+        const cards = currentMeta?.primaryMigrationDone ? await readAllCards(db) : merged;
+        await writeFullSnapshot(db, cards, settings);
+        writeCache(cards, settings.autoBackupEnabled);
+        storageMode = 'indexeddb';
+        migrationDone = true;
+        lastKnownCardCount = cards.size;
+        markLocalWrite('snapshot');
+        return cards;
+      });
+      return migrated;
     }
 
     const cards = await readAllCards(db);
@@ -539,8 +615,12 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
       const cached = loadCards();
       if (cached.size > 0) {
         const settings = loadSettings();
-        await enqueueSettingsWrite(() => writeFullSnapshot(db, cached, settings));
-        lastKnownCardCount = cached.size;
+        await enqueueIdbWrite(async () => {
+          await writeFullSnapshot(db, cached, settings);
+          writeCache(cached, settings.autoBackupEnabled);
+          lastKnownCardCount = cached.size;
+          markLocalWrite('snapshot');
+        });
         return cached;
       }
     }
@@ -557,24 +637,30 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
 /** Bewaar één gewijzigde kaart incrementeel in IndexedDB (O(1) per grade). */
 export async function saveCard(card: Card, settings: UserSettings): Promise<void> {
   const started = nowMs();
-  let db: IDBDatabase | null = null;
-  try {
-    db = await openIDB();
-    // Settings en kaart gaan in dezelfde transactie: een grade mag nooit met
-    // oudere settings weggeschreven worden dan de kaart die erbij hoort.
-    const tx = db.transaction([IDB_STORE_SETTINGS, IDB_STORE_CARDS], 'readwrite');
-    tx.objectStore(IDB_STORE_SETTINGS).put({ id: IDB_SETTINGS_ID, ...cloneSettings(settings) });
-    const store: IDBObjectStore = tx.objectStore(IDB_STORE_CARDS);
-    store.put(toSrEntry(card));
-    await txDone(tx);
-    lastGradeWriteMs = nowMs() - started;
-    storageMode = 'indexeddb';
-    updateCache(card, settings.autoBackupEnabled);
-  } catch (err) {
-    reportStorageError('Kaart opslaan in IndexedDB mislukt', err, 'indexeddb');
-  } finally {
-    db?.close();
-  }
+  // Snapshots vóór het enqueuen: de caller mag state.objects daarna muteren.
+  const cardSnapshot = { ...card };
+  const settingsSnapshot = cloneSettings(settings);
+
+  await enqueueIdbWrite(async () => {
+    let db: IDBDatabase | null = null;
+    try {
+      db = await openIDB();
+      // Settings en kaart gaan in dezelfde transactie, en alle writes lopen
+      // serieel: een oudere grade kan zo niet ná een nieuwere landen.
+      const tx = db.transaction([IDB_STORE_SETTINGS, IDB_STORE_CARDS], 'readwrite');
+      tx.objectStore(IDB_STORE_SETTINGS).put({ id: IDB_SETTINGS_ID, ...settingsSnapshot });
+      tx.objectStore(IDB_STORE_CARDS).put(toSrEntry(cardSnapshot));
+      await txDone(tx);
+      lastGradeWriteMs = nowMs() - started;
+      storageMode = 'indexeddb';
+      updateCache(cardSnapshot, settingsSnapshot.autoBackupEnabled);
+      markLocalWrite('cards');
+    } catch (err) {
+      reportStorageError('Kaart opslaan in IndexedDB mislukt', err, 'indexeddb');
+    } finally {
+      db?.close();
+    }
+  });
 }
 
 /** Schrijf de cache (sync API voor bestaande callers/tests). */
@@ -593,28 +679,38 @@ export async function saveCardsWithBackup(
   settings: UserSettings,
   strict = false
 ): Promise<void> {
-  let db: IDBDatabase | null = null;
-  let persisted = false;
-  try {
-    db = await openIDB();
-    const opened = db;
-    await enqueueSettingsWrite(() => writeFullSnapshot(opened, cards, settings));
-    storageMode = 'indexeddb';
-    migrationDone = true;
-    persisted = true;
-  } catch (err) {
-    reportStorageError('Voortgang opslaan in IndexedDB mislukt', err, 'indexeddb');
-    if (strict) throw err;
-  } finally {
-    db?.close();
-  }
-  // Bij strikte opslag mag localStorage niet voorlopen op een mislukte IDB-write;
-  // anders staan nieuwe settings naast oude kaarten na een herlading.
-  if (persisted || !strict) {
-    saveSettings(settings);
-    writeCache(cards, settings.autoBackupEnabled);
-    lastKnownCardCount = cards.size;
-  }
+  const cardSnapshot = new Map<string, Card>();
+  for (const [key, card] of cards) cardSnapshot.set(key, { ...card });
+  const settingsSnapshot = cloneSettings(settings);
+
+  // Uitzetten van de cache moet direct merkbaar zijn, ook als de IDB-snapshot
+  // nog in de wachtrij staat. IDB blijft hoe dan ook de source of truth.
+  if (!settingsSnapshot.autoBackupEnabled) clearLocalCache();
+
+  await enqueueIdbWrite(async () => {
+    let db: IDBDatabase | null = null;
+    let persisted = false;
+    try {
+      db = await openIDB();
+      await writeFullSnapshot(db, cardSnapshot, settingsSnapshot);
+      storageMode = 'indexeddb';
+      migrationDone = true;
+      persisted = true;
+    } catch (err) {
+      reportStorageError('Voortgang opslaan in IndexedDB mislukt', err, 'indexeddb');
+      if (strict) throw err;
+    } finally {
+      db?.close();
+    }
+    // Bij strikte opslag mag localStorage niet voorlopen op een mislukte
+    // IDB-write; anders staan nieuwe settings naast oude kaarten na herlading.
+    if (persisted || !strict) {
+      saveSettings(settingsSnapshot);
+      writeCache(cardSnapshot, settingsSnapshot.autoBackupEnabled);
+      lastKnownCardCount = cardSnapshot.size;
+    }
+    if (persisted) markLocalWrite('snapshot');
+  });
 }
 
 /** @deprecated IndexedDB is nu primair; gebruik saveCardsWithBackup(). */
@@ -734,6 +830,7 @@ export async function saveUndoRecord(record: UndoRecord): Promise<boolean> {
       tx.objectStore(IDB_STORE_UNDO).put(record);
       await txDone(tx);
       removeUndoFallback();
+      markLocalWrite('undo');
       return true;
     } catch (err) {
       reportStorageError('Herstelpunt opslaan mislukt', err, 'indexeddb');
@@ -790,7 +887,9 @@ export async function clearUndoRecord(): Promise<boolean> {
   }
   // Beide locaties moeten leeg zijn; een achtergebleven fallback zou anders bij
   // de volgende load wél weer als herstelpunt tevoorschijn komen.
-  return idbCleared && removeUndoFallback();
+  const cleared = idbCleared && removeUndoFallback();
+  if (cleared) markLocalWrite('undo');
+  return cleared;
 }
 
 /** Download de huidige voortgang als JSON-backup (ook gebruikt als herstelactie). */
@@ -806,19 +905,17 @@ export function downloadBackup(cards: Map<string, Card>, settings: UserSettings)
 
 export function exportData(cards: Map<string, Card>, settings: UserSettings): string {
   flushInsights();
-  return JSON.stringify(
-    {
-      version: 2,
-      exportedAt: new Date().toISOString(),
-      settings,
-      cards: [...cards.values()],
-      // Lokale statistieken horen bij de voortgang: een backup moet ook na
-      // wissing van localStorage de inzichten kunnen terugzetten.
-      insights: getInsights(),
-    },
-    null,
-    2
-  );
+  // Alleen SR-state: de inhoud van kaarten is uit de data herleidbaar. Dat houdt
+  // backups van 130k kaarten compact en voorkomt onnodige pieken in het geheugen.
+  return JSON.stringify({
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    settings,
+    cards: [...cards.values()].map(toSrEntry),
+    // Lokale statistieken horen bij de voortgang: een backup moet ook na
+    // wissing van localStorage de inzichten kunnen terugzetten.
+    insights: getInsights(),
+  });
 }
 
 export interface ImportedData {
@@ -828,43 +925,78 @@ export interface ImportedData {
 }
 
 /**
+ * Valideer een reeds geparsde backup. Bewust gescheiden van JSON.parse, zodat
+ * de preview het bestand maar één keer hoeft te parsen.
+ */
+export function parseBackup(parsed: unknown): ImportedData {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Onbekend backupformaat.');
+  }
+  const data = parsed as {
+    version?: unknown;
+    settings?: Partial<UserSettings>;
+    cards?: unknown;
+    insights?: unknown;
+  };
+  if (!Array.isArray(data.cards)) throw new Error('Geen kaarten gevonden in het bestand.');
+  if (data.cards.length > MAX_IMPORT_CARDS) {
+    throw new Error(`Backup bevat te veel kaarten (maximaal ${MAX_IMPORT_CARDS}).`);
+  }
+  if (
+    data.version !== undefined &&
+    (typeof data.version !== 'number' ||
+      !Number.isFinite(data.version) ||
+      data.version > STORAGE_VERSION)
+  ) {
+    throw new Error(`Backupversie ${String(data.version)} wordt niet ondersteund.`);
+  }
+
+  const rawSettings = (data.settings ?? {}) as Partial<UserSettings>;
+  if (
+    Array.isArray(rawSettings.enabledTenseIds) &&
+    rawSettings.enabledTenseIds.length > MAX_IMPORT_TENSE_IDS
+  ) {
+    throw new Error(`Backup bevat te veel tijden (maximaal ${MAX_IMPORT_TENSE_IDS}).`);
+  }
+  const settings = migrateSettings({
+    ...DEFAULT_SETTINGS,
+    ...rawSettings,
+  } as UserSettings);
+
+  const cards = new Map<string, Card>();
+  for (const entry of data.cards) {
+    if (!entry || typeof entry !== 'object') continue;
+    const raw = entry as Record<string, unknown>;
+    if (
+      typeof raw.key !== 'string' ||
+      raw.key.length === 0 ||
+      raw.key.length > MAX_IMPORT_KEY_LENGTH
+    ) {
+      continue;
+    }
+    cards.set(raw.key, makeSrCard(raw));
+  }
+  // Oudere backups hebben geen inzichten; die mogen dan gewoon overslaan.
+  const insights =
+    data.insights === undefined ? undefined : (parseInsights(data.insights) ?? undefined);
+  return { settings, cards, insights };
+}
+
+/**
  * Lees een JSON-backup (zoals door exportData gemaakt) en return de SR-state.
  * Valideert het formaat zodat een willekeurig JSON-bestand de app niet corrumpeert.
  */
 export function importData(json: string): ImportedData {
+  if (json.length > MAX_IMPORT_BYTES) {
+    throw new Error('Het bestand is te groot om te importeren.');
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch {
     throw new Error('Het bestand bevat geen geldige JSON.');
   }
-  if (!parsed || typeof parsed !== 'object') throw new Error('Onbekend backupformaat.');
-  const data = parsed as {
-    version?: number;
-    settings?: Partial<UserSettings>;
-    cards?: Record<string, unknown>[];
-    insights?: unknown;
-  };
-  if (!Array.isArray(data.cards)) throw new Error('Geen kaarten gevonden in het bestand.');
-  if (data.version !== undefined && data.version > STORAGE_VERSION) {
-    throw new Error(`Backupversie ${data.version} wordt niet ondersteund.`);
-  }
-
-  const settings = migrateSettings({
-    ...DEFAULT_SETTINGS,
-    ...(data.settings ?? {}),
-  } as UserSettings);
-  const cards = new Map<string, Card>();
-  for (const raw of data.cards) {
-    if (!raw || typeof raw.key !== 'string' || raw.key.length === 0) continue;
-    cards.set(raw.key, makeSrCard(raw));
-  }
-  // Oudere backups hebben geen inzichten; die mogen dan gewoon overslaan.
-  const insights =
-    data.insights && typeof data.insights === 'object' && !Array.isArray(data.insights)
-      ? (data.insights as LocalInsights)
-      : undefined;
-  return { settings, cards, insights };
+  return parseBackup(parsed);
 }
 
 const PERSON_LABEL_NL: Record<number, string> = {

@@ -10,7 +10,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - 27 werkwoorden (664 in totaal), waaronder `haber`, `envolver`, `revolver`, `sostener`, `retener`, `excluir`, `emitir` en een aantal reflexieve werkwoorden.
 - Cloze-modus is nu volledig functioneel: 93 cloze-zinnen (150 in totaal) en de kaart kiest alleen een zin waarvan het verwachte antwoord écht in de zin voorkomt. De schakelaar werkt direct zonder herladen en na onthullen verschijnt de volledige zin.
 - Vijf extra standaardtijden: pretérito imperfecto, futuro simple, condicional simple, subjuntivo presente en pretérito perfecto (*Aanbevolen* = 8 basis-tijden). Bestaande gebruikers houden hun opgeslagen keuze; er is geen storage-versiebump.
-- Uitgebreide regressiecases voor de engine (403 cases) en een unit-test voor cloze-selectie; e2e-asserties voor het cloze-invulveld en de nieuwe preset.
+- Uitgebreide regressiecases voor de engine (432 cases) en een unit-test voor cloze-selectie; e2e-asserties voor het cloze-invulveld en de nieuwe preset.
 - Vier ontbrekende tijden: subjuntivo futuro perfecto, condicional perfecto/compuesto progresivo en het -se-progresief van het subjuntivo imperfecto (alleen PRO).
 - Drie werkwoorden: `contradecir`, `apaciguar` en `fraguar` (667 in totaal).
 - Instelbare overgangssnelheid naar de volgende kaart (direct / 80 / 220 / 500 ms) en Enter of spatie om direct verder te gaan na de samenvatting.
@@ -22,6 +22,10 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Eén asynchroon updatepad voor alle instellingen, met een `Kaarten worden bijgewerkt…`-status (ook voor screenreaders) zolang opslaan of kaartopbouw loopt.
 - Backups bevatten nu ook de lokale inzichten; importeren zet ze samen met settings, kaarten en oefenstaat terug.
 - Failure-injection-tests voor herstelpunt, undo en settings-fallback (`dataSafety.failure.test.ts`, `storage.test.ts`).
+- Importlimieten: bestanden groter dan 128 MB worden vóór `file.text()` geweigerd; daarnaast worden maximaal 300.000 kaarten, sleutels langer dan 64 tekens en ongeldige tijd-ids afgewezen. De preview parset JSON slechts één keer.
+- Cross-tab-coördinatie: zodra een ander tabblad voortgang wegschrijft, blokkeert dit tabblad verdere acties en verschijnt een melding met **Opnieuw laden**. Er is geen automatische merge; lokale inzichten vallen buiten de invalidatie.
+- Compacte backups: nieuwe exports bevatten alléén SR-state. Oudere backups met volledige kaartobjecten blijven importeerbaar; settings en SR-state worden bij import genormaliseerd.
+- Unit-tests voor geserialiseerde IDB-writes, importlimieten en cross-tab-markering, plus een e2e-test voor de waarschuwing en blokkade bij meerdere tabbladen.
 
 ### Gewijzigd
 
@@ -38,6 +42,9 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Kaarten, settings en migratiemetadata worden in één IndexedDB-transactie weggeschreven; een onderbroken migratie of import kan geen nieuwe kaarten naast oude settings achterlaten.
 - `saveUndoRecord()` en `clearUndoRecord()` melden falen expliciet. Import en reset worden geannuleerd als het herstelpunt of de metadata niet opgeslagen kan worden.
 - Corrupte of ongeldige settings in localStorage vallen nu ook terug op IndexedDB in plaats van stil naar defaults; herstelde settings worden terug in localStorage geschreven.
+- Alle IndexedDB-writes lopen via dezelfde queue (`enqueueIdbWrite()`); een ontbrekende lokale cache wordt niet opnieuw opgebouwd op basis van één grade.
+- Met de cache-schakelaar uit wordt `conjugato.cards` direct gewist, ook als een IDB-snapshot nog in de wachtrij staat.
+- De e2e-helper `resetApp()` wacht op afronding van `indexedDB.deleteDatabase()` en asynchrone IDB/cache-asserties gebruiken `expect.poll`, zodat tests niet meer lezen vóór een schrijfopdracht klaar is.
 
 ### Opgelost
 

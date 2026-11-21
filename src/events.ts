@@ -16,6 +16,8 @@ import { cancelGradeTransition } from './transition';
 import { clearSessionState, restoreSessionState } from './sessionState';
 import { accentFromKeyboard, insertAccent } from './accents';
 import { confirmAction } from './dialog';
+import { assertImportSize } from './storageFootprint';
+import { hasRemoteChange } from './tabSync';
 import {
   createUndoSnapshot,
   currentSummary,
@@ -335,6 +337,7 @@ function bindDelegatedEvents(): void {
 
     // Herstel het herstelpunt van de laatste import/reset.
     if (target.closest('#btn-undo')) {
+      if (hasRemoteChange()) return;
       const meta = state.app.querySelector('#btn-undo')?.textContent ?? 'herstelpunt';
       const confirmed = await confirmAction({
         title: 'Laatste actie ongedaan maken?',
@@ -348,6 +351,7 @@ function bindDelegatedEvents(): void {
         confirmLabel: 'Herstellen',
       });
       if (!confirmed) return;
+      if (hasRemoteChange()) return;
 
       const restored = await restoreUndoSnapshot();
       if (!restored) {
@@ -395,6 +399,7 @@ function bindDelegatedEvents(): void {
 
     // Reset voortgang
     if (target.closest('#btn-reset')) {
+      if (hasRemoteChange()) return;
       const summary = currentSummary();
       const confirmed = await confirmAction({
         title: 'Alle voortgang wissen?',
@@ -409,6 +414,7 @@ function bindDelegatedEvents(): void {
         danger: true,
       });
       if (!confirmed) return;
+      if (hasRemoteChange()) return;
 
       try {
         await createUndoSnapshot('reset');
@@ -452,7 +458,11 @@ function bindDelegatedEvents(): void {
       const input = target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file) return;
+      if (hasRemoteChange()) return;
       try {
+        // Weiger te grote bestanden vóór file.text(): anders wordt de volledige
+        // backup als string én parse-tree in het geheugen geladen.
+        assertImportSize(file.size);
         const json = await file.text();
         const preview = previewBackup(json);
         const current = currentSummary();
@@ -472,6 +482,7 @@ function bindDelegatedEvents(): void {
           danger: true,
         });
         if (!confirmed) return;
+        if (hasRemoteChange()) return;
 
         try {
           await createUndoSnapshot('import');
@@ -479,6 +490,7 @@ function bindDelegatedEvents(): void {
           const detail = err instanceof Error ? err.message : String(err);
           throw new Error(`Huidige voortgang niet vervangen. ${detail}`);
         }
+        if (hasRemoteChange()) return;
         const imported = preview.imported;
         clearSessionState();
         await replaceSettings(imported.settings);

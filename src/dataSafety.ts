@@ -2,6 +2,7 @@ import { flushInsights, getInsights, replaceInsights, type LocalInsights } from 
 import { readSessionStateRaw, writeSessionStateRaw } from './sessionState';
 import { state } from './state';
 import * as storage from './storage';
+import { jsonBytes, MAX_UNDO_BYTES, toSrEntry, type SrEntry } from './storageFootprint';
 import type { Card, UserSettings } from './types';
 
 /**
@@ -35,7 +36,7 @@ export interface ImportPreview {
 
 interface SnapshotData {
   settings: UserSettings;
-  cards: Card[];
+  cards: SrEntry[];
   insights: LocalInsights;
   sessionState: string | null;
 }
@@ -86,14 +87,16 @@ export function currentSummary(): DataSummary {
 
 /** Valideer een backup en bereken de preview vóór de import wordt toegepast. */
 export function previewBackup(json: string): ImportPreview {
-  let exportedAt: string | null = null;
+  let parsed: unknown;
   try {
-    const raw = JSON.parse(json) as { exportedAt?: unknown };
-    exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : null;
+    parsed = JSON.parse(json);
   } catch {
-    // importData() geeft de vriendelijke foutmelding.
+    throw new Error('Het bestand bevat geen geldige JSON.');
   }
-  const imported = storage.importData(json);
+  const raw = parsed as { exportedAt?: unknown };
+  const exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : null;
+  // Eén parse voor preview én import; geen tweede JSON-parse van een grote backup.
+  const imported = storage.parseBackup(parsed);
   return {
     imported,
     summary: summarize([...imported.cards.values()], imported.settings),
@@ -107,7 +110,7 @@ export function previewBackup(json: string): ImportPreview {
  */
 export async function createUndoSnapshot(reason: UndoReason): Promise<UndoMeta> {
   flushInsights();
-  const cards = [...state.cards.values()].map((card) => ({ ...card }));
+  const cards = [...state.cards.values()].map(toSrEntry);
   const meta: UndoMeta = {
     savedAt: Date.now(),
     reason,
@@ -119,6 +122,10 @@ export async function createUndoSnapshot(reason: UndoReason): Promise<UndoMeta> 
     insights: getInsights(),
     sessionState: readSessionStateRaw(),
   };
+
+  if (jsonBytes(data) > MAX_UNDO_BYTES) {
+    throw new Error('Herstelpunt kon niet worden gemaakt (te veel gegevens).');
+  }
 
   let serialized: string;
   try {
@@ -211,9 +218,11 @@ export async function restoreUndoSnapshot(): Promise<DataSummary | null> {
 
   try {
     const parsed = JSON.parse(record.data) as SnapshotData;
-    const imported = storage.importData(
-      JSON.stringify({ version: 2, settings: parsed.settings, cards: parsed.cards })
-    );
+    const imported = storage.parseBackup({
+      version: 2,
+      settings: parsed.settings,
+      cards: parsed.cards,
+    });
     state.settings = imported.settings;
     state.queueFilter = state.settings.queueFilter;
     state.cards = imported.cards;

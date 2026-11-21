@@ -40,6 +40,14 @@ export interface LocalInsights {
   dailyActivity: Record<string, DailyActivity>;
 }
 
+function nonNegativeCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+}
+
+function finiteTime(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
 function emptyInsights(): LocalInsights {
   return {
     appStartedAt: 0,
@@ -57,6 +65,55 @@ function emptyInsights(): LocalInsights {
     lastSessionAnswered: 0,
     lastActivityAt: 0,
     dailyActivity: {},
+  };
+}
+
+/**
+ * Normaliseer inzichten uit een backup/herstelpunt. Corrupte of extreem grote
+ * objecten mogen nooit direct als interne state worden overgenomen.
+ */
+export function parseInsights(value: unknown): LocalInsights | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Partial<LocalInsights>;
+  const empty = emptyInsights();
+  const viewCounts = { ...empty.viewCounts };
+  const rawCounts = (raw.viewCounts ?? {}) as Record<string, unknown>;
+  for (const view of Object.keys(viewCounts) as View[]) {
+    viewCounts[view] = nonNegativeCount(rawCounts[view]);
+  }
+
+  const dailyActivity: Record<string, DailyActivity> = {};
+  const rawDays = raw.dailyActivity;
+  if (rawDays && typeof rawDays === 'object' && !Array.isArray(rawDays)) {
+    for (const [date, day] of Object.entries(rawDays).slice(0, ACTIVITY_HISTORY_DAYS)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !day || typeof day !== 'object') continue;
+      const entry = day as Partial<DailyActivity>;
+      dailyActivity[date] = {
+        answered: nonNegativeCount(entry.answered),
+        correct: nonNegativeCount(entry.correct),
+        again: nonNegativeCount(entry.again),
+        sessions: nonNegativeCount(entry.sessions),
+      };
+    }
+  }
+
+  return {
+    ...empty,
+    appStartedAt: finiteTime(raw.appStartedAt),
+    timeToFirstCardMs:
+      typeof raw.timeToFirstCardMs === 'number' && Number.isFinite(raw.timeToFirstCardMs)
+        ? Math.max(0, raw.timeToFirstCardMs)
+        : null,
+    viewCounts,
+    sessionsStarted: nonNegativeCount(raw.sessionsStarted),
+    sessionsEnded: nonNegativeCount(raw.sessionsEnded),
+    lastSessionEndedIn:
+      typeof raw.lastSessionEndedIn === 'string' && raw.lastSessionEndedIn in viewCounts
+        ? (raw.lastSessionEndedIn as View)
+        : null,
+    lastSessionAnswered: nonNegativeCount(raw.lastSessionAnswered),
+    lastActivityAt: finiteTime(raw.lastActivityAt),
+    dailyActivity,
   };
 }
 
@@ -223,13 +280,7 @@ export function getInsights(): LocalInsights {
 
 /** Herstel inzichten uit een herstelpunt (undo van import/reset). */
 export function replaceInsights(insights: LocalInsights): void {
-  const empty = emptyInsights();
-  current = {
-    ...empty,
-    ...insights,
-    viewCounts: { ...empty.viewCounts, ...(insights.viewCounts ?? {}) },
-    dailyActivity: { ...empty.dailyActivity, ...(insights.dailyActivity ?? {}) },
-  };
+  current = parseInsights(insights) ?? emptyInsights();
   activityDirty = false;
   save();
 }

@@ -17,17 +17,24 @@ export async function resetApp(page: Page): Promise<void> {
   await page.goto('/');
   await page.waitForSelector('#app', { state: 'visible', timeout: 60_000 });
 
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     localStorage.removeItem('conjugato.settings');
     localStorage.removeItem('conjugato.cards');
     localStorage.removeItem('conjugato.insights');
     localStorage.removeItem('conjugato.sessionState');
     localStorage.removeItem('conjugato.undoMeta');
     localStorage.removeItem('conjugato.undoBackup');
-    // Wis ook IndexedDB voor een schone slate per test
-    const req = indexedDB.deleteDatabase('purrfecto-backup');
-    req.onsuccess = () => {};
-    req.onerror = () => {};
+    localStorage.removeItem('conjugato.tabSync');
+    // Wis ook IndexedDB voor een schone slate per test. Belangrijk: wacht op
+    // afronding, anders kan een achterstallige delete de pas opgeslagen data
+    // van de volgende test weer weggooien.
+    await new Promise<void>((resolve) => {
+      const req = indexedDB.deleteDatabase('purrfecto-backup');
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      // Voorkom een hangende test als een oude verbinding het wissen blokkeert.
+      setTimeout(() => resolve(), 5000);
+    });
   });
 
   await page.reload();

@@ -16,9 +16,13 @@ test.describe('IndexedDB als primaire opslag', () => {
   test('voortgang staat in IndexedDB en komt terug na localStorage-wis', async ({ page }) => {
     await gradeCard(page, 3);
 
-    const before = await readStoredCards(page);
-    expect(before.some((card) => Number(card.repetitions) > 0)).toBe(true);
-    expect(await page.evaluate(() => localStorage.getItem('conjugato.cards'))).not.toBeNull();
+    await expect
+      .poll(async () => (await readStoredCards(page)).some((card) => Number(card.repetitions) > 0))
+      .toBe(true);
+    // De cache wordt asynchroon bijgewerkt na de IDB-write.
+    await expect
+      .poll(async () => page.evaluate(() => localStorage.getItem('conjugato.cards')))
+      .not.toBeNull();
 
     await page.evaluate(() => {
       localStorage.removeItem('conjugato.settings');
@@ -28,8 +32,9 @@ test.describe('IndexedDB als primaire opslag', () => {
     await waitForPracticeReady(page);
 
     expect((await storageDiagnostics(page))?.mode).toBe('indexeddb');
-    const after = await readStoredCards(page);
-    expect(after.some((card) => Number(card.repetitions) > 0)).toBe(true);
+    await expect
+      .poll(async () => (await readStoredCards(page)).some((card) => Number(card.repetitions) > 0))
+      .toBe(true);
 
     await goToView(page, 'settings');
     await expect(page.locator('#set-autobackup')).toBeChecked();
@@ -47,8 +52,9 @@ test.describe('IndexedDB als primaire opslag', () => {
 
     // De schakelaar bepaalt alléén of de begrensde localStorage-cache wordt bijgehouden.
     expect(await page.evaluate(() => localStorage.getItem('conjugato.cards'))).toBeNull();
-    const before = await readStoredCards(page);
-    expect(before.some((card) => Number(card.repetitions) > 0)).toBe(true);
+    await expect
+      .poll(async () => (await readStoredCards(page)).some((card) => Number(card.repetitions) > 0))
+      .toBe(true);
 
     await page.evaluate(() => {
       localStorage.removeItem('conjugato.settings');
@@ -57,8 +63,9 @@ test.describe('IndexedDB als primaire opslag', () => {
     await page.reload();
     await waitForPracticeReady(page);
 
-    const after = await readStoredCards(page);
-    expect(after.some((card) => Number(card.repetitions) > 0)).toBe(true);
+    await expect
+      .poll(async () => (await readStoredCards(page)).some((card) => Number(card.repetitions) > 0))
+      .toBe(true);
     await goToView(page, 'settings');
     await expect(page.locator('#set-autobackup')).not.toBeChecked();
   });

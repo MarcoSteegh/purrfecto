@@ -63,7 +63,8 @@ src/
 ├── types.ts           # Domein-types, UserSettings, DEFAULT_SETTINGS, APP_NAME, APP_VERSION, STORAGE_VERSION
 ├── state.ts           # Gedeelde mutable state (state-object)
 ├── storage.ts         # IndexedDB (primair), localStorage-cache, schema-migratie, export/import
-├── storageFootprint.ts # SR-state, byte-schatting en opslagbudgetten
+├── storageFootprint.ts # SR-state, byte-schatting, opslagbudgetten en importlimieten
+├── tabSync.ts         # Cross-tab-staleness via BroadcastChannel + localStorage
 ├── insights.ts        # Lokale, niet-verzonden inzichten + dagelijkse activiteit voor trends
 ├── data.ts            # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 ├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
@@ -94,6 +95,9 @@ src/
 ├── sessionState.test.ts # Unit tests (herstel van oefenstaat, later-bucket, dagwissel)
 ├── queue.test.ts      # Unit tests (wachtrijrotatie, later-bucket, overgangssnelheid)
 ├── settingsUpdate.test.ts # Unit tests (coalescing van settings-writes en kaartopbouw)
+├── idbQueue.test.ts   # Unit tests (geserialiseerde IndexedDB-writes)
+├── importLimits.test.ts # Unit tests (importlimieten en normalisatie)
+├── tabSync.test.ts    # Unit tests (cross-tab markering en fallback)
 ├── stats.test.ts      # Unit tests (consistentie van juist-definitie en streak in de export)
 ├── lookup.test.ts     # Unit tests (accentloos zoeken, ranking, tijdgeneratie)
 └── engine/
@@ -106,7 +110,7 @@ src/
 Buiten `src/`:
 
 ```
-test-engine.ts        # Standalone conjugatie-test (185 cases)
+test-engine.ts        # Standalone conjugatie-test (432 cases)
 scripts/audit.ts      # Consistentie-audit van data, tijden en formele regels
 scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria
 tests/e2e/            # Playwright end-to-end tests
@@ -119,15 +123,16 @@ tests/e2e/            # Playwright end-to-end tests
 | `types.ts` | Types, enums, constanten | — |
 | `state.ts` | Gedeelde mutable state | `types.ts`, `storage.ts` |
 | `storage.ts` | IndexedDB-primary, localStorage-cache, migratie, export/import, dev-diagnose | `types.ts`, `storageFootprint.ts` |
-| `storageFootprint.ts` | SR-state, byte-schatting, budgetconstanten | `types.ts` |
+| `storageFootprint.ts` | SR-state, byte-schatting, budgetconstanten en importlimieten | `types.ts` |
+| `tabSync.ts` | Markeert een tabblad als verouderd bij writes in andere tabbladen; reload-melding | — |
 | `data.ts` | CSV parsing, TENSES, ExampleSentence | `types.ts` |
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
-| `settingsUpdate.ts` | Eén asynchroon updatepad voor instellingen; coalescet persist en kaartopbouw | `state.ts`, `storage.ts`, `cards.ts`, `queue.ts`, `renderer.ts` |
+| `settingsUpdate.ts` | Eén asynchroon updatepad voor instellingen; coalescet persist en kaartopbouw | `state.ts`, `storage.ts`, `cards.ts`, `queue.ts`, `renderer.ts`, `tabSync.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
 | `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts` |
-| `queue.ts` | Wachtrij met vaste buffer (200), rotatie, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts` |
+| `queue.ts` | Wachtrij met vaste buffer (200), rotatie, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts`, `tabSync.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
 | `session.ts` | Sessie-statistieken, doelrondes bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
 | `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, huidige kaart en tellers | `state.ts`, `insights.ts` |
@@ -136,8 +141,8 @@ tests/e2e/            # Playwright end-to-end tests
 | `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderPracticeCardSafe, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
-| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `settingsUpdate.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts` |
-| `main.ts` | Init-orchestration, herstel van oefenstaat | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts` |
+| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `settingsUpdate.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts`, `tabSync.ts` |
+| `main.ts` | Init-orchestration, herstel van oefenstaat, reload-melding bij stale tabblad | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts`, `tabSync.ts` |
 
 ---
 
@@ -407,22 +412,31 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ### Schrijfpad
 
-- `saveCard(card, settings)` schrijft bij een grade alléén de gewijzigde kaart naar IDB (O(1) per antwoord) en werkt de begrensde cache bij
-- `saveCardsWithBackup()` (kaartopbouw, import, reset) schrijft de volledige Map eenmalig weg, samen met settings en metadata in één transactie; met `strict = true` laat het een IDB-fout doorslaan en raakt het localStorage niet aan, zodat een destructieve actie geen inconsistente tussenstaat achterlaat
+- Alle IndexedDB-writes lopen serieel via `enqueueIdbWrite()` in `storage.ts`; ook een mislukte write houdt de keten in stand, zodat een oudere snapshot een nieuwere nooit kan overschrijven
+- `saveCard(card, settings)` schrijft bij een grade alléén de gewijzigde kaart naar IDB (O(1) per antwoord) en werkt de begrensde cache bij; als de cache ontbreekt, wordt hij niet opnieuw opgebouwd uit één grade
+- `saveCardsWithBackup()` (kaartopbouw, import, reset) schrijft de volledige Map eenmalig weg, samen met settings en metadata in één transactie; met `strict = true` laat het een IDB-fout doorslaan en raakt het localStorage niet aan, zodat een destructieve actie geen inconsistente tussenstaat achterlaat. Met de cache uit wordt die direct gewist, ook als de IDB-write nog wacht
 - Worst-case: 667 × 33 × 6 = 132.066 kaarten ≈ 22,7 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
 - `scripts/audit-storage.ts` bewaakt de 4 MB-drempel; `npm run audit:storage` rapporteert de worst-case
 - Dev-only: `window.__purrfectoStorage()` geeft `{ mode, migrated, cards, localStorageBytes, cacheBytes, lastGradeWriteMs, cacheLimitBytes }`
 
 ### Export/Import
 
-- `exportData()` genereert een JSON-bestand met version, `exportedAt`, settings, cards en de lokale inzichten (flush van gebufferde dagactiviteit inbegrepen)
+- `exportData()` genereert een JSON-bestand met version, `exportedAt`, settings, SR-state van kaarten en de lokale inzichten (flush van gebufferde dagactiviteit inbegrepen); nieuwe backups bevatten alléén SR-state, oudere backups met volledige kaartobjecten blijven importeerbaar
 - `downloadBackup()` wordt zowel door de export-knop als door de herstelactie bij opslagfouten gebruikt
-- Import wordt ondersteund via de instellingen (bestand selecteren → preview → importeren); aanwezige inzichten uit de backup worden mee teruggezet, oudere backups zonder dat veld blijven werken
+- Import wordt ondersteund via de instellingen (bestand selecteren → preview → importeren); aanwezige inzichten uit de backup worden mee teruggezet, oudere backups zonder dat veld blijven werken. `parseBackup()` normaliseert settings en SR-state; ongeldige velden vallen terug op veilige waarden
+- `assertImportSize()` weigert bestanden groter dan 128 MB (`MAX_IMPORT_BYTES`) vóór `file.text()`. Daarnaast gelden limits van 300.000 kaarten, 64 tekens per sleutel en 64 tijd-ids; de preview parset JSON slechts één keer
 - Vóór import en reset toont `dialog.ts` een preview (kaarten, beoordeelde kaarten, antwoorden, tijden/dagdoel) en maakt `dataSafety.ts` een herstelpunt. De volledige snapshot staat in IndexedDB-store `undo`; alleen lichte metadata (`conjugato.undoMeta`) staat in localStorage voor de undo-knop. Bij ontbrekende IDB is er een localStorage-fallback (`conjugato.undoBackup`).
 - `saveUndoRecord()` geeft alleen succes terug als het record echt bereikbaar is; lukt de metadata of het record niet, dan wordt de vorige metadata hersteld en wordt de import/reset geannuleerd met een statusmelding
 - Met `Ongedaan maken` in Instellingen worden settings, kaarten, inzichten en oefenstaat van vóór de laatste import/reset teruggezet. Het herstelpunt wordt pas verwijderd (`finalizeUndoSnapshot()`) ná een geslaagde `buildCards()` en persist; metadata en record moeten daarbij hetzelfde `savedAt`/`reason` hebben.
 - `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); dezelfde lokale inzichten zitten ook in de gewone backup. Ze gaan alléén mee via door de gebruiker gestarte exports en worden nooit verstuurd.
 - De stats-export bevat een `definities`-object dat `correct` (alles behalve Again, dus ook Hard) en `streak` (oefendagen uit de instellingen) verduidelijkt; de `summary.correct` gebruikt dezelfde maat als de kaarttotalen en `dailyActivity.correct`
+
+### Meerdere tabbladen
+
+- `src/tabSync.ts` luistert via `BroadcastChannel` (`conjugato-sync`, fallback: `conjugato.tabSync` in localStorage) naar schrijfopdrachten van andere tabbladen. Elke write markeert het eigen tabblad als bron; ontvangt een tabblad een vreemde write, dan wordt het als `verouderd` gemarkeerd
+- `hasRemoteChange()` blokkeert daarna grading, settings-updates en undo/reset in dat tabblad. `main.ts` toont een `role="status"`-toast met de actie **Opnieuw laden**; er is bewust geen automatische merge
+- Lokale inzichten tellen niet mee voor de invalidatie: ze zijn apparaatgebonden en worden gebufferd, niet per grade weggeschreven
+- `flushOnExit()` slaat niets weg als het tabblad verouderd is, zodat een oude snapshot geen antwoorden uit een ander tabblad kan overschrijven
 
 ### Oefenstaat bij herladen
 
@@ -501,7 +515,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 118 tests
+### Vitest (unit tests) — 129 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
@@ -516,9 +530,12 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
+- `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
+- `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
+- `src/tabSync.test.ts` — 3 tests (markering bij vreemde write, eigen writes, localStorage-fallback)
 
 ### Standalone test scripts
-- `test-engine.ts` — 431 conjugatie-tests (`npm run test:engine`)
+- `test-engine.ts` — 432 conjugatie-tests (`npm run test:engine`)
 - `scripts/audit.ts` — 26 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
@@ -534,7 +551,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 37 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 38 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

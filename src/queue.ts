@@ -7,6 +7,7 @@ import { renderPracticeCardSafe } from './renderer';
 import { updateSr } from './engine/spacedRepetition';
 import * as storage from './storage';
 import { saveSessionState } from './sessionState';
+import { hasRemoteChange } from './tabSync';
 import {
   beginGradeTransition,
   cancelGradeTransition,
@@ -150,6 +151,7 @@ export function nextCard(): void {
 
 export async function gradeCurrent(grade: Grade): Promise<void> {
   if (!state.current || isGradeTransitionActive()) return; // dubbele klikken negeren
+  if (hasRemoteChange()) return; // verouderd tabblad mag geen voortgang overschrijven
   beginGradeTransition();
   // Again en herhalingen uit de later-bucket tellen niet mee voor het dagdoel.
   recordGrade(grade, grade !== Grade.Again && !state.currentFromLater);

@@ -31,6 +31,27 @@ export const IDB_BUDGET_BYTES = 100 * 1024 * 1024;
 /** Acceptatiecriterium: één grade-write mag maximaal 50 ms duren. */
 export const GRADE_WRITE_BUDGET_MS = 50;
 
+/**
+ * Importlimieten. De huidige worst-case is ~132.000 kaarten; 300.000 laat ruimte
+ * voor groei en voorkomt dat een kwaadaardige of corrupte backup het tabblad
+ * laat vastlopen. 128 MiB past ook op oude, uitgebreide backups met volledige
+ * kaartobjecten; nieuwe exports zijn compact (SR-state only).
+ */
+export const MAX_IMPORT_BYTES = 128 * 1024 * 1024;
+export const MAX_IMPORT_CARDS = 300_000;
+export const MAX_IMPORT_KEY_LENGTH = 64;
+export const MAX_IMPORT_TENSE_IDS = 64;
+export const MAX_UNDO_BYTES = 64 * 1024 * 1024;
+
+/** Controleer de bestandsgrootte vóór file.text(), zodat er geen GB aan string wordt gemaakt. */
+export function assertImportSize(bytes: number): void {
+  if (!Number.isFinite(bytes) || bytes < 0 || bytes > MAX_IMPORT_BYTES) {
+    throw new Error(
+      `Backup is te groot (maximaal ${Math.round(MAX_IMPORT_BYTES / (1024 * 1024))} MB).`
+    );
+  }
+}
+
 /** Maak van een kaart de compacte SR-state die we opslaan. */
 export function toSrEntry(card: Card): SrEntry {
   return {

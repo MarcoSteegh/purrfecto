@@ -7,6 +7,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
 import { flushInsights, markAppStart, markFirstCard, recordSessionEnd } from './insights';
 import { restoreSessionState, saveSessionState } from './sessionState';
+import { hasRemoteChange, initTabSync, setRemoteChangeListener } from './tabSync';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
 window.addEventListener('error', (event) => {
@@ -31,6 +32,17 @@ setStorageErrorHandler((context, err, kind) => {
     label: 'Exporteer voortgang',
     onClick: () => downloadBackup(state.cards, state.settings),
   });
+});
+
+// Tabs delen opslag maar niet hun geheugen. Bij een remote write waarschuwen we
+// en blokkeren we verdere acties tot de gebruiker opnieuw laadt.
+initTabSync();
+setRemoteChangeListener(() => {
+  showStatus(
+    'Deze tab is verouderd: er is in een ander tabblad voortgang gewijzigd. Laad de pagina opnieuw voordat je verder oefent.',
+    60_000,
+    { label: 'Opnieuw laden', onClick: () => window.location.reload() }
+  );
 });
 
 // Dev-only diagnose voor de storage-acceptatiecriteria (kaartaantal, grootte,
@@ -62,6 +74,8 @@ const updateSW = registerSW({
 // Lokale inzichten: één sessie-einde per pagina, ook bij tab-sluiten/pagehide.
 // Daarbij ook de gebufferde dagactiviteit wegschrijven (geen write per kaart).
 function flushOnExit(): void {
+  // Een verouderd tabblad mag bij het sluiten geen stale snapshot terugschrijven.
+  if (hasRemoteChange()) return;
   recordSessionEnd(state.view, state.session?.answered ?? 0);
   flushInsights();
   saveSessionState();
