@@ -69,7 +69,7 @@ test.describe('Export van statistieken', () => {
     await gradeCard(page, 3);
     await gradeCard(page, 2);
     await gradeCard(page, 1);
-    await gradeCard(page, 1); // ook een incorrect antwoord voor error-stats
+    await gradeCard(page, 0); // Again: het enige echte foute antwoord (0=Again, 1=Hard)
 
     await page.click('[data-view="stats"]');
     await page.waitForTimeout(300);
@@ -91,13 +91,15 @@ test.describe('Export van statistieken', () => {
     expect(data.summary).toBeDefined();
     expect(data.summary.totalCards).toBeGreaterThan(0);
     expect(data.summary.correct).toBeGreaterThanOrEqual(0);
-    expect(data.summary.incorrect).toBeGreaterThanOrEqual(0);
+    expect(data.summary.incorrect).toBeGreaterThan(0);
+    expect(data.definities.correct).toContain('ook Hard');
     expect(data.hardestCards).toBeDefined();
     expect(Array.isArray(data.hardestCards)).toBe(true);
     expect(data.hardestVerbs).toBeDefined();
     expect(Array.isArray(data.hardestVerbs)).toBe(true);
     expect(data.errorCategories).toBeDefined();
     expect(Array.isArray(data.errorCategories)).toBe(true);
+    expect(data.errorCategories.length).toBeGreaterThan(0);
     expect(data.insights).toBeDefined();
     expect(data.insights.collectedLocally).toBe(true);
     expect(data.insights.viewCounts).toBeDefined();

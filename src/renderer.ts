@@ -314,6 +314,7 @@ function renderPractice(): string {
   // Sessie-samenvatting
   if (state.showSummaryView && state.session) {
     const s = state.session;
+    // `correct` telt alles behalve Again (ook Hard), net als kaarten en trends.
     const pct = s.answered ? Math.round((s.correct / s.answered) * 100) : 0;
     const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
     const stars = pct >= 90 ? '🌟🌟🌟' : pct >= 70 ? '🌟🌟' : pct >= 50 ? '🌟' : '💪';
@@ -323,7 +324,7 @@ function renderPractice(): string {
       <p class="muted">Je dagdoel van ${dailyGoalTarget()} kaarten is gehaald.</p>
       <div class="statgrid">
         <div class="stat"><b>${s.answered}</b><span>geoefend</span></div>
-        <div class="stat"><b>${pct}%</b><span>vlot juist</span></div>
+        <div class="stat"><b>${pct}%</b><span>juist</span></div>
         <div class="stat"><b>${mins}</b><span>minuten</span></div>
         <div class="stat"><b>${s.again}</b><span>× opnieuw</span></div>
       </div>
@@ -598,9 +599,14 @@ function renderStats(): string {
   const all = [...state.cards.values()];
   const reviewed = all.filter((c) => c.lastReviewed !== null);
   const due = all.filter((c) => isDue(c));
+  // Kaarttotalen tellen Hard als juist (SM-2 slagingsgrade); zelfde definitie
+  // als sessie, dagactiviteit en export. Geen Math.max(...array): bij 100k+
+  // kaarten loopt een spread over de argumenten vast.
   const correct = reviewed.reduce((s, c) => s + c.totalCorrect, 0);
   const incorrect = reviewed.reduce((s, c) => s + c.totalIncorrect, 0);
-  const streaks = reviewed.map((c) => c.streakCorrect);
+  // De "beste streak" is de opgeslagen oefenstreak in dagen, niet de grootste
+  // per-kaart-streak; dat voorkomt ook een tweede, afwijkende definitie.
+  const bestStreak = state.settings.longestStreak ?? 0;
 
   // Top 10 moeilijkste kaarten (op basis van totalIncorrect, dan laagste accuracy)
   const hardest = all
@@ -750,7 +756,7 @@ function renderStats(): string {
       <div class="stat"><b>${due.length}</b><span>nog te doen</span></div>
       <div class="stat"><b>${correct}</b><span>juist</span></div>
       <div class="stat"><b>${incorrect}</b><span>fout</span></div>
-      <div class="stat"><b>${streaks.length ? Math.max(...streaks) : 0}</b><span>beste streak</span></div>
+      <div class="stat"><b>${bestStreak}</b><span>beste streak</span></div>
     </div>
 
     <div class="streak-section">

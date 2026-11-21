@@ -47,9 +47,12 @@ export function updateSr(card: Card, grade: Grade, now = Date.now()): Card {
   c.nextReview = now + c.intervalDays * 24 * 3600 * 1000;
   c.lastReviewed = now;
 
-  // Hard telt als gedeeltelijk juist (SM-2 q=3 ≥ 3): geen fout, geen streak-schade afzienbaar.
-  // We tellen Hard mee als correct maar resetten de streak niet (hierboven gebeurt dat niet).
-  if (grade === Grade.Good || grade === Grade.Easy || grade === Grade.Hard) c.totalCorrect += 1;
+  // Canonieke definitie van "juist": alles behalve Again. Hard is SM-2 q=3 en
+  // dus een slagingsgrade (q ≥ 3); het telt mee bij totalCorrect, net als Good
+  // en Easy. De vloeiende per-kaartstreak reset wél bij Hard (zie hierboven):
+  // alleen Good/Easy zijn "vlot juist". Daardoor gebruiken kaarttotalen,
+  // sessietellers, dagactiviteit en stats-export dezelfde definitie.
+  if (grade !== Grade.Again) c.totalCorrect += 1;
   else c.totalIncorrect += 1;
 
   return c;

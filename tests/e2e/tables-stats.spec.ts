@@ -71,6 +71,27 @@ test.describe('Tabellen- en stats-view', () => {
     await expect(page.locator('#reveal, #type-input, [data-grade]').first()).toBeVisible();
   });
 
+  test('beste streak komt uit de opgeslagen oefenstreak', async ({ page }) => {
+    // Zet de streak vóór het laden in localStorage; met geldige settings gebruikt
+    // loadSettingsWithFallback localStorage en niet de IndexedDB-fallback.
+    await page.evaluate(() => {
+      const raw = localStorage.getItem('conjugato.settings');
+      const settings = raw ? JSON.parse(raw) : {};
+      settings.longestStreak = 7;
+      settings.currentStreak = 3;
+      localStorage.setItem('conjugato.settings', JSON.stringify(settings));
+    });
+    await page.reload();
+    await waitForPracticeReady(page);
+
+    await goToView(page, 'stats');
+
+    const bestStreak = page.locator('.statgrid .stat').filter({ hasText: 'beste streak' });
+    await expect(bestStreak.locator('b')).toHaveText('7');
+    await expect(page.locator('.streak-best b')).toHaveText('7');
+    await expect(page.locator('.streak-current b')).toHaveText('3');
+  });
+
   test('about-view toont versie en credits', async ({ page }) => {
     await page.click('[data-view="about"]');
     await page.waitForTimeout(300);

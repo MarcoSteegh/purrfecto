@@ -28,9 +28,11 @@ export function startSession(): void {
 export function recordGrade(grade: Grade, countsTowardGoal = grade !== Grade.Again): void {
   if (!state.session) startSession();
   if (countsTowardGoal) state.session!.answered += 1;
-  // "Vlot juist" = de antwoorden die als goed/makkelijk zijn beoordeeld.
-  // Geldt voor zowel typmodus als reveal-modus (daar beoordeelt de gebruiker zichzelf).
-  if (grade === Grade.Good || grade === Grade.Easy) state.session!.correct += 1;
+  // "Juist" = alles behalve Again (dus ook Hard), dezelfde definitie als de
+  // kaarttotalen in SR en de dagelijkse activiteit. Hard is een slagingsgrade
+  // (SM-2 q=3); de strengere "vlot juist"-maat is Good/Easy en blijft zichtbaar
+  // via de afzonderlijke `good`- en `easy`-tellers.
+  if (grade !== Grade.Again) state.session!.correct += 1;
   switch (grade) {
     case Grade.Again:
       state.session!.again += 1;

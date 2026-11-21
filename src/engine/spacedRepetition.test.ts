@@ -81,6 +81,14 @@ describe('updateSr — Hard (grade 1)', () => {
     expect(updated.repetitions).toBe(4);
     expect(updated.intervalDays).toBe(12); // ceil(10 * 1.2)
   });
+
+  it('telt als slagingsgrade maar verbreekt de vloeiende streak', () => {
+    const card = makeCard({ streakCorrect: 4, totalCorrect: 7 });
+    const updated = updateSr(card, Grade.Hard, 1000);
+    expect(updated.totalCorrect).toBe(8);
+    expect(updated.totalIncorrect).toBe(0);
+    expect(updated.streakCorrect).toBe(0); // alleen Good/Easy zijn "vlot juist"
+  });
 });
 
 describe('updateSr — Good (grade 2)', () => {
@@ -139,13 +147,16 @@ describe('updateSr — ease factor bounds', () => {
     expect(updated.easeFactor).toBeGreaterThanOrEqual(1.3);
   });
 
-  it('totalCorrect increments for Good/Easy', () => {
+  it('totalCorrect telt alles behalve Again (ook Hard)', () => {
     const good = updateSr(makeCard({ totalCorrect: 5 }), Grade.Good, 1000);
     expect(good.totalCorrect).toBe(6);
     const easy = updateSr(makeCard({ totalCorrect: 5 }), Grade.Easy, 1000);
     expect(easy.totalCorrect).toBe(6);
+    const hard = updateSr(makeCard({ totalCorrect: 5 }), Grade.Hard, 1000);
+    expect(hard.totalCorrect).toBe(6);
     const again = updateSr(makeCard({ totalCorrect: 5 }), Grade.Again, 1000);
     expect(again.totalCorrect).toBe(5); // unchanged
+    expect(again.totalIncorrect).toBe(1);
   });
 });
 

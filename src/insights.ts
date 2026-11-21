@@ -14,7 +14,7 @@ const ACTIVITY_HISTORY_DAYS = 30;
 export interface DailyActivity {
   /** Alle beoordelingen van die dag (ook Again en herhalingen). */
   answered: number;
-  /** Goed/Makkelijk-beoordelingen van die dag. */
+  /** Juiste antwoorden van die dag: alles behalve Again (dus ook Hard). */
   correct: number;
   /** Again-beoordelingen van die dag. */
   again: number;
@@ -151,7 +151,7 @@ export function recordView(view: View): void {
 export function recordGradeActivity(grade: Grade): void {
   addDaily(localDateKey(), (day) => {
     day.answered += 1;
-    if (grade === Grade.Good || grade === Grade.Easy) day.correct += 1;
+    if (grade !== Grade.Again) day.correct += 1;
     if (grade === Grade.Again) day.again += 1;
   });
 }

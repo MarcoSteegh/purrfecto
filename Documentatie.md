@@ -94,6 +94,7 @@ src/
 ├── sessionState.test.ts # Unit tests (herstel van oefenstaat, later-bucket, dagwissel)
 ├── queue.test.ts      # Unit tests (wachtrijrotatie, later-bucket, overgangssnelheid)
 ├── settingsUpdate.test.ts # Unit tests (coalescing van settings-writes en kaartopbouw)
+├── stats.test.ts      # Unit tests (consistentie van juist-definitie en streak in de export)
 ├── lookup.test.ts     # Unit tests (accentloos zoeken, ranking, tijdgeneratie)
 └── engine/
     ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
@@ -304,8 +305,8 @@ SM-2 algoritme per kaart. Parameters:
 | `easeFactor` | 1.3–2.5+, start 2.5 |
 | `intervalDays` | Dagen tot volgende review (0, 1, 3, 7, 14, ...) |
 | `repetitions` | Aantal correcte herhalingen |
-| `streakCorrect` | Huidige streak van correcte antwoorden |
-| `totalCorrect` / `totalIncorrect` | Totaal juist/fout |
+| `streakCorrect` | Huidige streak van **vlot** juiste antwoorden (alleen Good/Easy; reset bij Hard/Again) |
+| `totalCorrect` / `totalIncorrect` | Totaal juist/fout, waarbij "juist" = alles behalve Again |
 | `lastReviewed` | Epoch ms van laatste review |
 | `nextReview` | Epoch ms van volgende review |
 
@@ -314,9 +315,16 @@ SM-2 algoritme per kaart. Parameters:
 | Grade | Waarde | Effect |
 |-------|--------|--------|
 | Again | 0 | Reset repetitions, interval 0, nextReview = now; kaart gaat naar de `laterQueue` en telt niet mee voor het dagdoel |
-| Hard | 1 | interval × 1.2, repetitions++, streak reset |
-| Good | 2 | interval × easeFactor, repetitions++, streak++ |
-| Easy | 3 | interval × easeFactor × 1.3, repetitions++, streak++ |
+| Hard | 1 | interval × 1.2, repetitions++, streak reset, telt als juist |
+| Good | 2 | interval × easeFactor, repetitions++, streak++, telt als juist |
+| Easy | 3 | interval × easeFactor × 1.3, repetitions++, streak++, telt als juist |
+
+**Canonieke juist-definitie:** `juist`/`correct` betekent in kaarttotalen, sessie,
+dagactiviteit, trends en stats-export hetzelfde: *alles behalve `Again`*. `Hard`
+is SM-2 q=3 en dus een slagingsgrade (q ≥ 3). De strengere "vlot juist"-maat
+(Good/Easy) staat los daarvan en is alleen zichtbaar via de aparte `good`/`easy`-
+tellers en de per-kaart `streakCorrect`. De "beste streak" in de UI en export
+komt uit `settings.longestStreak` (oefendagen op rij), niet uit een kaart.
 
 `refillQueue()` vult een vaste werkbuffer van 200 kaarten (`QUEUE_REFILL_SIZE`,
 onafhankelijk van het dagdoel) en selecteert voor `due`/`all` round-robin één kaart
@@ -412,6 +420,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Vóór import en reset toont `dialog.ts` een preview (kaarten, beoordeelde kaarten, antwoorden, tijden/dagdoel) en maakt `dataSafety.ts` een herstelpunt. De volledige snapshot staat in IndexedDB-store `undo`; alleen lichte metadata (`conjugato.undoMeta`) staat in localStorage voor de undo-knop. Bij ontbrekende IDB is er een localStorage-fallback (`conjugato.undoBackup`).
 - Met `Ongedaan maken` in Instellingen worden settings, kaarten, inzichten en oefenstaat van vóór de laatste import/reset teruggezet; het herstelpunt wordt daarna verwijderd.
 - `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); de inzichten zijn lokaal en gaan alléén mee via deze door de gebruiker gestarte export
+- De stats-export bevat een `definities`-object dat `correct` (alles behalve Again, dus ook Hard) en `streak` (oefendagen uit de instellingen) verduidelijkt; de `summary.correct` gebruikt dezelfde maat als de kaarttotalen en `dailyActivity.correct`
 
 ### Oefenstaat bij herladen
 
@@ -489,8 +498,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 106 tests
-- `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
+### Vitest (unit tests) — 109 tests
+- `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
 - `src/storage.test.ts` — 22 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, queueFilter, import, foutmeldingen)
@@ -501,6 +510,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/sessionState.test.ts` — 7 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie, extra doelrondes)
 - `src/queue.test.ts` — 6 tests (wachtrijrotatie, later-bucket, focus-selectie, overgangssnelheid)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
+- `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 
 ### Standalone test scripts
@@ -520,7 +530,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e`, 34 tests)
+10. Playwright E2E tests (`npm run e2e`, 35 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

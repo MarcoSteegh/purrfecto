@@ -53,7 +53,7 @@ export async function closeSettingsAndReturn(page: Page): Promise<void> {
 }
 
 /**
- * Beoordeel de huidige kaart met een grade (1=Again, 2=Hard, 3=Good, 4=Easy).
+ * Beoordeel de huidige kaart met een grade (0=Again, 1=Hard, 2=Good, 3=Easy).
  * De grade-knoppen zijn pas zichtbaar nadat het antwoord onthuld is.
  */
 export async function gradeCard(page: Page, grade: 1 | 2 | 3 | 4): Promise<void> {

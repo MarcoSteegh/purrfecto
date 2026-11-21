@@ -52,7 +52,7 @@ describe('recordGrade', () => {
     state.current = null;
   });
 
-  it('starts a session when none exists and counts only Good/Easy as correct', () => {
+  it('starts a session when none exists and counts everything except Again as correct', () => {
     recordGrade(Grade.Good);
     recordGrade(Grade.Easy);
     recordGrade(Grade.Again);
@@ -61,7 +61,8 @@ describe('recordGrade', () => {
     expect(state.session).toMatchObject({
       // Again telt niet mee voor het dagdoel, maar blijft zichtbaar als `again`.
       answered: 3,
-      correct: 2,
+      // Hard is een slagingsgrade (SM-2 q=3): wél juist, maar niet "vlot".
+      correct: 3,
       good: 1,
       easy: 1,
       again: 1,
@@ -69,9 +70,10 @@ describe('recordGrade', () => {
     });
 
     // trends tellen alle beoordelingen, ook Again; de dagdoel-teller doet dat niet
+    // en gebruikt dezelfde "juist"-definitie als de sessietellers.
     expect(getInsights().dailyActivity[localDateKey()]).toMatchObject({
       answered: 4,
-      correct: 2,
+      correct: 3,
       again: 1,
       sessions: 1,
     });

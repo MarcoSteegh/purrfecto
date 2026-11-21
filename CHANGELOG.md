@@ -34,6 +34,12 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Kaartwissels en reveal vervangen alleen het oefenpaneel; nav, offline-banner en event-listeners blijven staan. Dat voorkomt een volledige DOM-rebuild per kaart bij hoge doorzet.
 - Snelle opeenvolgende instellingswijzigingen (bijv. meerdere tijden direct na elkaar) coalesceren tot één kaartopbouw en één settings-write; IndexedDB-schrijfopdrachten lopen serieel zodat een oudere snapshot een nieuwere niet kan overschrijven.
 
+### Opgelost
+
+- Eén definitie van "juist" in de hele app: alles behalve `Again`. `Hard` is een SM-2-slagingsgrade (q=3) en telt nu ook mee in sessietellers, dagactiviteit, trends en de samenvatting — dezelfde maat als de kaarttotalen en de stats-export. De stats-export bevat een korte definitietoelichting.
+- De "beste streak" in Statistieken toont de opgeslagen oefenstreak in dagen in plaats van de grootste per-kaart-streak; een `Math.max(...)` over meer dan 100.000 kaarten kon bovendien de aanroepstapel laten overlopen.
+- Verouderde, tegenstrijdige comment in de SM-2-update gecorrigeerd: `Hard` telt als slagingsgrade maar verbreekt wél de vloeiende per-kaartstreak (alleen `Good`/`Easy` zijn "vlot juist").
+
 ## [0.2.0] - 2026-11-18
 
 ### Toegevoegd

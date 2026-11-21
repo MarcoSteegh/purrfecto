@@ -754,7 +754,11 @@ const PERSON_LABEL_NL: Record<number, string> = {
   6: 'zij',
 };
 
-/** Exporteer alle statistieken als JSON: kaarten, sessie-stats, en aggregaties. */
+/**
+ * Exporteer alle statistieken als JSON: kaarten, sessie-stats, en aggregaties.
+ * `correct` betekent overal "alles behalve Again" (Hard telt dus als juist),
+ * zodat kaarttotalen, dagactiviteit en samenvatting dezelfde maat gebruiken.
+ */
 export function exportStats(cards: Map<string, Card>, settings: UserSettings): string {
   // Zorg dat ook de laatste, nog gebufferde beoordelingen in de export zitten.
   flushInsights();
@@ -856,6 +860,10 @@ export function exportStats(cards: Map<string, Card>, settings: UserSettings): s
     {
       version: 2,
       exportedAt: new Date().toISOString(),
+      definities: {
+        correct: 'Juist = alles behalve Again (dus ook Hard). Per kaart: SM-2 slagingsgrade q ≥ 3.',
+        streak: 'Aantal oefendagen op rij uit de instellingen, niet de per-kaart-streak.',
+      },
       summary: {
         totalCards: all.length,
         dueCards: due.length,

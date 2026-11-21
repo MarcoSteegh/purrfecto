@@ -100,12 +100,14 @@ describe('lokale inzichten', () => {
   it('telt beoordelingen per dag en vult lege dagen aan voor trends', () => {
     recordGradeActivity(Grade.Good);
     recordGradeActivity(Grade.Easy);
+    recordGradeActivity(Grade.Hard);
     recordGradeActivity(Grade.Again);
 
     const days = getDailyActivity(3);
     expect(days).toHaveLength(3);
     expect(days[2].date).toBe(localDateKey());
-    expect(days[2]).toMatchObject({ answered: 3, correct: 2, again: 1 });
+    // Hard telt als juist (SM-2 slagingsgrade); alleen Again is fout.
+    expect(days[2]).toMatchObject({ answered: 4, correct: 3, again: 1 });
     expect(days[0]).toMatchObject({ answered: 0, correct: 0, again: 0 });
   });
 
