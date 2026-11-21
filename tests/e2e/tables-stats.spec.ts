@@ -49,6 +49,33 @@ test.describe('Tabellen- en stats-view', () => {
     await expect(page.locator('.lookup-detail')).toHaveCount(0);
   });
 
+  test('werkwoordzoeker is een combobox met een actieve optie', async ({ page }) => {
+    await page.click('[data-view="tables"]');
+    const search = page.locator('#verb-search');
+    await search.fill('spreken');
+
+    await expect(search).toHaveAttribute('role', 'combobox');
+    await expect(search).toHaveAttribute('aria-autocomplete', 'list');
+    await expect(search).toHaveAttribute('aria-expanded', 'true');
+    await expect(search).toHaveAttribute('aria-controls', 'verb-search-results');
+    await expect(page.locator('#verb-search-results')).toHaveAttribute('role', 'listbox');
+
+    // Opties zijn geen tabstops en ook geen buttons met een option-rol.
+    await expect(page.locator('#verb-search-results button')).toHaveCount(0);
+    expect(
+      await page.locator('#verb-search-results [role="option"]').first().getAttribute('tabindex')
+    ).toBeNull();
+
+    const activeId = await search.getAttribute('aria-activedescendant');
+    expect(activeId).toBeTruthy();
+    await expect(page.locator(`#${activeId}`)).toHaveAttribute('aria-selected', 'true');
+
+    if ((await page.locator('#verb-search-results [role="option"]').count()) > 1) {
+      await search.press('ArrowDown');
+      await expect(search).toHaveAttribute('aria-activedescendant', 'verb-search-option-1');
+    }
+  });
+
   test('stats-view toont trends en oefenacties zonder fouten', async ({ page }) => {
     // "Opnieuw" maakt een zwakke kaart (data-grade is de enum-waarde 0).
     await page.click('#reveal');

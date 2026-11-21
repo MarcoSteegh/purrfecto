@@ -3,6 +3,16 @@
 Alle noemenswaardige wijzigingen in Purrfecto worden hier vastgelegd.
 Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de versies volgen [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Veranderd
+
+- De topbar breekt op smallere viewports om: op 480 px staat de navigatie op een eigen regel met twee knoppen per regel, zonder afkapping of horizontaal scrollen.
+- Het lichte thema heeft nu AA-contrast: `--accent` is donkerder (`#b4481f`), `--muted` is bijgesteld en de `opacity: 0.7` op `.queueinfo` is verwijderd. Accentknoppen en hulptekst halen ruim 4,5:1.
+- De werkwoordzoeker gebruikt het ARIA-comboboxpatroon (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`) met niet-focusbare `role="option"`-resultaten. Zoeken met pijltjestoetsen en Enter blijft ongewijzigd, maar levert geen tien extra tabstops meer op.
+- Gemengde taal is verwijderd: `Wachtrijfilter`, `Dagelijks doel`, `Weergave` en `Alle kaarten (alles herhalen)`.
+- E2e-asserties toegevoegd voor de topbar op 480 px, het contrast in beide thema's en de combobox-semantiek (WCAG 1.4.3, 1.4.10 en 4.1.2).
+
 ## [0.3.0] - 2026-11-21
 
 ### Veranderd

@@ -1,6 +1,26 @@
 import { test, expect } from '@playwright/test';
 import { waitForPracticeReady } from './helpers';
 
+/** WCAG 2.1-relatieve luminantie en contrastverhouding voor rgb()-kleuren. */
+function relativeLuminance(color: string): number {
+  const parts = color.match(/[\d.]+/g);
+  if (!parts || parts.length < 3) throw new Error(`Onbekende kleurwaarde: ${color}`);
+  const [r, g, b] = parts
+    .slice(0, 3)
+    .map(Number)
+    .map((value) => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const first = relativeLuminance(foreground);
+  const second = relativeLuminance(background);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
 test.describe('Toegankelijkheid (WCAG 2.1 AA)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -87,6 +107,66 @@ test.describe('Toegankelijkheid (WCAG 2.1 AA)', () => {
     await expect(dialog).toHaveAttribute('aria-describedby', 'confirm-description confirm-details');
 
     await page.locator('#btn-cancel-action').click();
+  });
+
+  test('topbar past op 480px zonder horizontaal scrollen', async ({ page }) => {
+    await page.setViewportSize({ width: 480, height: 800 });
+    await page.reload();
+    await waitForPracticeReady(page);
+
+    const widths = await page.evaluate(() => {
+      const topbar = document.querySelector<HTMLElement>('.topbar')!;
+      const navbtns = document.querySelector<HTMLElement>('.navbtns')!;
+      return {
+        documentScroll: document.documentElement.scrollWidth,
+        documentClient: document.documentElement.clientWidth,
+        topbarScroll: topbar.scrollWidth,
+        topbarClient: topbar.clientWidth,
+        navScroll: navbtns.scrollWidth,
+        navClient: navbtns.clientWidth,
+      };
+    });
+
+    expect(widths.documentScroll).toBeLessThanOrEqual(widths.documentClient);
+    expect(widths.topbarScroll).toBeLessThanOrEqual(widths.topbarClient);
+    expect(widths.navScroll).toBeLessThanOrEqual(widths.navClient);
+
+    const navButtons = page.locator('.navbtns button');
+    await expect(navButtons).toHaveCount(5);
+    for (const button of await navButtons.all()) {
+      await expect(button).toBeVisible();
+    }
+  });
+
+  test('accent en hulptekst halen AA-contrast in beide thema’s', async ({ page }) => {
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+      }, theme);
+
+      const colors = await page.evaluate(() => {
+        const active = document.querySelector<HTMLElement>('.navbtns button.active')!;
+        const activeStyle = getComputedStyle(active);
+        const queue = document.querySelector<HTMLElement>('.queueinfo')!;
+        return {
+          activeBackground: activeStyle.backgroundColor,
+          activeColor: activeStyle.color,
+          queueColor: getComputedStyle(queue).color,
+          queueOpacity: getComputedStyle(queue).opacity,
+          bodyBackground: getComputedStyle(document.body).backgroundColor,
+        };
+      });
+
+      expect(colors.queueOpacity, `${theme}: queueinfo mag niet transparant zijn`).toBe('1');
+      expect(
+        contrastRatio(colors.activeColor, colors.activeBackground),
+        `${theme}: actieve navknop`
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(colors.queueColor, colors.bodyBackground),
+        `${theme}: wachtrijtekst`
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   test('beweging wordt uitgeschakeld bij prefers-reduced-motion', async ({ page }) => {

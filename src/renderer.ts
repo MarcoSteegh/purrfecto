@@ -527,16 +527,16 @@ function renderSettings(): string {
         aria-label="Cloze-modus (invuloefening)"/>
       Cloze-modus (invuloefening met voorbeeldzinnen)
     </label>
-    <label for="set-filter">Queue-filter:</label>
-    <select id="set-filter" aria-label="Queue filter selecteren">
+    <label for="set-filter">Wachtrijfilter:</label>
+    <select id="set-filter" aria-label="Wachtrijfilter selecteren">
       <option value="due" ${state.queueFilter === 'due' ? 'selected' : ''}>Alleen kaarten die aan de beurt zijn (standaard)</option>
-      <option value="all" ${state.queueFilter === 'all' ? 'selected' : ''}>Alle kaarten (review all)</option>
+      <option value="all" ${state.queueFilter === 'all' ? 'selected' : ''}>Alle kaarten (alles herhalen)</option>
       <option value="hard" ${state.queueFilter === 'hard' ? 'selected' : ''}>Moeilijke kaarten (veel fouten)</option>
       <option value="hardest" ${state.queueFilter === 'hardest' ? 'selected' : ''}>Moeilijkste kaarten (laagste accuracy)</option>
     </select>
-    <label for="set-goal">Daily goal:</label>
+    <label for="set-goal">Dagelijks doel:</label>
     <input type="number" id="set-goal" min="5" value="${state.settings.dailyGoal}"
-      aria-label="Daily goal, ${state.settings.dailyGoal}"/>
+      aria-label="Dagelijks doel, ${state.settings.dailyGoal}"/>
     <label for="set-speed">Overgang naar volgende kaart:</label>
     <select id="set-speed" aria-label="Overgangssnelheid selecteren">
       <option value="0" ${state.settings.transitionMs === 0 ? 'selected' : ''}>Direct (snelste)</option>
@@ -814,7 +814,7 @@ function renderStats(): string {
       <div class="stat"><b>${escapeHtml(lastSession)}</b><span>laatste sessie</span></div>
     </div>
     <table class="stats-table">
-      <thead><tr><th>View</th><th>Bezoeken</th></tr></thead>
+      <thead><tr><th>Weergave</th><th>Bezoeken</th></tr></thead>
       <tbody>${viewRows}</tbody>
     </table>
     <div class="spacer"></div>
@@ -825,30 +825,43 @@ function renderStats(): string {
 /** Zoekbalk en resultatenlijst, zowel in het overzicht als in de detailweergave. */
 function renderVerbSearch(): string {
   const results = searchVerbs(state.tableQuery, state.verbs, LOOKUP_RESULT_LIMIT);
-  const resultsHtml =
+  const activeIndex = Math.min(state.lookupIndex, Math.max(0, results.length - 1));
+  const activeId = results.length > 0 ? `verb-search-option-${activeIndex}` : null;
+
+  // Combobox-patroon (ARIA 1.2): de focus blijft op het zoekveld, de resultaten
+  // zijn opties in de gekoppelde listbox en aria-activedescendant markeert de
+  // actieve optie. Focusbare <button role="option">-elementen waren een
+  // ongeldig patroon en voegden tien tabstops toe aan de zoekresultaten.
+  const optionsHtml = results
+    .map((verb, i) => {
+      const active = i === activeIndex;
+      return `<div class="lookup-result ${active ? 'active' : ''}"
+          id="verb-search-option-${i}" role="option" aria-selected="${active}"
+          data-verb-id="${verb.id}">
+          <b>${escapeHtml(verb.infinitive)}</b>
+          <span class="muted">${escapeHtml(verb.translation_nl)}</span>
+          ${verb.is_pro ? '<span class="pro-badge">PRO</span>' : ''}
+        </div>`;
+    })
+    .join('');
+
+  // De hint staat buiten de listbox: die mag alléén opties bevatten.
+  const hint =
     state.tableQuery.trim() === ''
-      ? '<p class="muted">Typ een infinitief of Nederlandse vertaling, bijvoorbeeld <b>hablar</b> of <b>spreken</b>.</p>'
+      ? '<p class="muted lookup-hint">Typ een infinitief of Nederlandse vertaling, bijvoorbeeld <b>hablar</b> of <b>spreken</b>.</p>'
       : results.length === 0
-        ? '<p class="muted">Geen werkwoorden gevonden.</p>'
-        : `<div class="lookup-results" role="listbox" aria-label="Zoekresultaten">
-            ${results
-              .map((verb, i) => {
-                const active = i === state.lookupIndex;
-                return `<button type="button" class="lookup-result ${active ? 'active' : ''}" data-verb-id="${verb.id}" role="option" aria-selected="${active}">
-                  <b>${escapeHtml(verb.infinitive)}</b>
-                  <span class="muted">${escapeHtml(verb.translation_nl)}</span>
-                  ${verb.is_pro ? '<span class="pro-badge">PRO</span>' : ''}
-                </button>`;
-              })
-              .join('')}
-          </div>`;
+        ? '<p class="muted lookup-hint">Geen werkwoorden gevonden.</p>'
+        : '';
 
   return `<div class="lookup-panel">
     <label for="verb-search">Werkwoord opzoeken</label>
     <input id="verb-search" type="search" value="${escapeHtml(state.tableQuery)}"
       placeholder="Bijv. hablar of spreken" aria-label="Zoek een werkwoord"
-      aria-keyshortcuts="Enter" autocomplete="off"/>
-    ${resultsHtml}
+      role="combobox" aria-autocomplete="list" aria-expanded="${results.length > 0}"
+      aria-controls="verb-search-results"${activeId ? ` aria-activedescendant="${activeId}"` : ''}
+      aria-keyshortcuts="Enter ArrowDown ArrowUp Escape" autocomplete="off"/>
+    ${hint}
+    <div id="verb-search-results" class="lookup-results" role="listbox" aria-label="Zoekresultaten">${optionsHtml}</div>
   </div>`;
 }
 

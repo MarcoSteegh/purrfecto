@@ -514,9 +514,11 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Permanente live region (`#app-live-region`, `role="status"`, `aria-live="polite"`) buiten `#app` voor typfeedback, kaartwissels en de samenvatting — WCAG 4.1.3
 - Bevestigingsdialog met `aria-labelledby`/`aria-describedby` gekoppeld aan titel en beschrijving
 - `prefers-reduced-motion` schakelt alle animaties en transities uit — WCAG 2.3.3
-- Donker thema met donkere tekst op accentknoppen en lichtere foutkleur voor voldoende contrast — WCAG 1.4.3
+- Contrast van minimaal 4,5:1 in beide thema's: `--accent: #b4481f` met witte tekst in het lichte thema, `#e87448` met donkere tekst in het donkere thema; geen `opacity` op de wachtrijtekst — WCAG 1.4.3
 - Offline-indicatie met `aria-live="assertive"` — WCAG 4.1.3
-- Responsive breakpoints (640px, 480px) — WCAG 1.4.10
+- Responsive breakpoints (640px, 480px); de topbar wrap en de vijf navknoppen staan op smalle schermen in twee kolommen, zonder horizontaal scrollen — WCAG 1.4.10
+- Werkwoordzoeker als combobox: `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` en `aria-activedescendant` op het zoekveld; de resultaten zijn niet-focusbare `role="option"`-elementen in de gekoppelde listbox (WCAG 4.1.2)
+- Uitsluitend Nederlandstalige UI-labels (`Wachtrijfilter`, `Dagelijks doel`, `Weergave`)
 - Error boundaries met fallback UI
 - Spaanse accent-knoppen met `aria-label`
 
@@ -560,7 +562,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 45 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 48 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

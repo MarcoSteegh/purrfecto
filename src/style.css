@@ -2,9 +2,10 @@
   --bg: #faf7f3;
   --panel: #ffffff;
   --text: #3d2b1f;
-  --muted: #8a6d5b;
+  --muted: #7a5c49;
   --border: #e7dccf;
-  --accent: #c45525;
+  /* Donkerder dan #c45525: nu ≥5:1 op wit én wit-op-accent (WCAG 1.4.3). */
+  --accent: #b4481f;
   --accent-text: #ffffff;
   --danger: #b3402e;
   --ok: #2e7d4f;
@@ -40,7 +41,10 @@ body {
   padding: 0.75rem 1.25rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  /* Bij smalle viewports wijkt de navigatie naar een nieuwe regel in plaats
+     van afgesneden te worden of horizontaal scrollen (WCAG 1.4.10). */
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
 }
 .topbar .logo {
   width: 2rem;
@@ -50,12 +54,16 @@ body {
 .topbar h1 {
   margin: 0;
   font-size: 1.25rem;
+  min-width: 0;
 }
 .navbtns {
   margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 0.5rem;
 }
 .navbtns button {
-  margin-left: 0.5rem;
   padding: 0.4rem 0.9rem;
   border: none;
   border-radius: 6px;
@@ -177,7 +185,7 @@ main {
   text-align: center;
   margin-top: 0.75rem;
   font-size: 0.8rem;
-  opacity: 0.7;
+  /* Geen opacity: de .muted-kleur is al aangepast voor AA-contrast. */
 }
 .muted {
   color: var(--muted);
@@ -575,6 +583,8 @@ main {
   color: var(--text);
   cursor: pointer;
   font-size: 0.9rem;
+  text-align: left;
+  user-select: none;
 }
 
 .lookup-result:hover,
@@ -587,7 +597,6 @@ main {
 .lookup-result .muted,
 .lookup-result.active .muted {
   color: inherit;
-  opacity: 0.8;
 }
 
 .lookup-head {
@@ -1184,6 +1193,17 @@ main {
     font-size: 1.1rem;
   }
 
+  .navbtns {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+
+  .navbtns button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
   .card {
     padding: 1.5rem;
     border-radius: 10px;
@@ -1298,6 +1318,13 @@ main {
 
   .topbar h1 {
     font-size: 1rem;
+  }
+
+  .navbtns button {
+    /* Twee per regel; het oneven aantal knoppen vult de laatste regel zelf. */
+    flex: 1 1 calc(50% - 0.25rem);
+    padding: 0.6rem 0.5rem;
+    text-align: center;
   }
 
   .panel {
