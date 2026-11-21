@@ -103,10 +103,33 @@ describe('cross-tab synchronisatie', () => {
 
     storageListeners[0]({
       key: 'conjugato.tabSync',
-      newValue: JSON.stringify({ tabId: 'another-tab', reason: 'session', at: Date.now() }),
+      newValue: JSON.stringify({ tabId: 'another-tab', reason: 'cards', at: Date.now() }),
     });
 
     expect(tab.hasRemoteChange()).toBe(true);
-    expect(tab.getRemoteReason()).toBe('session');
+    expect(tab.getRemoteReason()).toBe('cards');
+  });
+
+  it('negeert oefenstaat-writes van andere tabbladen', async () => {
+    const storageListeners: Array<(event: unknown) => void> = [];
+    Object.defineProperty(globalThis, 'addEventListener', {
+      value: (type: string, handler: (event: unknown) => void) => {
+        if (type === 'storage') storageListeners.push(handler);
+      },
+      configurable: true,
+      writable: true,
+    });
+    (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = undefined;
+
+    const tab = await freshTab();
+    tab.initTabSync();
+
+    // Alleen UI-voortgang: mag de oude tab niet verouderd verklaren.
+    storageListeners[0]({ key: 'conjugato.sessionState', newValue: '{}' });
+    expect(tab.hasRemoteChange()).toBe(false);
+
+    // Een echte gedeelde write moet wél werken.
+    storageListeners[0]({ key: 'conjugato.settings', newValue: '{}' });
+    expect(tab.hasRemoteChange()).toBe(true);
   });
 });

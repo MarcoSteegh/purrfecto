@@ -14,12 +14,15 @@ const KSPP = tenseKey('subjuntivo', 'Presente perfecto');
 const KSMP = tenseKey('subjuntivo', 'Pretérito pluscuamperfecto (-ra)');
 const KIN = tenseKey('imperativo', 'Negativo');
 const KSF = tenseKey('subjuntivo', 'Futuro');
+const KFPP = tenseKey('indicativo', 'Futuro perfecto progresivo');
 const KSRA = tenseKey('subjuntivo', 'Pretérito imperfecto ra');
 const KSSE = tenseKey('subjuntivo', 'Pretérito imperfecto se');
 const KSFP = tenseKey('subjuntivo', 'Futuro perfecto');
 const KCPP = tenseKey('indicativo', 'Condicional perfecto progresivo');
 const KSIPPS = tenseKey('subjuntivo', 'Pretérito imperfecto progresivo (-se)');
+// Legacy-key: oude kaarten gebruikten deze naam voordat id 33 gecorrigeerd werd.
 const KCCP = tenseKey('indicativo', 'Condicional compuesto progresivo');
+const KSPPPS = tenseKey('subjuntivo', 'Pretérito pluscuamperfecto progresivo (-se)');
 const KIMP = tenseKey('imperativo', 'Afirmativo');
 const KGER = tenseKey('gerundio', 'Gerundio');
 const KIMP_IMP = tenseKey('indicativo', 'Pretérito imperfecto');
@@ -251,7 +254,12 @@ const cases: [string, string | undefined, string][] = [
     'hube sido',
   ],
   // Subjuntivo futuro (-ra)
-  ['hablar subj futuro ra yo', g('hablar', 1, tenseKey('subjuntivo', 'Futuro (-ra)')), 'hablare'],
+  // Legacy-key van kaarten die vóór de hernoeming zijn opgeslagen.
+  [
+    'hablar subj futuro (-ra) legacy yo',
+    g('hablar', 1, tenseKey('subjuntivo', 'Futuro (-ra)')),
+    'hablare',
+  ],
   // Futuro simple & Condicional simple (infinitief + uitgangen)
   ['hablar futuro yo', g('hablar', 1, tenseKey('indicativo', 'Futuro simple')), 'hablaré'],
   ['hablar futuro tú', g('hablar', 2, tenseKey('indicativo', 'Futuro simple')), 'hablarás'],
@@ -636,6 +644,35 @@ const cases: [string, string | undefined, string][] = [
     'nos estuviésemos lavando',
   ],
   ['hablar condicional compuesto progresivo él', g('hablar', 3, KCCP), 'habría estado hablando'],
+  // ── Review punt 1: Spaanse correcties + regressies ──
+  ['saber imperativo vosotros', g('saber', 5, KIMP), 'sabed'],
+  ['prever presente tú', g('prever', 2), 'prevés'],
+  ['prever presente él', g('prever', 3), 'prevé'],
+  ['prever presente vosotros', g('prever', 5), 'prevéis'],
+  ['prever presente ellos', g('prever', 6), 'prevén'],
+  ['prever imperativo tú', g('prever', 2, KIMP), 'prevé'],
+  ['prever indefinido yo', g('prever', 1, KI), 'preví'],
+  ['prever indefinido él', g('prever', 3, KI), 'previó'],
+  ['entrever presente tú', g('entrever', 2), 'entrevés'],
+  ['entrever presente ellos', g('entrever', 6), 'entrevén'],
+  ['entrever imperativo tú', g('entrever', 2, KIMP), 'entrevé'],
+  ['hablar futuro perfecto progresivo yo', g('hablar', 1, KFPP), 'habré estado hablando'],
+  [
+    'lavarse futuro perfecto progresivo nosotros',
+    g('lavarse', 4, KFPP),
+    'nos habremos estado lavando',
+  ],
+  [
+    'hablar pluscuamperfecto progresivo (-se) yo',
+    g('hablar', 1, KSPPPS),
+    'hubiese estado hablando',
+  ],
+  [
+    'lavarse pluscuamperfecto progresivo (-se) nosotros',
+    g('lavarse', 4, KSPPPS),
+    'nos hubiésemos estado lavando',
+  ],
+  ['ir indefinido yo (Ayer fui)', g('ir', 1, KI), 'fui'],
   // ── Review C2: nieuwe werkwoorden ──
   ['contradecir presente yo', g('contradecir', 1), 'contradigo'],
   ['contradecir indef yo', g('contradecir', 1, KI), 'contradije'],

@@ -44,4 +44,59 @@ test.describe('Toegankelijkheid (WCAG 2.1 AA)', () => {
       expect(ariaLive).toBe('assertive');
     }
   });
+
+  test('de actieve navknop heeft aria-current="page"', async ({ page }) => {
+    const current = page.locator('.navbtns [aria-current="page"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute('data-view', 'practice');
+
+    await page.locator('[data-view="settings"]').click();
+    await expect(current).toHaveAttribute('data-view', 'settings');
+    await expect(page.locator('.navbtns [aria-current="page"]')).toHaveCount(1);
+  });
+
+  test('focus na een view-wissel gaat naar <main>, niet naar de eerste navknop', async ({
+    page,
+  }) => {
+    await page.locator('[data-view="settings"]').click();
+    await expect(page.locator('#main-content')).toBeFocused();
+    await expect(page.locator('.navbtns button').first()).not.toBeFocused();
+  });
+
+  test('een permanente live region meldt typfeedback en kaartwissel', async ({ page }) => {
+    const live = page.locator('#app-live-region');
+    await expect(live).toHaveAttribute('aria-live', 'polite');
+    await expect(live).toHaveAttribute('role', 'status');
+
+    const input = page.locator('#type-input');
+    await input.fill('definitelywrong');
+    await input.press('Enter');
+    await expect(live).toContainText('Niet goed');
+
+    await page.locator('[data-grade="3"]').click();
+    await expect(live).toContainText('Nieuwe kaart');
+  });
+
+  test('de bevestigingsdialog is gekoppeld aan titel en beschrijving', async ({ page }) => {
+    await page.locator('[data-view="settings"]').click();
+    await page.locator('#btn-reset').click();
+
+    const dialog = page.locator('#confirm-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-labelledby', 'confirm-title');
+    await expect(dialog).toHaveAttribute('aria-describedby', 'confirm-description confirm-details');
+
+    await page.locator('#btn-cancel-action').click();
+  });
+
+  test('beweging wordt uitgeschakeld bij prefers-reduced-motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await waitForPracticeReady(page);
+
+    const duration = await page
+      .locator('#main-content')
+      .evaluate((el) => getComputedStyle(el).animationDuration);
+    expect(parseFloat(duration)).toBeLessThan(0.01);
+  });
 });

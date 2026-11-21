@@ -726,15 +726,39 @@ export class ConjugationEngine {
     // 0b. Condicional (perfecto/compuesto) progresivo: haber + estado + gerundio
     if (
       tenseKey === 'indicativo_condicional_perfecto_progresivo' ||
-      tenseKey === 'indicativo_condicional_compuesto_progresivo'
+      tenseKey === 'indicativo_condicional_compuesto_progresivo' || // legacy-key van oude kaarten
+      tenseKey === 'indicativo_futuro_perfecto_progresivo'
     ) {
       const gerundio = gerundioFor(verb);
-      const haberForm = lookupIrregular('haber', 'indicativo_condicional_simple', person)?.form;
+      const haberTense =
+        tenseKey === 'indicativo_futuro_perfecto_progresivo'
+          ? 'indicativo_futuro_simple'
+          : 'indicativo_condicional_simple';
+      const haberForm = lookupIrregular('haber', haberTense, person)?.form;
       if (!gerundio || !haberForm) return null;
       const form = withReflexive(verb, tenseKey, person, `${haberForm} estado ${gerundio}`);
       return {
         form,
         explanation: `Samengestelde progressieve tijd: "${haberForm}" + "estado" + gerundio "${gerundio}".`,
+        formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
+      };
+    }
+
+    // 0c. Pluscuamperfecto progresivo (-se): hubiese + estado + gerundio.
+    // Gebruikt hetzelfde onregelmatige haber-paradigma als het subjuntivo
+    // pluscuamperfecto (-se), zodat ook de accenten (hubiésemos) kloppen.
+    if (tenseKey === 'subjuntivo_preterito_pluscuamperfecto_progresivo_(-se)') {
+      const gerundio = gerundioFor(verb);
+      const haberForm = lookupIrregular(
+        'haber',
+        'subjuntivo_preterito_imperfecto_se',
+        person
+      )?.form;
+      if (!gerundio || !haberForm) return null;
+      const form = withReflexive(verb, tenseKey, person, `${haberForm} estado ${gerundio}`);
+      return {
+        form,
+        explanation: `Samengestelde progressieve tijd (-se): "${haberForm}" + "estado" + gerundio "${gerundio}".`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }
@@ -780,7 +804,10 @@ export class ConjugationEngine {
     }
 
     // Subjuntivo futuro: gevormd uit de 3e persoon meervoud van het pretérito indefinido
-    if (tenseKey === 'subjuntivo_futuro' || tenseKey === 'subjuntivo_futuro_(-ra)') {
+    if (
+      tenseKey === 'subjuntivo_futuro' ||
+      tenseKey === 'subjuntivo_futuro_(-ra)' // legacy-key van oude kaarten
+    ) {
       const base = bareInfinitive(verb);
       // Leid de 3p van het indefinido af via de gewone conjugatie, zodat ook
       // stamveranderingen (pedir → pidieron, dormir → durmieron, seguir →

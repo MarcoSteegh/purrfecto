@@ -6,6 +6,7 @@ import {
   waitForPracticeReady,
   storageDiagnostics,
   countStoredCards,
+  readStoredSettings,
 } from './helpers';
 
 test.describe('Storage-acceptatiecriteria (CTO fase 0/1)', () => {
@@ -30,13 +31,15 @@ test.describe('Storage-acceptatiecriteria (CTO fase 0/1)', () => {
     await page.locator('#set-pro').check();
     await page.locator('[data-tense-preset="all"]').click();
 
+    // Diagnostics.cards is de in-memory kaarttel na buildCards(); de volledige
+    // IDB-snapshot wordt asynchroon weggeschreven. Poll daarom de IDB-store
+    // zelf, anders kan de directe count() nog een gedeeltelijke snapshot zien.
     await expect
-      .poll(async () => (await storageDiagnostics(page))?.cards ?? 0, { timeout: 120_000 })
+      .poll(async () => countStoredCards(page), { timeout: 120_000 })
       .toBeGreaterThan(90_000);
 
     const build = await storageDiagnostics(page);
     expect(build?.mode).toBe('indexeddb');
-    expect(await countStoredCards(page)).toBeGreaterThan(90_000);
     // De cache is bij deze omvang bewust leeg; localStorage blijft klein.
     expect(await page.evaluate(() => localStorage.getItem('conjugato.cards'))).toBeNull();
     expect(build!.localStorageBytes).toBeLessThan(4 * 1024 * 1024);
@@ -73,6 +76,12 @@ test.describe('Storage-acceptatiecriteria (CTO fase 0/1)', () => {
         page.evaluate(() => JSON.parse(localStorage.getItem('conjugato.settings')!).dailyGoal)
       )
       .toBe(37);
+
+    // localStorage is de snelle cache en wordt synchroon geschreven; de
+    // primaire IndexedDB-write loopt asynchroon via de write-queue. Wacht tot
+    // ook IDB het nieuwe doel bevat vóór we de cache corrumperen — anders
+    // herstellen we bij de reload uit een oude (of nog ontbrekende) snapshot.
+    await expect.poll(async () => (await readStoredSettings(page))?.dailyGoal ?? null).toBe(37);
 
     await page.evaluate(() => localStorage.setItem('conjugato.settings', '{geen-json'));
     await page.reload();

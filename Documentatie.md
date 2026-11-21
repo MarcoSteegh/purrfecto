@@ -110,7 +110,7 @@ src/
 Buiten `src/`:
 
 ```
-test-engine.ts        # Standalone conjugatie-test (432 cases)
+test-engine.ts        # Standalone conjugatie-test (447 cases)
 scripts/audit.ts      # Consistentie-audit van data, tijden en formele regels
 scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria
 tests/e2e/            # Playwright end-to-end tests
@@ -124,7 +124,8 @@ tests/e2e/            # Playwright end-to-end tests
 | `state.ts` | Gedeelde mutable state | `types.ts`, `storage.ts` |
 | `storage.ts` | IndexedDB-primary, localStorage-cache, migratie, export/import, dev-diagnose | `types.ts`, `storageFootprint.ts` |
 | `storageFootprint.ts` | SR-state, byte-schatting, budgetconstanten en importlimieten | `types.ts` |
-| `tabSync.ts` | Markeert een tabblad als verouderd bij writes in andere tabbladen; reload-melding | — |
+| `tabSync.ts` | Markeert een tabblad als verouderd bij gedeelde writes in andere tabbladen; reload-melding | — |
+| `liveRegion.ts` | Permanente, visueel verborgen live region buiten `#app` voor typfeedback en kaartwissels | — |
 | `data.ts` | CSV parsing, TENSES, ExampleSentence | `types.ts` |
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
@@ -132,14 +133,14 @@ tests/e2e/            # Playwright end-to-end tests
 | `settingsUpdate.ts` | Eén asynchroon updatepad voor instellingen; coalescet persist en kaartopbouw | `state.ts`, `storage.ts`, `cards.ts`, `queue.ts`, `renderer.ts`, `tabSync.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
 | `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts` |
-| `queue.ts` | Wachtrij met vaste buffer (200), rotatie, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts`, `tabSync.ts` |
+| `queue.ts` | Wachtrij met vaste buffer (200), rotatie, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts`, `tabSync.ts`, `liveRegion.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
-| `session.ts` | Sessie-statistieken, doelrondes bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts` |
+| `session.ts` | Sessie-statistieken, doelrondes bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts`, `tabSync.ts`, `liveRegion.ts` |
 | `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, huidige kaart en tellers | `state.ts`, `insights.ts` |
 | `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
 | `dialog.ts` | Native `<dialog>` met preview, Escape/Annuleren en bevestigen | — |
 | `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
-| `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
+| `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `liveRegion.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderPracticeCardSafe, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
 | `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `settingsUpdate.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts`, `tabSync.ts` |
 | `main.ts` | Init-orchestration, herstel van oefenstaat, reload-melding bij stale tabblad | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts`, `tabSync.ts` |
@@ -434,8 +435,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Meerdere tabbladen
 
 - `src/tabSync.ts` luistert via `BroadcastChannel` (`conjugato-sync`, fallback: `conjugato.tabSync` in localStorage) naar schrijfopdrachten van andere tabbladen. Elke write markeert het eigen tabblad als bron; ontvangt een tabblad een vreemde write, dan wordt het als `verouderd` gemarkeerd
-- `hasRemoteChange()` blokkeert daarna grading, settings-updates en undo/reset in dat tabblad. `main.ts` toont een `role="status"`-toast met de actie **Opnieuw laden**; er is bewust geen automatische merge
-- Lokale inzichten tellen niet mee voor de invalidatie: ze zijn apparaatgebonden en worden gebufferd, niet per grade weggeschreven
+- `hasRemoteChange()` blokkeert daarna grading, `nextCard()`, `continueSession()`, gericht oefenen, settings-updates en undo/reset in dat tabblad. `main.ts` toont een `role="status"`-toast met de actie **Opnieuw laden**; er is bewust geen automatische merge
+- Lokale inzichten én oefenstaat (`conjugato.sessionState`) tellen niet mee voor de invalidatie: `sessionState.ts` zendt geen broadcast meer uit en `tabSync.ts` negeert storage-events voor die sleutel. Bladeren in een tweede tab maakt de eerste daardoor niet onnodig verouderd
 - `flushOnExit()` slaat niets weg als het tabblad verouderd is, zodat een oude snapshot geen antwoorden uit een ander tabblad kan overschrijven
 
 ### Oefenstaat bij herladen
@@ -501,11 +502,16 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 9. Toegankelijkheid
 
-- `:focus-visible` outline (3px accentkleur) — WCAG 2.4.7
-- Skip-to-content link naar `<main id="main-content">` — WCAG 2.4.1
+- `:focus-visible` outline (3px accentkleur) — WCAG 2.4.7; geen `outline:none` op het typveld zonder zichtbare vervanger
+- Skip-to-content link naar `<main id="main-content" tabindex="-1">` — WCAG 2.4.1
 - `aria-label` op alle interactieve elementen — WCAG 4.1.2
 - `for`/`id` koppeling op labels — WCAG 1.3.1
-- Focus management bij view-wisseling — WCAG 2.4.3
+- Focus na een view-wissel naar `<main>` in plaats van de eerste navknop — WCAG 2.4.3; een reeds gefocusd typveld/zoekveld/beoordelingsknop behoudt de focus
+- `aria-current="page"` op de actieve navknop, ook na een gerichte kaartwissel
+- Permanente live region (`#app-live-region`, `role="status"`, `aria-live="polite"`) buiten `#app` voor typfeedback, kaartwissels en de samenvatting — WCAG 4.1.3
+- Bevestigingsdialog met `aria-labelledby`/`aria-describedby` gekoppeld aan titel en beschrijving
+- `prefers-reduced-motion` schakelt alle animaties en transities uit — WCAG 2.3.3
+- Donker thema met donkere tekst op accentknoppen en lichtere foutkleur voor voldoende contrast — WCAG 1.4.3
 - Offline-indicatie met `aria-live="assertive"` — WCAG 4.1.3
 - Responsive breakpoints (640px, 480px) — WCAG 1.4.10
 - Error boundaries met fallback UI
@@ -515,7 +521,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 129 tests
+### Vitest (unit tests) — 130 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
@@ -532,10 +538,10 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 - `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
 - `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
-- `src/tabSync.test.ts` — 3 tests (markering bij vreemde write, eigen writes, localStorage-fallback)
+- `src/tabSync.test.ts` — 4 tests (markering bij vreemde write, eigen writes, localStorage-fallback, oefenstaat-writes genegeerd)
 
 ### Standalone test scripts
-- `test-engine.ts` — 432 conjugatie-tests (`npm run test:engine`)
+- `test-engine.ts` — 447 conjugatie-tests (`npm run test:engine`)
 - `scripts/audit.ts` — 26 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
@@ -551,7 +557,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 38 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 44 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

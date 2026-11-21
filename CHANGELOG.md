@@ -5,12 +5,18 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 
 ## [Unreleased]
 
+### Veranderd
+
+- Spaanse correcties: `saber` gebiedende wijs vosotros is nu `sabed` (was `sed`); `ver`-afgeleiden zoals `prever` en `entrever` krijgen de juiste accenten (`prevés`, `prevé`, `prevéis`, `prevé`, `preví`, `previó`).
+- Tijd-id 26 is nu `Futuro perfecto progresivo` (`habré estado hablando`) in plaats van de dubbele `Futuro (-ra)`; id 33 is nu `Pretérito pluscuamperfecto progresivo (-se)` (`hubiese estado hablando`) in plaats van een identieke kopie van id 31. Beide behouden hun id en opgeslagen voortgang; oude sleutels blijven door de engine herkend.
+- Voorbeeldzin *Ayer fui al cine.* staat nu bij `ir` in plaats van bij `ser`.
+
 ### Toegevoegd
 
 - 27 werkwoorden (664 in totaal), waaronder `haber`, `envolver`, `revolver`, `sostener`, `retener`, `excluir`, `emitir` en een aantal reflexieve werkwoorden.
 - Cloze-modus is nu volledig functioneel: 93 cloze-zinnen (150 in totaal) en de kaart kiest alleen een zin waarvan het verwachte antwoord écht in de zin voorkomt. De schakelaar werkt direct zonder herladen en na onthullen verschijnt de volledige zin.
 - Vijf extra standaardtijden: pretérito imperfecto, futuro simple, condicional simple, subjuntivo presente en pretérito perfecto (*Aanbevolen* = 8 basis-tijden). Bestaande gebruikers houden hun opgeslagen keuze; er is geen storage-versiebump.
-- Uitgebreide regressiecases voor de engine (432 cases) en een unit-test voor cloze-selectie; e2e-asserties voor het cloze-invulveld en de nieuwe preset.
+- Uitgebreide regressiecases voor de engine (447 cases) en een unit-test voor cloze-selectie; e2e-asserties voor het cloze-invulveld en de nieuwe preset.
 - Vier ontbrekende tijden: subjuntivo futuro perfecto, condicional perfecto/compuesto progresivo en het -se-progresief van het subjuntivo imperfecto (alleen PRO).
 - Drie werkwoorden: `contradecir`, `apaciguar` en `fraguar` (667 in totaal).
 - Instelbare overgangssnelheid naar de volgende kaart (direct / 80 / 220 / 500 ms) en Enter of spatie om direct verder te gaan na de samenvatting.
@@ -26,6 +32,9 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Cross-tab-coördinatie: zodra een ander tabblad voortgang wegschrijft, blokkeert dit tabblad verdere acties en verschijnt een melding met **Opnieuw laden**. Er is geen automatische merge; lokale inzichten vallen buiten de invalidatie.
 - Compacte backups: nieuwe exports bevatten alléén SR-state. Oudere backups met volledige kaartobjecten blijven importeerbaar; settings en SR-state worden bij import genormaliseerd.
 - Unit-tests voor geserialiseerde IDB-writes, importlimieten en cross-tab-markering, plus een e2e-test voor de waarschuwing en blokkade bij meerdere tabbladen.
+- Toegankelijkheid: `aria-current="page"` op de actieve navknop, focus naar `<main>` na een view-wissel, een permanente live region voor typfeedback en kaartwissels, en `aria-labelledby`/`aria-describedby` op de bevestigingsdialog.
+- `prefers-reduced-motion` schakelt alle animaties en transities uit; het donkere thema heeft meer contrast op accent- en fouttekst.
+- E2e-tests voor aria-current, main-focus, live region, dialoglabels, reduced motion en navigeren in een verouderd tabblad.
 
 ### Gewijzigd
 
@@ -44,7 +53,9 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Corrupte of ongeldige settings in localStorage vallen nu ook terug op IndexedDB in plaats van stil naar defaults; herstelde settings worden terug in localStorage geschreven.
 - Alle IndexedDB-writes lopen via dezelfde queue (`enqueueIdbWrite()`); een ontbrekende lokale cache wordt niet opnieuw opgebouwd op basis van één grade.
 - Met de cache-schakelaar uit wordt `conjugato.cards` direct gewist, ook als een IDB-snapshot nog in de wachtrij staat.
-- De e2e-helper `resetApp()` wacht op afronding van `indexedDB.deleteDatabase()` en asynchrone IDB/cache-asserties gebruiken `expect.poll`, zodat tests niet meer lezen vóór een schrijfopdracht klaar is.
+- De e2e-helper `resetApp()` wacht op afronding van `indexedDB.deleteDatabase()` en asynchrone IDB/cache-asserties gebruiken `expect.poll`, zodat tests niet meer lezen vóór een schrijfopdracht klaar is. Storage-tests pollen nu de IndexedDB-store zelf (`countStoredCards`, `readStoredSettings`) in plaats van de synchrone in-memory diagnostics/localse-cache: daarmee zijn de races verdwenen waarbij een test de cache corruptteerde of een kaarttel las vóór de asynchrone IDB-write was afgerond.
+- Oefenstaat (wachtrij, tellers, huidige kaart) wordt niet langer als gedeelde voortgang naar andere tabbladen uitgezonden. `nextCard()`, `continueSession()` en gericht oefenen uit Statistieken blokkeren in een verouderd tabblad, zodat bladeren geen stale snapshot wegschrijft.
+- De focus na een view-wissel gaat naar `<main>` in plaats van de eerste navknop; `.typebox input:focus` behoudt zijn zichtbare focusring.
 
 ### Opgelost
 

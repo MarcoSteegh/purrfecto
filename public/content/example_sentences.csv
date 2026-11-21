@@ -131,7 +131,7 @@ verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
 3,vivir,"Yo viviría en Madrid.",Ik zou in Madrid wonen.,5,true
 3,vivir,"Quiero que viva aquí.",Ik wil dat hij hier woont.,6,true
 3,vivir,"He vivido mucho tiempo aquí.",Ik heb hier lang gewoond.,9,true
-4,ser,"Ayer fui al cine.",Gisteren ging ik naar de film.,2,true
+391,ir,"Ayer fui al cine.",Gisteren ging ik naar de film.,2,true
 4,ser,"Antes era pequeño.",Vroeger was ik klein.,3,true
 4,ser,"Mañana seré médico.",Morgen ben ik arts.,4,true
 4,ser,"Yo sería feliz.",Ik zou gelukkig zijn.,5,true

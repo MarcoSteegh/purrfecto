@@ -63,14 +63,20 @@ function restoreTypingCaret(input: HTMLInputElement): void {
   input.setSelectionRange(caret, caret);
 }
 
-/** Zet focus op het eerste interactieve element na een view-wisseling. */
-function focusFirstInteractive(): void {
-  // De naslag-zoekbalk heeft al expliciet de focus gekregen.
-  if (document.activeElement?.id === 'verb-search') return;
-  const first = state.app.querySelector<HTMLElement>(
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-  );
-  if (first) first.focus();
+/**
+ * Zet de focus na een view-wisseling op `<main>` (tabindex="-1"), zodat een
+ * screenreader de nieuwe inhoud vanaf de kop voorleest. De eerste navknop
+ * focussen was verwarrend: die staat nog altijd in de oude context.
+ *
+ * Heeft het renderen al een specifieker doel binnen `<main>` gefocusd (het
+ * typveld, de zoekbalk of de beoordelingsknop), dan laten we dat ongemoeid.
+ */
+function focusMain(): void {
+  const main = state.app.querySelector<HTMLElement>('#main-content');
+  if (!main) return;
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== main && main.contains(active)) return;
+  main.focus();
 }
 
 /** Selecteer het actieve zoekresultaat (Enter in het zoekveld). */
@@ -89,6 +95,8 @@ function selectLookupResult(): void {
  * wachtrijlogica ongewijzigd blijft.
  */
 function startFocusedPractice(cardKeys: string[], label: string): void {
+  // Een verouderd tabblad mag geen (stale) sessie opbouwen en wegschrijven.
+  if (hasRemoteChange()) return;
   const available = new Set(cardKeys.filter((key) => state.cards.has(key)));
   if (available.size === 0) {
     showStatus('Deze kaarten zijn niet meer beschikbaar.', 4000);
@@ -146,7 +154,7 @@ function bindDelegatedEvents(): void {
         if (state.view === 'tables') markVerbSearchFocus();
         renderSafe();
       }
-      focusFirstInteractive();
+      focusMain();
       return;
     }
 

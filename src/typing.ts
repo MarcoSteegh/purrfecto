@@ -1,5 +1,13 @@
 import { state } from './state';
 import { renderPracticeCardSafe } from './renderer';
+import { announce } from './liveRegion';
+
+/** Kondig het resultaat aan via de permanente live region buiten #app. */
+function announceResult(correct: boolean, close: boolean, typed: string, answer: string): void {
+  if (correct) announce('Correct!');
+  else if (close) announce(`Bijna! Jij typte: "${typed}". Juist is: ${answer}.`);
+  else announce(`Niet goed. Jij typte: "${typed}". Juist is: ${answer}.`);
+}
 
 /**
  * Vergelijk getypt antwoord met correcte vorm; accenten zijn optioneel.
@@ -49,12 +57,14 @@ export function submitTyped(): void {
     state.typingFeedback = 'correct';
     state.revealed = true;
     renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
+    announceResult(true, false, state.typedAnswer, state.current.form);
     return;
   }
   const dist = levenshtein(got, want);
   state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
   state.revealed = true; // toon correcte vorm + gradatie-knoppen
   renderPracticeCardSafe();
+  announceResult(false, dist <= 2, state.typedAnswer, state.current.form);
 }
 
 export function submitCloze(): void {
@@ -64,16 +74,19 @@ export function submitCloze(): void {
   if (!answer.trim()) return;
 
   state.typedAnswer = answer;
+  const wantAnswer = state.current.cloze_answer ?? state.current.form;
   const got = normalize(answer);
-  const want = normalize(state.current.cloze_answer ?? state.current.form);
+  const want = normalize(wantAnswer);
   if (got === want) {
     state.typingFeedback = 'correct';
     state.revealed = true;
     renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
+    announceResult(true, false, state.typedAnswer, wantAnswer);
     return;
   }
   const dist = levenshtein(got, want);
   state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
   state.revealed = true;
   renderPracticeCardSafe();
+  announceResult(false, dist <= 2, state.typedAnswer, wantAnswer);
 }

@@ -1,6 +1,10 @@
 import { localDateKey } from './insights';
 import { dailyGoalTarget, state, type SessionStats } from './state';
-import { markLocalWrite } from './tabSync';
+
+// Oefenstaat (wachtrij, tellers, huidige kaart) is locale UI-state. We sturen
+// daar geen broadcast voor uit: een andere tab mag door het openen of bladeren
+// niet als "verouderd" worden gemarkeerd. Alleen echte gedeelde voortgang
+// (kaarten, instellingen, herstelpunten) telt als remote change.
 
 /**
  * Herstelbare oefenstaat. Dit is bewust gescheiden van de SR-kaarten: wachtrij,
@@ -82,7 +86,6 @@ export function saveSessionState(): void {
   };
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot));
-    markLocalWrite('session');
   } catch {
     // Oefenstaat is niet-kritiek: bij quota-gebrek gewoon doorslaan.
   }
@@ -157,7 +160,6 @@ export function writeSessionStateRaw(raw: string | null): void {
   try {
     if (raw) localStorage.setItem(SESSION_KEY, raw);
     else localStorage.removeItem(SESSION_KEY);
-    markLocalWrite('session');
   } catch {
     // Zie saveSessionState(): opslagfouten mogen de app niet breken.
   }
@@ -167,7 +169,6 @@ export function writeSessionStateRaw(raw: string | null): void {
 export function clearSessionState(): void {
   try {
     localStorage.removeItem(SESSION_KEY);
-    markLocalWrite('session');
   } catch {
     // Zie saveSessionState(): opslagfouten mogen de app niet breken.
   }

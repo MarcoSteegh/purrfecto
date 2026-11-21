@@ -129,7 +129,8 @@ const viewIcons: Record<View, string> = {
 };
 
 function btn(label: string, v: View): string {
-  return `<button data-view="${v}" class="${state.view === v ? 'active' : ''}">${viewIcons[v]} ${label}</button>`;
+  const active = state.view === v;
+  return `<button data-view="${v}" class="${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${viewIcons[v]} ${label}</button>`;
 }
 
 function renderNav(): string {
@@ -173,7 +174,7 @@ export function render(): void {
     Je bent offline — de app werkt nog, maar nieuwe zinnen worden niet geladen.
   </div>`;
 
-  state.app.innerHTML = `${offlineBanner}${nav}<main id="main-content">${body}</main>`;
+  state.app.innerHTML = `${offlineBanner}${nav}<main id="main-content" tabindex="-1">${body}</main>`;
   try {
     bindEvents();
   } catch (err) {
@@ -230,7 +231,7 @@ export function showErrorBoundary(
 ): void {
   app.innerHTML = `
     <nav class="topbar"><h1>${APP_NAME}</h1></nav>
-    <main id="main-content">
+    <main id="main-content" tabindex="-1">
       <div class="error-boundary">
         <h2>${escapeHtml(title)}</h2>
         <p>${escapeHtml(description)}</p>
@@ -282,7 +283,10 @@ export function renderPracticeCardSafe(): void {
     main.innerHTML = renderPractice();
     // De nav blijft staan; alleen de actieve markering moet mee met de view.
     state.app.querySelectorAll<HTMLElement>('[data-view]').forEach((button) => {
-      button.classList.toggle('active', button.dataset.view === state.view);
+      const active = button.dataset.view === state.view;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
     });
     bindEvents();
   } catch (err) {

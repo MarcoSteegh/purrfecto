@@ -53,8 +53,8 @@ export const TENSE_RULES: Record<string, string> = {
     'Samengestelde tijd: estar (subjuntivo imperfecto -ra) + gerundio. Zelfde gerundio-regels als het presente progresivo.',
   indicativo_preterito_anterior:
     'Samengestelde tijd: haber (pretérito indefinido) + participio. Zeldzaam, voornamelijk in literaire teksten.',
-  'subjuntivo_futuro_(-ra)':
-    'Gevormd uit de 3e persoon meervoud van het pretérito indefinido: stam (minus -ron) + uitgangen (e, es, e, emos, eis, en), met accent bij nosotros (habláremos). Zeldzaam in modern Spaans.',
+  indicativo_futuro_perfecto_progresivo:
+    'Samengestelde progressieve tijd: haber (futuro simple) + estado + gerundio (habré estado hablando).',
   gerundio_gerundio:
     'Onvoltooid deelwoord: stam + -ando (voor -ar) of -iendo (voor -er/-ir). Stamveranderingen: e→i (pedir → pidiendo), o→u (dormir → durmiendo). Onregelmatig: decir → diciendo, leer → leyendo, oír → oyendo, ir → yendo, poder → pudiendo.',
   imperativo_afirmativo_con_pronombre:
@@ -68,8 +68,8 @@ export const TENSE_RULES: Record<string, string> = {
     'Samengestelde progressieve tijd: haber (condicional simple) + estado + gerundio (habría estado hablando).',
   'subjuntivo_preterito_imperfecto_progresivo_(-se)':
     'Samengestelde tijd: estar (subjuntivo imperfecto -se) + gerundio (estuviese hablando). Alternatieve vorm van het -ra-progresief.',
-  indicativo_condicional_compuesto_progresivo:
-    'Samengestelde progressieve tijd: haber (condicional simple) + estado + gerundio (habría estado hablando). Zelfde vorm als het condicional perfecto progresivo.',
+  'subjuntivo_preterito_pluscuamperfecto_progresivo_(-se)':
+    'Samengestelde progressieve tijd: haber (pretérito pluscuamperfecto de subjuntivo, -se) + estado + gerundio (hubiese estado hablando). Als variant met -ra: hubiera estado hablando. Zeldzaam en vooral literair/formeel.',
 };
 
 export const STEM_CHANGE_RULES: Record<string, string> = {

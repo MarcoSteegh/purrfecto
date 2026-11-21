@@ -8,6 +8,7 @@ import { updateSr } from './engine/spacedRepetition';
 import * as storage from './storage';
 import { saveSessionState } from './sessionState';
 import { hasRemoteChange } from './tabSync';
+import { announce } from './liveRegion';
 import {
   beginGradeTransition,
   cancelGradeTransition,
@@ -126,6 +127,9 @@ export function refillQueue(): void {
 }
 
 export function nextCard(): void {
+  // Een verouderd tabblad mag geen kaart meer poppen en de gedeelde sessiestaat
+  // overschrijven. De reload-melding staat al in de status-toast.
+  if (hasRemoteChange()) return;
   // Dagdoel gehaald? → toon samenvatting (vóórdat een kaart uit de wachtrij wordt gepopt)
   if (state.session && state.session.answered >= dailyGoalTarget() && state.view === 'practice') {
     state.current = null;
@@ -144,6 +148,13 @@ export function nextCard(): void {
   state.typingFeedback = 'none';
   saveSessionState();
   renderPracticeCardSafe();
+  // De kaart zelf wordt volledig opnieuw opgebouwd; meld de wissel daarom in
+  // een live region die buiten #app staat en dus niet verdwijnt bij een render.
+  if (state.current) {
+    announce(`Nieuwe kaart: ${state.current.verb.infinitive} — ${state.current.tense.name_es}.`);
+  } else {
+    announce('Geen kaarten meer te doen.');
+  }
   if (state.settings.typingMode && state.current) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
   }

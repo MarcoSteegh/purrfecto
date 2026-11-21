@@ -9,7 +9,7 @@
 const SYNC_KEY = 'conjugato.tabSync';
 const CHANNEL_NAME = 'conjugato-sync';
 
-export type WriteReason = 'settings' | 'cards' | 'snapshot' | 'session' | 'undo';
+export type WriteReason = 'settings' | 'cards' | 'snapshot' | 'undo';
 
 interface SyncMessage {
   tabId: string;
@@ -48,7 +48,6 @@ function isSyncMessage(value: unknown): value is SyncMessage {
     (candidate.reason === 'settings' ||
       candidate.reason === 'cards' ||
       candidate.reason === 'snapshot' ||
-      candidate.reason === 'session' ||
       candidate.reason === 'undo')
   );
 }
@@ -88,10 +87,12 @@ export function initTabSync(): void {
       }
       return;
     }
+    // `conjugato.sessionState` ontbreekt bewust: dat is locale UI-voortgang
+    // (wachtrij/tellers), geen gedeelde leerstof. Anders maakt het openen van
+    // een tweede tab de eerste onnodig "verouderd".
     if (
       storageEvent.key === 'conjugato.settings' ||
       storageEvent.key === 'conjugato.cards' ||
-      storageEvent.key === 'conjugato.sessionState' ||
       storageEvent.key === 'conjugato.undoMeta' ||
       storageEvent.key === 'conjugato.undoBackup'
     ) {

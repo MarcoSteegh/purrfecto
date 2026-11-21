@@ -139,6 +139,25 @@ export async function countStoredCards(page: Page): Promise<number> {
   );
 }
 
+/** Lees de opgeslagen settings rechtstreeks uit de primaire IndexedDB-store. */
+export async function readStoredSettings(page: Page): Promise<Record<string, unknown> | null> {
+  return page.evaluate(
+    () =>
+      new Promise<Record<string, unknown> | null>((resolve, reject) => {
+        const open = indexedDB.open('purrfecto-backup');
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('settings', 'readonly');
+          const req = tx.objectStore('settings').get('current');
+          req.onsuccess = () => resolve((req.result as Record<string, unknown>) ?? null);
+          req.onerror = () => reject(req.error);
+          tx.oncomplete = () => db.close();
+        };
+        open.onerror = () => reject(open.error);
+      })
+  );
+}
+
 /** Lees de SR-state rechtstreeks uit de primaire IndexedDB-store. */
 export async function readStoredCards(page: Page): Promise<Record<string, unknown>[]> {
   return page.evaluate(

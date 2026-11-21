@@ -621,7 +621,7 @@ const SABER_IMP: Partial<Record<Person, string>> = {
   [P.Tu]: 'sabe',
   [P.El]: 'sepa',
   [P.Nosotros]: 'sepamos',
-  [P.Vosotros]: 'sed',
+  [P.Vosotros]: 'sabed',
   [P.Ellos]: 'sepan',
 };
 
@@ -1621,10 +1621,23 @@ export function lookupIrregular(
     form = 'pón';
   }
 
-  // ver-afgeleiden krijgen een accent in de indefinido 1s/3s (prever → preví, previó).
-  if (prefix && key === 'ver' && tenseKey === 'indicativo_preterito_indefinido') {
-    if (person === Person.Yo) form = 'ví';
-    else if (person === Person.El) form = 'vió';
+  // ver-afgeleiden krijgen een accent op alle vormen met een begin-klemtoon:
+  // prever → prevés/prevé/prevéis, imperativo prevé, en preví/previó.
+  // De ver-tabel zelf heeft die accenten niet (ves/ve/veis, ve, vi/vio).
+  if (prefix && key === 'ver') {
+    let accented: string | undefined;
+    if (tenseKey === 'indicativo_presente') {
+      if (person === Person.Tu) accented = 'vés';
+      else if (person === Person.El) accented = 'vé';
+      else if (person === Person.Vosotros) accented = 'véis';
+      else if (person === Person.Ellos) accented = 'vén';
+    } else if (tenseKey === 'imperativo_afirmativo') {
+      if (person === Person.Tu) accented = 'vé';
+    } else if (tenseKey === 'indicativo_preterito_indefinido') {
+      if (person === Person.Yo) accented = 'ví';
+      else if (person === Person.El) accented = 'vió';
+    }
+    if (accented !== undefined) form = accented;
   }
 
   // satisfacer: in de hacer-vormen wordt de begin-h een f (hago → satisfago).

@@ -18,8 +18,8 @@
   --muted: #b89b88;
   --border: #5d4a3f;
   --accent: #e87448;
-  --accent-text: #ffffff;
-  --danger: #d66c59;
+  --accent-text: #2a1f18;
+  --danger: #f08c77;
   --ok: #52b788;
 }
 
@@ -724,6 +724,25 @@ select {
   outline-offset: 2px;
 }
 
+/* <main> krijgt de focus na een view-wissel, maar is geen bedieningselement:
+   een outline om de hele pagina is alleen visuele ruis. */
+#main-content:focus {
+  outline: none;
+}
+
+/* Visueel verbergen, maar nog wel voor screenreaders beschikbaar. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .typebox input:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -1068,7 +1087,9 @@ main {
   padding: 0.7rem 1rem; font-size: 1.2rem; border: 2px solid var(--border);
   border-radius: 8px; background: var(--bg); color: var(--text); min-width: 14rem; text-align: center;
 }
-.typebox input:focus { outline: none; border-color: var(--accent); }
+/* Geen outline:none zonder vervanger: de :focus-visible-regel hierboven
+   ("Focus-indicatie voor toetsenbordgebruikers") blijft van kracht. */
+.typebox input:focus { border-color: var(--accent); }
 .typebox button {
   padding: 0.7rem 1.2rem; border: none; border-radius: 8px;
   background: var(--accent); color: var(--accent-text); cursor: pointer; font-size: 1rem;
@@ -1290,6 +1311,20 @@ main {
 
   .stat b {
     font-size: 1.5rem;
+  }
+}
+
+/* ── Bewegingsgevoeligheid (WCAG 2.3.3) ──
+   Animaties mogen nooit de enige manier zijn om informatie te begrijpen; bij
+   "verminder beweging" schakelen we ze volledig uit. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

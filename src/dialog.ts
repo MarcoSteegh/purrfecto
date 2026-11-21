@@ -32,6 +32,8 @@ export function confirmAction(options: ConfirmDialogOptions): Promise<boolean> {
   const dialog = document.createElement('dialog');
   dialog.id = 'confirm-dialog';
   dialog.className = 'confirm-dialog';
+  dialog.setAttribute('aria-labelledby', 'confirm-title');
+  dialog.setAttribute('aria-describedby', 'confirm-description confirm-details');
   dialog.innerHTML = `
     <div class="confirm-content">
       <h2 id="confirm-title">${escapeHtml(options.title)}</h2>

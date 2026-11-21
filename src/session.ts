@@ -4,6 +4,8 @@ import { nextCard } from './queue';
 import { renderSafe } from './renderer';
 import * as storage from './storage';
 import { localDateKey, recordGradeActivity, recordSessionStart } from './insights';
+import { hasRemoteChange } from './tabSync';
+import { announce } from './liveRegion';
 
 export function startSession(): void {
   state.session = {
@@ -74,6 +76,8 @@ function updateStreak(): void {
 export function showSummary(): void {
   state.showSummaryView = true;
   renderSafe();
+  const answered = state.session?.answered ?? 0;
+  announce(`Sessie klaar. Je hebt ${answered} kaarten geoefend.`);
 }
 
 /**
@@ -82,6 +86,7 @@ export function showSummary(): void {
  * samenvatting tonen.
  */
 export function continueSession(): void {
+  if (hasRemoteChange()) return;
   if (!state.session) {
     startSession();
   } else {
