@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createUndoSnapshot,
   currentSummary,
+  finalizeUndoSnapshot,
   getUndoMeta,
   previewBackup,
   restoreUndoSnapshot,
@@ -91,6 +92,9 @@ describe('veiligheid van import en reset', () => {
     expect(state.settings.dailyGoal).toBe(13);
     expect(state.queueFilter).toBe('due');
     expect(state.cards.has(card.key)).toBe(true);
+    // Het herstelpunt blijft staan tot de caller de herbouw heeft afgerond.
+    expect(getUndoMeta()).not.toBeNull();
+    expect(await finalizeUndoSnapshot()).toBe(true);
     expect(getUndoMeta()).toBeNull();
   });
 

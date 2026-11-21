@@ -10,6 +10,10 @@ import {
   resetStorageErrorHandler,
   mergeCardMaps,
   loadCardsWithFallback,
+  loadSettingsWithFallback,
+  saveCardsWithBackup,
+  saveUndoRecord,
+  clearUndoRecord,
   getStorageDiagnostics,
   clearLocalCache,
 } from './storage';
@@ -343,5 +347,117 @@ describe('IndexedDB-primary storage', () => {
     expect(diagnostics.localStorageBytes).toBeGreaterThan(0);
     expect(diagnostics.cacheBytes).toBe(0);
     expect(diagnostics.lastGradeWriteMs).toBeNull();
+  });
+});
+
+/** Minimale IDB-stub: levert settings terug alsof IndexedDB beschikbaar is. */
+function installSettingsIdb(settings: Record<string, unknown>): void {
+  const db = {
+    objectStoreNames: { contains: () => true },
+    close: () => undefined,
+    transaction: () => {
+      const tx: {
+        objectStore?: (name: string) => unknown;
+        oncomplete?: () => void;
+      } = {};
+      tx.objectStore = () => ({
+        get: (id: string) => {
+          const req: { result?: unknown; onsuccess?: () => void } = {
+            result: id === 'current' ? { id, ...settings } : undefined,
+          };
+          queueMicrotask(() => {
+            req.onsuccess?.();
+            queueMicrotask(() => tx.oncomplete?.());
+          });
+          return req;
+        },
+      });
+      return tx;
+    },
+  };
+  const request: { result: typeof db; onsuccess?: () => void } = { result: db };
+  (globalThis as unknown as { indexedDB: unknown }).indexedDB = {
+    open: () => {
+      queueMicrotask(() => request.onsuccess?.());
+      return request;
+    },
+  };
+}
+
+describe('databetrouwbaarheid', () => {
+  const originalIdb = (globalThis as unknown as { indexedDB?: unknown }).indexedDB;
+
+  beforeEach(() => {
+    localStorage.clear();
+    setStorageErrorHandler(vi.fn());
+  });
+
+  afterEach(() => {
+    (globalThis as unknown as { indexedDB?: unknown }).indexedDB = originalIdb;
+    vi.restoreAllMocks();
+    resetStorageErrorHandler();
+    localStorage.clear();
+  });
+
+  it('herstelt corrupte localStorage-settings uit IndexedDB', async () => {
+    localStorage.setItem('conjugato.settings', 'not-json{{{');
+    installSettingsIdb({
+      ...DEFAULT_SETTINGS,
+      storageVersion: STORAGE_VERSION,
+      dailyGoal: 31,
+    });
+
+    const loaded = await loadSettingsWithFallback();
+
+    expect(loaded.dailyGoal).toBe(31);
+    const repaired = JSON.parse(localStorage.getItem('conjugato.settings')!) as {
+      dailyGoal: number;
+    };
+    expect(repaired.dailyGoal).toBe(31);
+  });
+
+  it('herstelt settings met een ongeldig veld uit IndexedDB', async () => {
+    localStorage.setItem(
+      'conjugato.settings',
+      JSON.stringify({ ...DEFAULT_SETTINGS, enabledTenseIds: 'niet-een-lijst' })
+    );
+    installSettingsIdb({
+      ...DEFAULT_SETTINGS,
+      storageVersion: STORAGE_VERSION,
+      dailyGoal: 27,
+    });
+
+    expect((await loadSettingsWithFallback()).dailyGoal).toBe(27);
+  });
+
+  it('laat een IDB-fout doorslaan zonder localStorage aan te raken bij strikte opslag', async () => {
+    await expect(
+      saveCardsWithBackup(new Map(), { ...DEFAULT_SETTINGS }, true)
+    ).rejects.toBeDefined();
+    expect(localStorage.getItem('conjugato.settings')).toBeNull();
+    expect(localStorage.getItem('conjugato.cards')).toBeNull();
+
+    await expect(saveCardsWithBackup(new Map(), { ...DEFAULT_SETTINGS })).resolves.toBeUndefined();
+    expect(localStorage.getItem('conjugato.settings')).not.toBeNull();
+  });
+
+  it('meldt alleen succes voor een herstelpunt dat echt is weggeschreven', async () => {
+    const record = {
+      id: 'latest' as const,
+      savedAt: 1,
+      reason: 'reset' as const,
+      data: '{}',
+    };
+
+    expect(await saveUndoRecord(record)).toBe(true);
+    expect(localStorage.getItem('conjugato.undoBackup')).not.toBeNull();
+    expect(await clearUndoRecord()).toBe(true);
+    expect(localStorage.getItem('conjugato.undoBackup')).toBeNull();
+
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    expect(await saveUndoRecord(record)).toBe(false);
+    setItem.mockRestore();
   });
 });

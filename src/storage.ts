@@ -1,8 +1,8 @@
 import { Card, UserSettings, DEFAULT_SETTINGS, QueueFilter, STORAGE_VERSION } from './types';
 import { errorCategory } from './data';
 import { isDue } from './engine/spacedRepetition';
-import { jsonBytes, LOCAL_CACHE_LIMIT_BYTES, toSrEntry, type SrEntry } from './storageFootprint';
-import { flushInsights, getInsights } from './insights';
+import { jsonBytes, LOCAL_CACHE_LIMIT_BYTES, toSrEntry } from './storageFootprint';
+import { flushInsights, getInsights, type LocalInsights } from './insights';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
@@ -139,16 +139,13 @@ async function getMeta(db: IDBDatabase): Promise<StorageMeta | null> {
   return meta ?? null;
 }
 
-async function setMeta(db: IDBDatabase, done: boolean): Promise<void> {
-  const meta: StorageMeta = {
+function metaRecord(done: boolean): StorageMeta {
+  return {
     id: IDB_META_ID,
     primaryMigrationDone: done,
     migratedAt: Date.now(),
     storageVersion: STORAGE_VERSION,
   };
-  const tx = db.transaction(IDB_STORE_SETTINGS, 'readwrite');
-  tx.objectStore(IDB_STORE_SETTINGS).put(meta);
-  await txDone(tx);
 }
 
 async function readAllCards(db: IDBDatabase): Promise<Map<string, Card>> {
@@ -165,11 +162,23 @@ async function readAllCards(db: IDBDatabase): Promise<Map<string, Card>> {
 }
 
 /** Vervang de volledige card-store door de huidige SR-state (migratie/import/reset). */
-async function writeAllCards(db: IDBDatabase, cards: Map<string, Card>): Promise<void> {
-  const tx = db.transaction(IDB_STORE_CARDS, 'readwrite');
-  const store = tx.objectStore(IDB_STORE_CARDS);
-  store.clear();
-  for (const card of cards.values()) store.put(toSrEntry(card));
+/**
+ * Schrijf kaarten, settings en migratiemetadata in één transactie. Een onderbroken
+ * migratie/import mag niet eindigen met nieuwe kaarten naast oude settings (of
+ * omgekeerd), en de metadata mag niet pas achteraf "klaar" worden gezet.
+ */
+async function writeFullSnapshot(
+  db: IDBDatabase,
+  cards: Map<string, Card>,
+  settings: UserSettings
+): Promise<void> {
+  const tx = db.transaction([IDB_STORE_CARDS, IDB_STORE_SETTINGS], 'readwrite');
+  const cardStore = tx.objectStore(IDB_STORE_CARDS);
+  cardStore.clear();
+  for (const card of cards.values()) cardStore.put(toSrEntry(card));
+  const settingsStore = tx.objectStore(IDB_STORE_SETTINGS);
+  settingsStore.put({ id: IDB_SETTINGS_ID, ...cloneSettings(settings) });
+  settingsStore.put(metaRecord(true));
   await txDone(tx);
 }
 
@@ -183,7 +192,9 @@ async function readSettingsFromIDB(db: IDBDatabase): Promise<UserSettings | null
 
 async function writeSettingsToIDB(db: IDBDatabase, settings: UserSettings): Promise<void> {
   const tx = db.transaction(IDB_STORE_SETTINGS, 'readwrite');
-  tx.objectStore(IDB_STORE_SETTINGS).put({ id: IDB_SETTINGS_ID, ...settings });
+  const store = tx.objectStore(IDB_STORE_SETTINGS);
+  store.put({ id: IDB_SETTINGS_ID, ...cloneSettings(settings) });
+  store.put(metaRecord(true));
   await txDone(tx);
 }
 
@@ -211,45 +222,89 @@ function migrateSettings(raw: UserSettings): UserSettings {
   return settings;
 }
 
-export function loadSettings(): UserSettings {
+interface ParsedSettings {
+  raw: Partial<UserSettings>;
+  settings: UserSettings;
+}
+
+/** Parse én valideer localStorage-settings; null betekent: niet bruikbaar. */
+function parseSettings(json: string): ParsedSettings | null {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<UserSettings>;
-    const migrated = migrateSettings(parsed as UserSettings);
-    // Persisteer gemigreerde/genormaliseerde data zodat volgende load direct goed is
-    if (
-      parsed.storageVersion !== STORAGE_VERSION ||
-      parsed.currentStreak === undefined ||
-      parsed.longestStreak === undefined ||
-      parsed.lastPracticeDate === undefined ||
-      parsed.transitionMs === undefined ||
-      parsed.queueRotation === undefined ||
-      parsed.queueFilter === undefined
-    ) {
-      saveSettings(migrated);
-    }
-    return migrated;
+    const raw = JSON.parse(json) as Partial<UserSettings> | null;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    // Een corrupt veld mag niet tot een half-gemigreerd settings-object leiden.
+    if (raw.enabledTenseIds !== undefined && !Array.isArray(raw.enabledTenseIds)) return null;
+    return { raw, settings: migrateSettings(raw as UserSettings) };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return null;
   }
 }
 
-/** Herstel settings uit IndexedDB als localStorage leeg of corrupt is. */
-export async function loadSettingsWithFallback(): Promise<UserSettings> {
-  const raw = localStorage.getItem(SETTINGS_KEY);
-  if (!raw) {
-    try {
-      const db = await openIDB();
-      const restored = await readSettingsFromIDB(db);
-      db.close();
-      if (restored) return restored;
-    } catch (err) {
-      reportStorageError('Instellingen herstellen uit IndexedDB mislukt', err, 'indexeddb');
-    }
-    return { ...DEFAULT_SETTINGS };
+function settingsNeedSave(parsed: Partial<UserSettings>): boolean {
+  return (
+    parsed.storageVersion !== STORAGE_VERSION ||
+    parsed.currentStreak === undefined ||
+    parsed.longestStreak === undefined ||
+    parsed.lastPracticeDate === undefined ||
+    parsed.transitionMs === undefined ||
+    parsed.queueRotation === undefined ||
+    parsed.queueFilter === undefined
+  );
+}
+
+function readSettingsJson(): string | null {
+  try {
+    return localStorage.getItem(SETTINGS_KEY);
+  } catch (err) {
+    reportStorageError('Instellingen lezen uit localStorage mislukt', err, 'localstorage');
+    return null;
   }
-  return loadSettings();
+}
+
+export function loadSettings(): UserSettings {
+  const json = readSettingsJson();
+  if (!json) return { ...DEFAULT_SETTINGS };
+  const parsed = parseSettings(json);
+  if (!parsed) return { ...DEFAULT_SETTINGS };
+  // Persisteer gemigreerde/genormaliseerde data zodat volgende load direct goed is
+  if (settingsNeedSave(parsed.raw)) saveSettings(parsed.settings);
+  return parsed.settings;
+}
+
+/** Herstel settings uit IndexedDB als localStorage leeg, onleesbaar of corrupt is. */
+export async function loadSettingsWithFallback(): Promise<UserSettings> {
+  const json = readSettingsJson();
+  if (json) {
+    const parsed = parseSettings(json);
+    if (parsed) {
+      if (settingsNeedSave(parsed.raw)) saveSettings(parsed.settings);
+      return parsed.settings;
+    }
+    reportStorageError(
+      'Corrupte instellingen in localStorage; herstel uit IndexedDB',
+      new Error('Ongeldige settings-JSON'),
+      'localstorage'
+    );
+  }
+
+  try {
+    const db = await openIDB();
+    let restored: UserSettings | null = null;
+    try {
+      restored = await readSettingsFromIDB(db);
+    } finally {
+      db.close();
+    }
+    if (restored) {
+      // Zet de herstelde settings terug in de snelle laag, anders blijft elke
+      // volgende start opnieuw afhankelijk van IndexedDB.
+      saveSettings(restored);
+      return restored;
+    }
+  } catch (err) {
+    reportStorageError('Instellingen herstellen uit IndexedDB mislukt', err, 'indexeddb');
+  }
+  return { ...DEFAULT_SETTINGS };
 }
 
 export function saveSettings(s: UserSettings): void {
@@ -270,14 +325,15 @@ export function saveSettings(s: UserSettings): void {
 export function saveSettingsToIDB(settings: UserSettings): Promise<void> {
   const snapshot = cloneSettings(settings);
   return enqueueSettingsWrite(async () => {
+    let db: IDBDatabase | null = null;
     try {
-      const db = await openIDB();
+      db = await openIDB();
       await writeSettingsToIDB(db, snapshot);
-      await setMeta(db, true);
-      db.close();
       storageMode = 'indexeddb';
     } catch (err) {
       reportStorageError('Instellingen in IndexedDB opslaan mislukt', err, 'indexeddb');
+    } finally {
+      db?.close();
     }
   });
 }
@@ -465,9 +521,7 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
       const idbCards = await readAllCards(db);
       const merged = mergeCardMaps(legacy, idbCards);
       const settings = loadSettings();
-      await writeAllCards(db, merged);
-      await writeSettingsToIDB(db, settings);
-      await setMeta(db, true);
+      await enqueueSettingsWrite(() => writeFullSnapshot(db, merged, settings));
       writeCache(merged, settings.autoBackupEnabled);
       storageMode = 'indexeddb';
       migrationDone = true;
@@ -485,8 +539,7 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
       const cached = loadCards();
       if (cached.size > 0) {
         const settings = loadSettings();
-        await writeAllCards(db, cached);
-        await writeSettingsToIDB(db, settings);
+        await enqueueSettingsWrite(() => writeFullSnapshot(db, cached, settings));
         lastKnownCardCount = cached.size;
         return cached;
       }
@@ -504,20 +557,23 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
 /** Bewaar één gewijzigde kaart incrementeel in IndexedDB (O(1) per grade). */
 export async function saveCard(card: Card, settings: UserSettings): Promise<void> {
   const started = nowMs();
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openIDB();
+    db = await openIDB();
+    // Settings en kaart gaan in dezelfde transactie: een grade mag nooit met
+    // oudere settings weggeschreven worden dan de kaart die erbij hoort.
     const tx = db.transaction([IDB_STORE_SETTINGS, IDB_STORE_CARDS], 'readwrite');
-    tx.objectStore(IDB_STORE_SETTINGS).put({ id: IDB_SETTINGS_ID, ...settings });
+    tx.objectStore(IDB_STORE_SETTINGS).put({ id: IDB_SETTINGS_ID, ...cloneSettings(settings) });
     const store: IDBObjectStore = tx.objectStore(IDB_STORE_CARDS);
-    const entry: SrEntry = toSrEntry(card);
-    store.put(entry);
+    store.put(toSrEntry(card));
     await txDone(tx);
-    db.close();
     lastGradeWriteMs = nowMs() - started;
     storageMode = 'indexeddb';
     updateCache(card, settings.autoBackupEnabled);
   } catch (err) {
     reportStorageError('Kaart opslaan in IndexedDB mislukt', err, 'indexeddb');
+  } finally {
+    db?.close();
   }
 }
 
@@ -527,24 +583,37 @@ export function saveCards(cards: Map<string, Card>): void {
   lastKnownCardCount = cards.size;
 }
 
-/** Volledige sync na kaartopbouw, import of reset — niet bij elke grade. */
+/**
+ * Volledige sync na kaartopbouw, import of reset — niet bij elke grade.
+ * Met `strict = true` wordt een IDB-fout doorgegooid, zodat destructieve
+ * acties niet "geslaagd" kunnen melden terwijl de primaire opslag faalde.
+ */
 export async function saveCardsWithBackup(
   cards: Map<string, Card>,
-  settings: UserSettings
+  settings: UserSettings,
+  strict = false
 ): Promise<void> {
-  saveSettings(settings);
-  writeCache(cards, settings.autoBackupEnabled);
-  lastKnownCardCount = cards.size;
+  let db: IDBDatabase | null = null;
+  let persisted = false;
   try {
-    const db = await openIDB();
-    await writeAllCards(db, cards);
-    await enqueueSettingsWrite(() => writeSettingsToIDB(db, cloneSettings(settings)));
-    await setMeta(db, true);
-    db.close();
+    db = await openIDB();
+    const opened = db;
+    await enqueueSettingsWrite(() => writeFullSnapshot(opened, cards, settings));
     storageMode = 'indexeddb';
     migrationDone = true;
+    persisted = true;
   } catch (err) {
     reportStorageError('Voortgang opslaan in IndexedDB mislukt', err, 'indexeddb');
+    if (strict) throw err;
+  } finally {
+    db?.close();
+  }
+  // Bij strikte opslag mag localStorage niet voorlopen op een mislukte IDB-write;
+  // anders staan nieuwe settings naast oude kaarten na een herlading.
+  if (persisted || !strict) {
+    saveSettings(settings);
+    writeCache(cards, settings.autoBackupEnabled);
+    lastKnownCardCount = cards.size;
   }
 }
 
@@ -558,11 +627,11 @@ export async function restoreFromIDB(): Promise<{
   settings: UserSettings;
   cards: Map<string, Card>;
 } | null> {
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openIDB();
+    db = await openIDB();
     const settings = await readSettingsFromIDB(db);
     const cards = await readAllCards(db);
-    db.close();
     if (!settings) return null;
     storageMode = 'indexeddb';
     lastKnownCardCount = cards.size;
@@ -570,6 +639,8 @@ export async function restoreFromIDB(): Promise<{
   } catch (err) {
     reportStorageError('IndexedDB restore mislukt', err, 'indexeddb');
     return null;
+  } finally {
+    db?.close();
   }
 }
 
@@ -619,72 +690,107 @@ export function getStorageDiagnostics(cardCount?: number): StorageDiagnostics {
 // bevat alleen de lichte metadata voor de undo-knop. Bij afwezige IDB gebruiken
 // we de localStorage-fallback.
 
-export async function saveUndoRecord(record: UndoRecord): Promise<void> {
+function writeUndoFallback(record: UndoRecord): boolean {
+  const json = JSON.stringify(record);
+  try {
+    localStorage.setItem(UNDO_FALLBACK_KEY, json);
+    return localStorage.getItem(UNDO_FALLBACK_KEY) === json;
+  } catch (err) {
+    reportStorageError('Herstelpunt opslaan in localStorage mislukt', err, 'localstorage');
+    return false;
+  }
+}
+
+function removeUndoFallback(): boolean {
+  try {
+    localStorage.removeItem(UNDO_FALLBACK_KEY);
+    return localStorage.getItem(UNDO_FALLBACK_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+function validUndoRecord(record: unknown): record is UndoRecord {
+  if (!record || typeof record !== 'object') return false;
+  const candidate = record as Partial<UndoRecord>;
+  return (
+    typeof candidate.data === 'string' &&
+    (candidate.reason === 'import' || candidate.reason === 'reset') &&
+    typeof candidate.savedAt === 'number' &&
+    Number.isFinite(candidate.savedAt)
+  );
+}
+
+/**
+ * Sla het volledige herstelpunt op. Geeft alleen true terug als het record
+ * écht bereikbaar is; destructieve acties mogen niet doorgaan zonder herstelpunt.
+ */
+export async function saveUndoRecord(record: UndoRecord): Promise<boolean> {
   if (typeof indexedDB !== 'undefined') {
+    let db: IDBDatabase | null = null;
     try {
-      const db = await openIDB();
+      db = await openIDB();
       const tx = db.transaction(IDB_STORE_UNDO, 'readwrite');
       tx.objectStore(IDB_STORE_UNDO).put(record);
       await txDone(tx);
-      db.close();
-      try {
-        localStorage.removeItem(UNDO_FALLBACK_KEY);
-      } catch {
-        // Metadata is niet-kritiek.
-      }
-      return;
+      removeUndoFallback();
+      return true;
     } catch (err) {
       reportStorageError('Herstelpunt opslaan mislukt', err, 'indexeddb');
+    } finally {
+      db?.close();
     }
   }
-  try {
-    localStorage.setItem(UNDO_FALLBACK_KEY, JSON.stringify(record));
-  } catch (err) {
-    reportStorageError('Herstelpunt opslaan in localStorage mislukt', err, 'localstorage');
-  }
+  return writeUndoFallback(record);
 }
 
 export async function loadUndoRecord(): Promise<UndoRecord | null> {
   if (typeof indexedDB !== 'undefined') {
+    let db: IDBDatabase | null = null;
     try {
-      const db = await openIDB();
+      db = await openIDB();
       const tx = db.transaction(IDB_STORE_UNDO, 'readonly');
       const req = tx.objectStore(IDB_STORE_UNDO).get(IDB_UNDO_ID);
       const record = (await reqDone(req)) as UndoRecord | undefined;
       await txDone(tx);
-      db.close();
-      if (record && typeof record.data === 'string') return record;
+      if (validUndoRecord(record)) return record;
     } catch (err) {
       reportStorageError('Herstelpunt laden mislukt', err, 'indexeddb');
+    } finally {
+      db?.close();
     }
   }
   try {
     const raw = localStorage.getItem(UNDO_FALLBACK_KEY);
     if (!raw) return null;
-    const record = JSON.parse(raw) as UndoRecord;
-    return typeof record.data === 'string' ? record : null;
+    const record: unknown = JSON.parse(raw);
+    return validUndoRecord(record) ? record : null;
   } catch {
     return null;
   }
 }
 
-export async function clearUndoRecord(): Promise<void> {
-  if (typeof indexedDB !== 'undefined') {
+/** Verwijder het herstelpunt en meld of dat daadwerkelijk gelukt is. */
+export async function clearUndoRecord(): Promise<boolean> {
+  const hasIdb = typeof indexedDB !== 'undefined';
+  let idbCleared = !hasIdb;
+  if (hasIdb) {
+    let db: IDBDatabase | null = null;
     try {
-      const db = await openIDB();
+      db = await openIDB();
       const tx = db.transaction(IDB_STORE_UNDO, 'readwrite');
       tx.objectStore(IDB_STORE_UNDO).delete(IDB_UNDO_ID);
       await txDone(tx);
-      db.close();
+      idbCleared = true;
     } catch (err) {
       reportStorageError('Herstelpunt wissen mislukt', err, 'indexeddb');
+    } finally {
+      db?.close();
     }
   }
-  try {
-    localStorage.removeItem(UNDO_FALLBACK_KEY);
-  } catch {
-    // Zie hierboven: opslagfouten mogen de app niet breken.
-  }
+  // Beide locaties moeten leeg zijn; een achtergebleven fallback zou anders bij
+  // de volgende load wél weer als herstelpunt tevoorschijn komen.
+  return idbCleared && removeUndoFallback();
 }
 
 /** Download de huidige voortgang als JSON-backup (ook gebruikt als herstelactie). */
@@ -699,23 +805,33 @@ export function downloadBackup(cards: Map<string, Card>, settings: UserSettings)
 }
 
 export function exportData(cards: Map<string, Card>, settings: UserSettings): string {
+  flushInsights();
   return JSON.stringify(
     {
       version: 2,
       exportedAt: new Date().toISOString(),
       settings,
       cards: [...cards.values()],
+      // Lokale statistieken horen bij de voortgang: een backup moet ook na
+      // wissing van localStorage de inzichten kunnen terugzetten.
+      insights: getInsights(),
     },
     null,
     2
   );
 }
 
+export interface ImportedData {
+  settings: UserSettings;
+  cards: Map<string, Card>;
+  insights?: LocalInsights;
+}
+
 /**
  * Lees een JSON-backup (zoals door exportData gemaakt) en return de SR-state.
  * Valideert het formaat zodat een willekeurig JSON-bestand de app niet corrumpeert.
  */
-export function importData(json: string): { settings: UserSettings; cards: Map<string, Card> } {
+export function importData(json: string): ImportedData {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -727,6 +843,7 @@ export function importData(json: string): { settings: UserSettings; cards: Map<s
     version?: number;
     settings?: Partial<UserSettings>;
     cards?: Record<string, unknown>[];
+    insights?: unknown;
   };
   if (!Array.isArray(data.cards)) throw new Error('Geen kaarten gevonden in het bestand.');
   if (data.version !== undefined && data.version > STORAGE_VERSION) {
@@ -742,7 +859,12 @@ export function importData(json: string): { settings: UserSettings; cards: Map<s
     if (!raw || typeof raw.key !== 'string' || raw.key.length === 0) continue;
     cards.set(raw.key, makeSrCard(raw));
   }
-  return { settings, cards };
+  // Oudere backups hebben geen inzichten; die mogen dan gewoon overslaan.
+  const insights =
+    data.insights && typeof data.insights === 'object' && !Array.isArray(data.insights)
+      ? (data.insights as LocalInsights)
+      : undefined;
+  return { settings, cards, insights };
 }
 
 const PERSON_LABEL_NL: Record<number, string> = {

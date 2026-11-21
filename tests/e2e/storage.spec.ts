@@ -62,4 +62,26 @@ test.describe('Storage-acceptatiecriteria (CTO fase 0/1)', () => {
     expect((await storageDiagnostics(page))?.mode).toBe('indexeddb');
     expect(await countStoredCards(page)).toBeGreaterThan(90_000);
   });
+
+  test('corrupte localStorage-settings komen terug uit IndexedDB', async ({ page }) => {
+    await goToView(page, 'settings');
+    await page.locator('#set-goal').fill('37');
+    await page.locator('#set-goal').press('Tab');
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() => JSON.parse(localStorage.getItem('conjugato.settings')!).dailyGoal)
+      )
+      .toBe(37);
+
+    await page.evaluate(() => localStorage.setItem('conjugato.settings', '{geen-json'));
+    await page.reload();
+    await waitForPracticeReady(page);
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() => JSON.parse(localStorage.getItem('conjugato.settings')!).dailyGoal)
+      )
+      .toBe(37);
+  });
 });

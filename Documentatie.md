@@ -399,27 +399,29 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `STORAGE_VERSION` in `types.ts` (momenteel 2)
 - v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update
-- v2 → IndexedDB-primair: `loadCardsWithFallback()` leest localStorage én de oude IDB-backup, voegt ze met `mergeCardMaps()` samen op basis van voortgang, schrijft ze naar IDB en zet `meta.primaryMigrationDone`
+- v2 → IndexedDB-primair: `loadCardsWithFallback()` leest localStorage én de oude IDB-backup, voegt ze met `mergeCardMaps()` samen op basis van voortgang en schrijft kaarten, settings en `meta.primaryMigrationDone` in één transactie (`writeFullSnapshot()`)
 - Alleen als IndexedDB onbereikbaar is, blijft de app op de localStorage-cache terugvallen (`mode: 'localstorage'` in de diagnose)
 - `migrateSettings()` converteert oude settings naar de huidige versie; `persistSettings()` schrijft ze direct naar localStorage en serieel naar IndexedDB, zodat een oudere snapshot een nieuwere nooit kan overschrijven
+- `loadSettingsWithFallback()` gebruikt IndexedDB ook bij corrupte localStorage-JSON (bijv. ongeldige `enabledTenseIds`) en schrijft het herstelde resultaat terug naar localStorage
 - `settingsUpdate.ts` is het enige updatepad voor instellingen vanuit de UI: snelle wijzigingen worden gecoalesceerd tot één settings-write en, voor tijden/PRO/reflexief, één kaartopbouw. Zolang er werk loopt toont Instellingen `Kaarten worden bijgewerkt…` met `aria-busy`
 
 ### Schrijfpad
 
 - `saveCard(card, settings)` schrijft bij een grade alléén de gewijzigde kaart naar IDB (O(1) per antwoord) en werkt de begrensde cache bij
-- `saveCardsWithBackup()` (kaartopbouw, import, reset) schrijft de volledige Map eenmalig weg
+- `saveCardsWithBackup()` (kaartopbouw, import, reset) schrijft de volledige Map eenmalig weg, samen met settings en metadata in één transactie; met `strict = true` laat het een IDB-fout doorslaan en raakt het localStorage niet aan, zodat een destructieve actie geen inconsistente tussenstaat achterlaat
 - Worst-case: 667 × 33 × 6 = 132.066 kaarten ≈ 22,7 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
 - `scripts/audit-storage.ts` bewaakt de 4 MB-drempel; `npm run audit:storage` rapporteert de worst-case
 - Dev-only: `window.__purrfectoStorage()` geeft `{ mode, migrated, cards, localStorageBytes, cacheBytes, lastGradeWriteMs, cacheLimitBytes }`
 
 ### Export/Import
 
-- `exportData()` genereert een JSON-bestand met version, settings en cards
+- `exportData()` genereert een JSON-bestand met version, `exportedAt`, settings, cards en de lokale inzichten (flush van gebufferde dagactiviteit inbegrepen)
 - `downloadBackup()` wordt zowel door de export-knop als door de herstelactie bij opslagfouten gebruikt
-- Import wordt ondersteund via de instellingen (bestand selecteren → preview → importeren)
+- Import wordt ondersteund via de instellingen (bestand selecteren → preview → importeren); aanwezige inzichten uit de backup worden mee teruggezet, oudere backups zonder dat veld blijven werken
 - Vóór import en reset toont `dialog.ts` een preview (kaarten, beoordeelde kaarten, antwoorden, tijden/dagdoel) en maakt `dataSafety.ts` een herstelpunt. De volledige snapshot staat in IndexedDB-store `undo`; alleen lichte metadata (`conjugato.undoMeta`) staat in localStorage voor de undo-knop. Bij ontbrekende IDB is er een localStorage-fallback (`conjugato.undoBackup`).
-- Met `Ongedaan maken` in Instellingen worden settings, kaarten, inzichten en oefenstaat van vóór de laatste import/reset teruggezet; het herstelpunt wordt daarna verwijderd.
-- `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); de inzichten zijn lokaal en gaan alléén mee via deze door de gebruiker gestarte export
+- `saveUndoRecord()` geeft alleen succes terug als het record echt bereikbaar is; lukt de metadata of het record niet, dan wordt de vorige metadata hersteld en wordt de import/reset geannuleerd met een statusmelding
+- Met `Ongedaan maken` in Instellingen worden settings, kaarten, inzichten en oefenstaat van vóór de laatste import/reset teruggezet. Het herstelpunt wordt pas verwijderd (`finalizeUndoSnapshot()`) ná een geslaagde `buildCards()` en persist; metadata en record moeten daarbij hetzelfde `savedAt`/`reason` hebben.
+- `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); dezelfde lokale inzichten zitten ook in de gewone backup. Ze gaan alléén mee via door de gebruiker gestarte exports en worden nooit verstuurd.
 - De stats-export bevat een `definities`-object dat `correct` (alles behalve Again, dus ook Hard) en `streak` (oefendagen uit de instellingen) verduidelijkt; de `summary.correct` gebruikt dezelfde maat als de kaarttotalen en `dailyActivity.correct`
 
 ### Oefenstaat bij herladen
@@ -435,7 +437,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/insights.ts` bewaart `conjugato.insights` in localStorage: `appStartedAt`, `timeToFirstCardMs`, `viewCounts`, `sessionsStarted`, `sessionsEnded`, `lastSessionEndedIn`, `lastSessionAnswered`, `lastActivityAt` en `dailyActivity` (beoordelingen/juist/opnieuw/sessies per lokale `YYYY-MM-DD`)
 - `markAppStart()` vóór `initState()`, `markFirstCard()` nadat de eerste kaart is gerenderd (via `nextCard()` of de herstelde staat); audio-preload gebeurt daarna (lagere TBT)
 - `recordView()` wordt aangeroepen bij echte view-navigatie; `recordSessionStart()` in `startSession()`; `recordSessionEnd()` één keer bij `visibilitychange`/`pagehide`
-- `recordGradeActivity()` telt beoordelingen in-memory; `flushInsights()` schrijft gebundeld weg en ruimt op tot 30 dagen. Flush gebeurt bij het renderen van de statistieken, bij het verlaten van de pagina en vóór de stats-export — dus geen localStorage-write per kaart.
+- `recordGradeActivity()` telt beoordelingen in-memory; `flushInsights()` schrijft gebundeld weg en ruimt op tot 30 dagen. Flush gebeurt bij het renderen van de statistieken, bij het verlaten van de pagina en vóór de stats- en backup-export — dus geen localStorage-write per kaart.
 - `getDailyActivity(days)` vult lege dagen aan met nullen; `getInsights()` geeft een diepe kopie zodat callers de interne state niet kunnen muteren
 - `resetInsights()` wordt aangeroepen bij “Reset voortgang”; corrupte of ontoegankelijke localStorage breekt de app niet
 - Er zijn geen netwerkverzoeken, geen accounts en geen koppeling aan andere data; weergave in `renderStats()` en deelname via stats-export zijn expliciet
@@ -444,6 +446,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - Alle opslagfouten lopen via `reportStorageError(context, err, kind)` met `kind` = `localstorage`, `indexeddb` of `unknown`
 - `main.ts` registreert een handler die logt en een `role="status"`-toast toont (`showStatus()`); bij IDB-fouten bevat de toast een knop **Exporteer voortgang** als herstelactie
+- Bij import/reset/undo komen fouten extra als expliciete statusmelding terug: een mislukt herstelpunt blokkeert de destructieve actie, een mislukte herstelpersist houdt het herstelpunt beschikbaar
 - `showErrorBoundary()` in `src/renderer.ts` deelt de fout-UI voor init- en renderfouten; de reload-knop gebruikt een event listener in plaats van inline `onclick` (CSP-vriendelijk)
 
 ---
@@ -498,11 +501,12 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 109 tests
+### Vitest (unit tests) — 118 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
-- `src/storage.test.ts` — 22 tests (opslag, IDB-fallback, SR-state, cachelimiet, migratie, queueFilter, import, foutmeldingen)
+- `src/dataSafety.failure.test.ts` — 5 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, wis-fout)
+- `src/storage.test.ts` — 26 tests (opslag, IDB-fallback, corrupte settings, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 7 tests (lokale inzichten, dagactiviteit, buffering, pruning)
@@ -530,7 +534,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e`, 35 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 37 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

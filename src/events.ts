@@ -10,15 +10,16 @@ import { buildCards } from './cards';
 import { replaceSettings, saveCardsAfterSettingsChange, updateSettings } from './settingsUpdate';
 import { personEs } from './renderer';
 import { errorCategory, TENSES } from './data';
-import { recordView, resetInsights } from './insights';
+import { recordView, replaceInsights, resetInsights } from './insights';
 import { LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { cancelGradeTransition } from './transition';
-import { clearSessionState } from './sessionState';
+import { clearSessionState, restoreSessionState } from './sessionState';
 import { accentFromKeyboard, insertAccent } from './accents';
 import { confirmAction } from './dialog';
 import {
   createUndoSnapshot,
   currentSummary,
+  finalizeUndoSnapshot,
   previewBackup,
   restoreUndoSnapshot,
 } from './dataSafety';
@@ -365,9 +366,30 @@ function bindDelegatedEvents(): void {
       state.typingFeedback = 'none';
       state.session = null;
       state.showSummaryView = false;
-      await buildCards();
+      try {
+        // Striktwegschrijven: alleen als de herstelde staat écht in IDB staat,
+        // mag het herstelpunt worden verwijderd.
+        await buildCards(true, true);
+        // De ruwe oefenstaat is door restoreUndoSnapshot() teruggezet; pas ná
+        // buildCards() zijn alle kaart-sleutels weer beschikbaar.
+        restoreSessionState();
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        showStatus(`Herstellen mislukt; herstelpunt blijft beschikbaar. ${detail}`, 8000);
+        renderSafe();
+        return;
+      }
       nextCard();
-      showStatus(`Voortgang hersteld (${restored.cardCount} kaarten).`, 5000);
+      const cleared = await finalizeUndoSnapshot();
+      // De undo-knop wordt tijdens het renderen van de instellingen bepaald;
+      // zonder nieuwe render blijft hij na het wissen van de metadata staan.
+      renderSafe();
+      showStatus(
+        cleared
+          ? `Voortgang hersteld (${restored.cardCount} kaarten).`
+          : 'Voortgang hersteld, maar het herstelpunt kon niet worden gewist.',
+        cleared ? 5000 : 8000
+      );
       return;
     }
 
@@ -388,7 +410,13 @@ function bindDelegatedEvents(): void {
       });
       if (!confirmed) return;
 
-      await createUndoSnapshot('reset');
+      try {
+        await createUndoSnapshot('reset');
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        showStatus(`Voortgang niet gewist. ${detail}`, 8000);
+        return;
+      }
       resetInsights();
       clearSessionState();
       state.focusCardKeys = null;
@@ -402,11 +430,15 @@ function bindDelegatedEvents(): void {
       state.revealed = false;
       // buildCards() vult de kaarten opnieuw en schrijft de lege SR-state weg.
       // Pas daarna de wachtrij vullen, anders wordt er een lege wachtrij gepakt.
-      void buildCards().then(() => {
-        state.queue = [];
-        state.current = null;
-        nextCard();
-      });
+      try {
+        await buildCards(true, true);
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        showStatus(`Voortgang gewist, maar opslaan mislukt. ${detail}`, 8000);
+      }
+      state.queue = [];
+      state.current = null;
+      nextCard();
       return;
     }
   });
@@ -441,15 +473,27 @@ function bindDelegatedEvents(): void {
         });
         if (!confirmed) return;
 
-        await createUndoSnapshot('import');
+        try {
+          await createUndoSnapshot('import');
+        } catch (err) {
+          const detail = err instanceof Error ? err.message : String(err);
+          throw new Error(`Huidige voortgang niet vervangen. ${detail}`);
+        }
         const imported = preview.imported;
         clearSessionState();
         await replaceSettings(imported.settings);
+        if (imported.insights) replaceInsights(imported.insights);
         state.cards = imported.cards;
         state.focusCardKeys = null;
         // buildCards() vult de kaarten met de nieuwe settings opnieuw en bewaart
         // de geïmporteerde SR-state voor de kaarten die nog bestaan.
-        await buildCards();
+        let persistWarning: string | null = null;
+        try {
+          await buildCards(true, true);
+        } catch (err) {
+          const detail = err instanceof Error ? err.message : String(err);
+          persistWarning = `Voortgang geïmporteerd, maar opslaan mislukt. Herstelpunt blijft beschikbaar. ${detail}`;
+        }
         state.queue = [];
         state.laterQueue = [];
         state.current = null;
@@ -457,7 +501,10 @@ function bindDelegatedEvents(): void {
         state.typedAnswer = '';
         state.typingFeedback = 'none';
         nextCard();
-        showStatus('Voortgang geïmporteerd. Gebruik "Ongedaan maken" om terug te gaan.', 6000);
+        showStatus(
+          persistWarning ?? 'Voortgang geïmporteerd. Gebruik "Ongedaan maken" om terug te gaan.',
+          persistWarning ? 8000 : 6000
+        );
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         showStatus(`Importeren mislukt: ${message}`, 6000);

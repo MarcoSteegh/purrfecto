@@ -70,4 +70,26 @@ test.describe('Reset voortgang', () => {
       })
       .toBe(true);
   });
+
+  test('reset breekt af als de herstelmetadata niet opgeslagen kunnen worden', async ({ page }) => {
+    await gradeCard(page, 3);
+    expect((await readStoredCards(page)).some((card) => Number(card.repetitions) > 0)).toBe(true);
+
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'conjugato.undoMeta') throw new Error('quota');
+        return original.call(this, key, value);
+      };
+    });
+
+    await page.click('[data-view="settings"]');
+    await page.click('#btn-reset');
+    await expect(page.locator('#confirm-dialog')).toBeVisible();
+    await page.click('#btn-confirm-action');
+
+    await expect(page.locator('#status-toasts')).toContainText('Voortgang niet gewist');
+    await expect(page.locator('#btn-undo')).toHaveCount(0);
+    expect((await readStoredCards(page)).some((card) => Number(card.repetitions) > 0)).toBe(true);
+  });
 });

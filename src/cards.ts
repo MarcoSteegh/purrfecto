@@ -84,7 +84,7 @@ function attachSentenceToCard(card: Card): void {
  * Bij de eerste load hoeft de volledige, uit content afleidbare set nog niet
  * weggeschreven te worden; alleen SR-state van beoordeelde kaarten is uniek.
  */
-export async function buildCards(persist = true): Promise<void> {
+export async function buildCards(persist = true, strictPersist = false): Promise<void> {
   const now = Date.now();
   const validKeys = new Set<string>();
   for (const v of state.verbs) {
@@ -149,5 +149,5 @@ export async function buildCards(persist = true): Promise<void> {
     if (!validKeys.has(k)) state.cards.delete(k);
   }
   attachSentences();
-  if (persist) await storage.saveCardsWithBackup(state.cards, state.settings);
+  if (persist) await storage.saveCardsWithBackup(state.cards, state.settings, strictPersist);
 }

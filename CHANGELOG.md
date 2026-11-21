@@ -20,6 +20,8 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Sneltoetsen voor Spaanse accenten en symbolen (`Alt+letter`, `Alt+Shift+U`, `Alt+?`, `Alt+!`) in het type- en cloze-veld, met zichtbare labels en caret-behoud bij de accentknoppen.
 - Preview vóór importeren en resetten, met een automatisch herstelpunt in IndexedDB en een `Ongedaan maken`-knop in Instellingen.
 - Eén asynchroon updatepad voor alle instellingen, met een `Kaarten worden bijgewerkt…`-status (ook voor screenreaders) zolang opslaan of kaartopbouw loopt.
+- Backups bevatten nu ook de lokale inzichten; importeren zet ze samen met settings, kaarten en oefenstaat terug.
+- Failure-injection-tests voor herstelpunt, undo en settings-fallback (`dataSafety.failure.test.ts`, `storage.test.ts`).
 
 ### Gewijzigd
 
@@ -33,12 +35,17 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Het dagdoel heeft geen maximum van 100 meer en de wachtrij gebruikt een vaste buffer van 200 kaarten in plaats van `dailyGoal * 3`. `Verder oefenen` behoudt de sessietellers en verhoogt het effectieve doel met één ronde.
 - Kaartwissels en reveal vervangen alleen het oefenpaneel; nav, offline-banner en event-listeners blijven staan. Dat voorkomt een volledige DOM-rebuild per kaart bij hoge doorzet.
 - Snelle opeenvolgende instellingswijzigingen (bijv. meerdere tijden direct na elkaar) coalesceren tot één kaartopbouw en één settings-write; IndexedDB-schrijfopdrachten lopen serieel zodat een oudere snapshot een nieuwere niet kan overschrijven.
+- Kaarten, settings en migratiemetadata worden in één IndexedDB-transactie weggeschreven; een onderbroken migratie of import kan geen nieuwe kaarten naast oude settings achterlaten.
+- `saveUndoRecord()` en `clearUndoRecord()` melden falen expliciet. Import en reset worden geannuleerd als het herstelpunt of de metadata niet opgeslagen kan worden.
+- Corrupte of ongeldige settings in localStorage vallen nu ook terug op IndexedDB in plaats van stil naar defaults; herstelde settings worden terug in localStorage geschreven.
 
 ### Opgelost
 
 - Eén definitie van "juist" in de hele app: alles behalve `Again`. `Hard` is een SM-2-slagingsgrade (q=3) en telt nu ook mee in sessietellers, dagactiviteit, trends en de samenvatting — dezelfde maat als de kaarttotalen en de stats-export. De stats-export bevat een korte definitietoelichting.
 - De "beste streak" in Statistieken toont de opgeslagen oefenstreak in dagen in plaats van de grootste per-kaart-streak; een `Math.max(...)` over meer dan 100.000 kaarten kon bovendien de aanroepstapel laten overlopen.
 - Verouderde, tegenstrijdige comment in de SM-2-update gecorrigeerd: `Hard` telt als slagingsgrade maar verbreekt wél de vloeiende per-kaartstreak (alleen `Good`/`Easy` zijn "vlot juist").
+- `Ongedaan maken` wist het herstelpunt pas ná een geslaagde kaartopbouw én persist; de opgeslagen oefenstaat wordt eerst in het geheugen teruggezet. Als opslaan mislukt, blijft het herstelpunt beschikbaar.
+- Foutpaden in IndexedDB sluiten hun databaseverbindingen netjes; destructieve acties tonen een foutmelding in plaats van een succesmelding bij een mislukte primaire opslag.
 
 ## [0.2.0] - 2026-11-18
 
