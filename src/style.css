@@ -263,6 +263,9 @@ main {
 }
 
 /* Instellingen: gegroepeerde tijdenlijst met snelknoppen en PRO-badges */
+.settings-status {
+  margin: 0.5rem 0 0;
+}
 .settings-panel h3 {
   border-top: 1px solid var(--border);
   padding-top: 1rem;

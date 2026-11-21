@@ -2,11 +2,12 @@ import { state, type View } from './state';
 import { DEFAULT_SETTINGS, Grade, QueueFilter } from './types';
 import * as storage from './storage';
 import { renderPracticeCardSafe, renderSafe, showStatus } from './renderer';
-import { nextCard, gradeCurrent, refillQueue } from './queue';
+import { nextCard, gradeCurrent } from './queue';
 import { continueSession, startSession } from './session';
 import { submitTyped, submitCloze } from './typing';
 import { speakEs } from './audio';
-import { attachSentences, buildCards } from './cards';
+import { buildCards } from './cards';
+import { replaceSettings, saveCardsAfterSettingsChange, updateSettings } from './settingsUpdate';
 import { personEs } from './renderer';
 import { errorCategory, TENSES } from './data';
 import { recordView, resetInsights } from './insights';
@@ -288,21 +289,20 @@ function bindDelegatedEvents(): void {
     const tensePreset = target.closest<HTMLButtonElement>('[data-tense-preset]');
     if (tensePreset) {
       const preset = tensePreset.getAttribute('data-tense-preset');
-      if (preset === 'all') {
-        state.settings.enabledTenseIds = TENSES.filter(
-          (t) => !t.is_pro_only || state.settings.proOnly
-        ).map((t) => t.id);
-      } else if (preset === 'none') {
-        state.settings.enabledTenseIds = [];
-      } else {
-        state.settings.enabledTenseIds = [...DEFAULT_SETTINGS.enabledTenseIds];
-      }
-      storage.persistSettings(state.settings);
-      void buildCards().then(() => {
-        state.queue = [];
-        state.current = null;
-        nextCard();
-      });
+      await updateSettings(
+        (settings) => {
+          if (preset === 'all') {
+            settings.enabledTenseIds = TENSES.filter((t) => !t.is_pro_only || settings.proOnly).map(
+              (t) => t.id
+            );
+          } else if (preset === 'none') {
+            settings.enabledTenseIds = [];
+          } else {
+            settings.enabledTenseIds = [...DEFAULT_SETTINGS.enabledTenseIds];
+          }
+        },
+        { rebuildCards: true }
+      );
       return;
     }
 
@@ -444,9 +444,7 @@ function bindDelegatedEvents(): void {
         await createUndoSnapshot('import');
         const imported = preview.imported;
         clearSessionState();
-        state.settings = imported.settings;
-        state.queueFilter = state.settings.queueFilter;
-        storage.persistSettings(state.settings);
+        await replaceSettings(imported.settings);
         state.cards = imported.cards;
         state.focusCardKeys = null;
         // buildCards() vult de kaarten met de nieuwe settings opnieuw en bewaart
@@ -473,50 +471,45 @@ function bindDelegatedEvents(): void {
     const tenseCb = target.closest<HTMLInputElement>('[data-tense]');
     if (tenseCb) {
       const id = Number(tenseCb.getAttribute('data-tense'));
-      const set = new Set(state.settings.enabledTenseIds);
-      if (tenseCb.checked) set.add(id);
-      else set.delete(id);
-      state.settings.enabledTenseIds = [...set];
-      storage.persistSettings(state.settings);
-      void buildCards().then(() => {
-        state.queue = [];
-        state.current = null;
-        nextCard();
-      });
+      await updateSettings(
+        (settings) => {
+          const set = new Set(settings.enabledTenseIds);
+          if (tenseCb.checked) set.add(id);
+          else set.delete(id);
+          settings.enabledTenseIds = [...set];
+        },
+        { rebuildCards: true }
+      );
       return;
     }
 
     // Reflexieve werkwoorden
     if (target.id === 'set-reflexive') {
       const cb = target as HTMLInputElement;
-      state.settings.includeReflexive = cb.checked;
-      storage.persistSettings(state.settings);
-      void buildCards().then(() => {
-        state.queue = [];
-        state.current = null;
-        nextCard();
-      });
+      await updateSettings(
+        (settings) => {
+          settings.includeReflexive = cb.checked;
+        },
+        { rebuildCards: true }
+      );
       return;
     }
 
     // PRO: geavanceerde tijden en werkwoorden
     if (target.id === 'set-pro') {
       const cb = target as HTMLInputElement;
-      state.settings.proOnly = cb.checked;
-      if (!cb.checked) {
-        // Verwijder PRO-tijden uit de selectie, anders blijven ze aangevinkt
-        // in de UI terwijl buildCards() ze (terecht) negeert.
-        const proIds = new Set(TENSES.filter((t) => t.is_pro_only).map((t) => t.id));
-        state.settings.enabledTenseIds = state.settings.enabledTenseIds.filter(
-          (id) => !proIds.has(id)
-        );
-      }
-      storage.persistSettings(state.settings);
-      void buildCards().then(() => {
-        state.queue = [];
-        state.current = null;
-        nextCard();
-      });
+      await updateSettings(
+        (settings) => {
+          settings.proOnly = cb.checked;
+          if (!cb.checked) {
+            // Verwijder PRO-tijden uit de selectie, anders blijven ze aangevinkt
+            // in de UI terwijl buildCards() ze (terecht) negeert.
+            const proIds = new Set(TENSES.filter((t) => t.is_pro_only).map((t) => t.id));
+            settings.enabledTenseIds = settings.enabledTenseIds.filter((id) => !proIds.has(id));
+          }
+        },
+        { rebuildCards: true }
+      );
       return;
     }
 
@@ -526,10 +519,11 @@ function bindDelegatedEvents(): void {
       const value = Math.floor(Number(input.value));
       // Geen vast plafond: een heavy user kan 300+ kaarten per dag instellen.
       if (Number.isFinite(value) && value > 0) {
-        state.settings.dailyGoal = Math.max(5, value);
+        await updateSettings((settings) => {
+          settings.dailyGoal = Math.max(5, value);
+        });
+        input.setAttribute('aria-label', `Daily goal, ${state.settings.dailyGoal}`);
       }
-      storage.persistSettings(state.settings);
-      input.setAttribute('aria-label', `Daily goal, ${state.settings.dailyGoal}`);
       return;
     }
 
@@ -537,75 +531,89 @@ function bindDelegatedEvents(): void {
     if (target.id === 'set-speed') {
       const select = target as HTMLSelectElement;
       const ms = Number(select.value);
-      state.settings.transitionMs = Number.isFinite(ms) ? ms : 220;
-      storage.persistSettings(state.settings);
+      await updateSettings((settings) => {
+        settings.transitionMs = Number.isFinite(ms) ? ms : 220;
+      });
       return;
     }
 
     // Typing-modus
     if (target.id === 'set-typing') {
       const cb = target as HTMLInputElement;
-      state.settings.typingMode = cb.checked;
-      storage.persistSettings(state.settings);
-      nextCard();
+      await updateSettings(
+        (settings) => {
+          settings.typingMode = cb.checked;
+        },
+        { nextCard: true }
+      );
       return;
     }
 
     // Audio
     if (target.id === 'set-audio') {
       const cb = target as HTMLInputElement;
-      state.settings.audioEnabled = cb.checked;
-      storage.persistSettings(state.settings);
+      await updateSettings((settings) => {
+        settings.audioEnabled = cb.checked;
+      });
       return;
     }
 
     // Voorbeeldzinnen
     if (target.id === 'set-sentences') {
       const cb = target as HTMLInputElement;
-      state.settings.showSentences = cb.checked;
-      storage.persistSettings(state.settings);
-      renderSafe();
+      await updateSettings(
+        (settings) => {
+          settings.showSentences = cb.checked;
+        },
+        { render: true }
+      );
       return;
     }
 
     // Cloze-modus
     if (target.id === 'set-cloze') {
       const cb = target as HTMLInputElement;
-      state.settings.clozeMode = cb.checked;
       // Cloze-zinnen worden bij het bouwen van kaarten geselecteerd; koppel ze
       // opnieuw zodat de schakelaar direct effect heeft zonder herladen.
-      attachSentences();
-      storage.persistSettings(state.settings);
-      renderSafe();
+      await updateSettings(
+        (settings) => {
+          settings.clozeMode = cb.checked;
+        },
+        { reattachSentences: true, render: true }
+      );
       return;
     }
 
     // Lokale cache (IndexedDB is altijd de primaire opslag)
     if (target.id === 'set-autobackup') {
       const cb = target as HTMLInputElement;
-      state.settings.autoBackupEnabled = cb.checked;
-      void storage.saveCardsWithBackup(state.cards, state.settings);
+      await saveCardsAfterSettingsChange((settings) => {
+        settings.autoBackupEnabled = cb.checked;
+      });
       return;
     }
 
     // Queue-filter
     if (target.id === 'set-filter') {
       const select = target as HTMLSelectElement;
-      state.settings.queueFilter = select.value as QueueFilter;
-      state.queueFilter = state.settings.queueFilter;
-      storage.persistSettings(state.settings);
-      state.focusCardKeys = null;
-      refillQueue();
-      nextCard();
+      await updateSettings(
+        (settings) => {
+          settings.queueFilter = select.value as QueueFilter;
+        },
+        { refillQueue: true, nextCard: true }
+      );
       return;
     }
 
     // Thema
     if (target.id === 'set-theme') {
       const select = target as HTMLSelectElement;
-      state.settings.theme = select.value as typeof state.settings.theme;
-      storage.persistSettings(state.settings);
-      renderSafe();
+      await updateSettings(
+        (settings) => {
+          settings.theme = select.value as typeof settings.theme;
+        },
+        { render: true }
+      );
       return;
     }
   });

@@ -477,8 +477,13 @@ function renderSettings(): string {
     )
     .join('');
 
-  return `<div class="panel settings-panel">
+  return `<div class="panel settings-panel" aria-busy="${state.settingsRebuilding}">
     <h2>Instellingen</h2>
+    ${
+      state.settingsRebuilding
+        ? '<p id="settings-status" class="muted settings-status" role="status" aria-live="polite">Kaarten worden bijgewerkt…</p>'
+        : ''
+    }
 
     <h3>Tijden</h3>
     <p class="muted">Kies de tijden waarmee je oefent. Tijden met een PRO-label vragen geavanceerde kennis.</p>

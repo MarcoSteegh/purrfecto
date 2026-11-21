@@ -19,6 +19,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Herstel van de oefenstaat bij herladen: de wachtrijfilter, sessietellers, huidige kaart en later-bucket blijven bewaard; een nieuwe dag start wel weer met een lege sessie.
 - Sneltoetsen voor Spaanse accenten en symbolen (`Alt+letter`, `Alt+Shift+U`, `Alt+?`, `Alt+!`) in het type- en cloze-veld, met zichtbare labels en caret-behoud bij de accentknoppen.
 - Preview vóór importeren en resetten, met een automatisch herstelpunt in IndexedDB en een `Ongedaan maken`-knop in Instellingen.
+- Eén asynchroon updatepad voor alle instellingen, met een `Kaarten worden bijgewerkt…`-status (ook voor screenreaders) zolang opslaan of kaartopbouw loopt.
 
 ### Gewijzigd
 
@@ -31,6 +32,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Throughput voor intensieve gebruikers: `Again` gaat naar een aparte later-bucket en telt niet mee voor het dagdoel; de wachtrij roteert over werkwoorden in plaats van steeds dezelfde frequentste te kiezen.
 - Het dagdoel heeft geen maximum van 100 meer en de wachtrij gebruikt een vaste buffer van 200 kaarten in plaats van `dailyGoal * 3`. `Verder oefenen` behoudt de sessietellers en verhoogt het effectieve doel met één ronde.
 - Kaartwissels en reveal vervangen alleen het oefenpaneel; nav, offline-banner en event-listeners blijven staan. Dat voorkomt een volledige DOM-rebuild per kaart bij hoge doorzet.
+- Snelle opeenvolgende instellingswijzigingen (bijv. meerdere tijden direct na elkaar) coalesceren tot één kaartopbouw en één settings-write; IndexedDB-schrijfopdrachten lopen serieel zodat een oudere snapshot een nieuwere niet kan overschrijven.
 
 ## [0.2.0] - 2026-11-18
 

@@ -71,6 +71,25 @@ let migrationDone = false;
 let lastKnownCardCount = 0;
 let lastGradeWriteMs: number | null = null;
 
+/**
+ * Alle settings-writes naar IndexedDB lopen serieel. Bij snelle opeenvolgende
+ * instellingswijzigingen mag een oudere snapshot niet ná een nieuwere wegschrijven.
+ */
+let settingsWriteChain: Promise<void> = Promise.resolve();
+
+function cloneSettings(settings: UserSettings): UserSettings {
+  return { ...settings, enabledTenseIds: [...settings.enabledTenseIds] };
+}
+
+function enqueueSettingsWrite(write: () => Promise<void>): Promise<void> {
+  const result = settingsWriteChain.then(write);
+  settingsWriteChain = result.then(
+    () => undefined,
+    () => undefined
+  );
+  return result;
+}
+
 function nowMs(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
 }
@@ -248,22 +267,29 @@ export function saveSettings(s: UserSettings): void {
 }
 
 /** Spiegel settings naar IndexedDB, zodat ze ook na verlies van localStorage kloppen. */
-export async function saveSettingsToIDB(settings: UserSettings): Promise<void> {
-  try {
-    const db = await openIDB();
-    await writeSettingsToIDB(db, settings);
-    await setMeta(db, true);
-    db.close();
-    storageMode = 'indexeddb';
-  } catch (err) {
-    reportStorageError('Instellingen in IndexedDB opslaan mislukt', err, 'indexeddb');
-  }
+export function saveSettingsToIDB(settings: UserSettings): Promise<void> {
+  const snapshot = cloneSettings(settings);
+  return enqueueSettingsWrite(async () => {
+    try {
+      const db = await openIDB();
+      await writeSettingsToIDB(db, snapshot);
+      await setMeta(db, true);
+      db.close();
+      storageMode = 'indexeddb';
+    } catch (err) {
+      reportStorageError('Instellingen in IndexedDB opslaan mislukt', err, 'indexeddb');
+    }
+  });
 }
 
-/** Bewaar settings in localStorage én (fire-and-forget) in IndexedDB. */
-export function persistSettings(settings: UserSettings): void {
+/**
+ * Bewaar settings direct in localStorage en serieel in IndexedDB. De promise
+ * resolved als beide schrijfopdrachten klaar zijn; callers die niet wachten
+ * krijgen nog steeds dezelfde gegarandeerde volgorde.
+ */
+export function persistSettings(settings: UserSettings): Promise<void> {
   saveSettings(settings);
-  void saveSettingsToIDB(settings);
+  return saveSettingsToIDB(settings);
 }
 
 /** Maak een Card-object met alleen SR-state (verb/tense/form/explanation worden in buildCards ingevuld). */
@@ -512,7 +538,7 @@ export async function saveCardsWithBackup(
   try {
     const db = await openIDB();
     await writeAllCards(db, cards);
-    await writeSettingsToIDB(db, settings);
+    await enqueueSettingsWrite(() => writeSettingsToIDB(db, cloneSettings(settings)));
     await setMeta(db, true);
     db.close();
     storageMode = 'indexeddb';

@@ -139,6 +139,30 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await closeSettingsAndReturn(page);
   });
 
+  test('snelle opeenvolgende tijdskeuzes blijven bewaard', async ({ page }) => {
+    // Drie niet-PRO tijden die standaard uitstaan, direct na elkaar aanvinken.
+    // De rebuilds moeten tot één run worden gecoalesceerd, maar geen keuze mag verloren gaan.
+    test.setTimeout(60_000);
+    await openSettings(page);
+
+    for (const id of [10, 11, 12]) {
+      await page.locator(`#set-tense-${id}`).check();
+    }
+
+    await expect(page.locator('#settings-status')).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator('#set-tense-10')).toBeChecked();
+    await expect(page.locator('#set-tense-11')).toBeChecked();
+    await expect(page.locator('#set-tense-12')).toBeChecked();
+
+    await closeSettingsAndReturn(page);
+    await page.reload();
+    await openSettings(page);
+    await expect(page.locator('#set-tense-10')).toBeChecked();
+    await expect(page.locator('#set-tense-11')).toBeChecked();
+    await expect(page.locator('#set-tense-12')).toBeChecked();
+    await closeSettingsAndReturn(page);
+  });
+
   test('typing-modus schakelt tussen type-veld en reveal-modus', async ({ page }) => {
     await openSettings(page);
 

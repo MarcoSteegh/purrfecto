@@ -58,6 +58,8 @@ export const state = {
   transition: 'idle' as GradeTransition,
   gradeTimer: null as ReturnType<typeof setTimeout> | null,
   listenersBound: false,
+  /** True terwijl instellingen worden weggeschreven en/of kaarten worden herbouwd. */
+  settingsRebuilding: false,
   tablesTab: 'indicativo' as 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
   openTables: new Set<string>(),
   /** Zoekterm en selectie voor naslag per werkwoord (UI-state, niet gepersisteerd). */

@@ -69,6 +69,7 @@ src/
 ├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
 ├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
 ├── cards.ts           # Werkwoorden laden, kaarten bouwen, zinnen koppelen
+├── settingsUpdate.ts  # Gecentraliseerde, asynchrone instellingswijzigingen (coalescing)
 ├── lookup.ts          # Werkwoordzoeker + generatie van alle tijden/personen
 ├── queue.ts           # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
 ├── transition.ts      # Expliciete grade-transitie (begin/annuleer/plan kaartwissel)
@@ -92,6 +93,7 @@ src/
 ├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
 ├── sessionState.test.ts # Unit tests (herstel van oefenstaat, later-bucket, dagwissel)
 ├── queue.test.ts      # Unit tests (wachtrijrotatie, later-bucket, overgangssnelheid)
+├── settingsUpdate.test.ts # Unit tests (coalescing van settings-writes en kaartopbouw)
 ├── lookup.test.ts     # Unit tests (accentloos zoeken, ranking, tijdgeneratie)
 └── engine/
     ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
@@ -121,6 +123,7 @@ tests/e2e/            # Playwright end-to-end tests
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
+| `settingsUpdate.ts` | Eén asynchroon updatepad voor instellingen; coalescet persist en kaartopbouw | `state.ts`, `storage.ts`, `cards.ts`, `queue.ts`, `renderer.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
 | `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts` |
 | `queue.ts` | Wachtrij met vaste buffer (200), rotatie, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts` |
@@ -132,7 +135,7 @@ tests/e2e/            # Playwright end-to-end tests
 | `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderPracticeCardSafe, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
-| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts` |
+| `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `settingsUpdate.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts` |
 | `main.ts` | Init-orchestration, herstel van oefenstaat | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts` |
 
 ---
@@ -390,7 +393,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update
 - v2 → IndexedDB-primair: `loadCardsWithFallback()` leest localStorage én de oude IDB-backup, voegt ze met `mergeCardMaps()` samen op basis van voortgang, schrijft ze naar IDB en zet `meta.primaryMigrationDone`
 - Alleen als IndexedDB onbereikbaar is, blijft de app op de localStorage-cache terugvallen (`mode: 'localstorage'` in de diagnose)
-- `migrateSettings()` converteert oude settings naar de huidige versie; `persistSettings()` schrijft ze zowel naar localStorage als naar IndexedDB
+- `migrateSettings()` converteert oude settings naar de huidige versie; `persistSettings()` schrijft ze direct naar localStorage en serieel naar IndexedDB, zodat een oudere snapshot een nieuwere nooit kan overschrijven
+- `settingsUpdate.ts` is het enige updatepad voor instellingen vanuit de UI: snelle wijzigingen worden gecoalesceerd tot één settings-write en, voor tijden/PRO/reflexief, één kaartopbouw. Zolang er werk loopt toont Instellingen `Kaarten worden bijgewerkt…` met `aria-busy`
 
 ### Schrijfpad
 
@@ -485,7 +489,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 100 tests
+### Vitest (unit tests) — 106 tests
 - `src/engine/spacedRepetition.test.ts` — 15 tests (SM-2 algoritme)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
@@ -496,6 +500,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/session.test.ts` — 8 tests (grading-statistieken, later-bucket, transitie-state, doelrondes bij verder oefenen)
 - `src/sessionState.test.ts` — 7 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie, extra doelrondes)
 - `src/queue.test.ts` — 6 tests (wachtrijrotatie, later-bucket, focus-selectie, overgangssnelheid)
+- `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 
 ### Standalone test scripts
@@ -515,7 +520,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e`, 33 tests)
+10. Playwright E2E tests (`npm run e2e`, 34 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 
