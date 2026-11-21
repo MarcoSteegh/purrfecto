@@ -7,6 +7,7 @@ vi.mock('./storage', () => ({
   saveSettings: vi.fn(),
 }));
 
+import * as storage from './storage';
 import { state } from './state';
 import { QUEUE_REFILL_SIZE, refillQueue } from './queue';
 import { scheduleGradeTransition } from './transition';
@@ -44,6 +45,7 @@ function makeCard(verbIndex: number, person: number): Card {
 describe('refillQueue', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.mocked(storage.persistSettings).mockClear();
     state.settings = { ...DEFAULT_SETTINGS, dailyGoal: 5, autoBackupEnabled: false };
     state.settings.queueRotation = 0;
     state.queueFilter = 'all';
@@ -79,6 +81,8 @@ describe('refillQueue', () => {
     const second = state.queue.map((c) => c.verb.id);
     expect(second[0]).toBe(101); // 200 posities verder in de rotatie
     expect(state.settings.queueRotation).toBe(99); // (200 + 200) % 301
+    // De cursor gaat via de lokale oefenstaat, niet via een settings-broadcast.
+    expect(storage.persistSettings).not.toHaveBeenCalled();
   });
 
   it('laat hard/hardest als expliciete ranking ongeroteerd', () => {

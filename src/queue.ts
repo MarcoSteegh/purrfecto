@@ -25,7 +25,10 @@ export const QUEUE_REFILL_SIZE = 200;
 /**
  * Kies een roterende selectie uit `candidates`: één kaart per werkwoord per
  * passage, zodat een refillet niet uitgaat van steeds dezelfde handvol
- * frequentste werkwoorden. De cursor wordt bewaard in de settings.
+ * frequentste werkwoorden. De cursor leeft in `state.settings` maar wordt
+ * weggeschreven via de lokale oefenstaat (`sessionState.ts`), niet via de
+ * settings: een rotatie is geen gedeelde voortgang en mag andere tabbladen
+ * niet als "verouderd" markeren.
  */
 function rotatedSelection(candidates: Card[], limit: number): Card[] {
   if (candidates.length === 0 || limit <= 0) return [];
@@ -62,7 +65,9 @@ function rotatedSelection(candidates: Card[], limit: number): Card[] {
   }
   if (result.length > 0) {
     state.settings.queueRotation = (offset + Math.min(limit, ordered.length)) % span;
-    storage.persistSettings(state.settings);
+    // Bewust géén storage.persistSettings(): dat zou een settings-broadcast
+    // uitsturen en een ander tabblad onnodig verouderd verklaren. nextCard()
+    // schrijft de bijgewerkte cursor mee in saveSessionState().
   }
   return result;
 }

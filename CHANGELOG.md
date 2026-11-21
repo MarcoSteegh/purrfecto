@@ -64,6 +64,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Verouderde, tegenstrijdige comment in de SM-2-update gecorrigeerd: `Hard` telt als slagingsgrade maar verbreekt wél de vloeiende per-kaartstreak (alleen `Good`/`Easy` zijn "vlot juist").
 - `Ongedaan maken` wist het herstelpunt pas ná een geslaagde kaartopbouw én persist; de opgeslagen oefenstaat wordt eerst in het geheugen teruggezet. Als opslaan mislukt, blijft het herstelpunt beschikbaar.
 - Foutpaden in IndexedDB sluiten hun databaseverbindingen netjes; destructieve acties tonen een foutmelding in plaats van een succesmelding bij een mislukte primaire opslag.
+- Het openen van een tweede tabblad markeert de eerste niet meer als verouderd: de `queueRotation`-cursor wordt sindsdien weggeschreven via de lokale oefenstaat in plaats van via een settings-broadcast, en cache-hydratie van settings (`restoreSettingsCache()`) gebruikt een `cache`-reden die `tabSync.ts` negeert. Bestaande snapshots zonder het nieuwe veld behouden de waarde uit de settings.
 
 ## [0.2.0] - 2026-11-18
 

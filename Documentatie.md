@@ -335,8 +335,10 @@ komt uit `settings.longestStreak` (oefendagen op rij), niet uit een kaart.
 `refillQueue()` vult een vaste werkbuffer van 200 kaarten (`QUEUE_REFILL_SIZE`,
 onafhankelijk van het dagdoel) en selecteert voor `due`/`all` round-robin één kaart
 per werkwoord. Daarbij verschuift de bewaarde `queueRotation`-cursor, zodat een
-volgende vulling niet telkens uit dezelfde frequentste werkwoorden komt. De
-`hard`/`hardest`-filters blijven een expliciete ranking en worden niet geroteerd.
+volgende vulling niet telkens uit dezelfde frequentste werkwoorden komt. De cursor
+staat in de lokale oefenstaat (`conjugato.sessionState`), niet in de gedeelde
+settings: een rotatie is geen remote write. De `hard`/`hardest`-filters blijven
+een expliciete ranking en worden niet geroteerd.
 Kaarten uit de `laterQueue` worden pas aangeboden als de normale wachtrij leeg is.
 
 Het dagdoel heeft geen maximum meer; `dailyGoalTarget()` berekent het effectieve
@@ -436,7 +438,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `src/tabSync.ts` luistert via `BroadcastChannel` (`conjugato-sync`, fallback: `conjugato.tabSync` in localStorage) naar schrijfopdrachten van andere tabbladen. Elke write markeert het eigen tabblad als bron; ontvangt een tabblad een vreemde write, dan wordt het als `verouderd` gemarkeerd
 - `hasRemoteChange()` blokkeert daarna grading, `nextCard()`, `continueSession()`, gericht oefenen, settings-updates en undo/reset in dat tabblad. `main.ts` toont een `role="status"`-toast met de actie **Opnieuw laden**; er is bewust geen automatische merge
-- Lokale inzichten én oefenstaat (`conjugato.sessionState`) tellen niet mee voor de invalidatie: `sessionState.ts` zendt geen broadcast meer uit en `tabSync.ts` negeert storage-events voor die sleutel. Bladeren in een tweede tab maakt de eerste daardoor niet onnodig verouderd
+- Lokale inzichten én oefenstaat (`conjugato.sessionState`) tellen niet mee voor de invalidatie: `sessionState.ts` zendt geen broadcast meer uit en `tabSync.ts` negeert storage-events voor die sleutel. Ook de `queueRotation`-cursor van de wachtrij is hierop verplaatst. Bladeren — en zelfs het openen — van een tweede tab maakt de eerste daardoor niet onnodig verouderd
+- Cache-hydratie (settings uit IndexedDB terug naar localStorage via `restoreSettingsCache()`) gebruikt de reden `cache`, die `tabSync.ts` negeert. De localStorage-fallback luistert alléén naar de sync-sleutel (`conjugato.tabSync`) — niet langer rechtstreeks naar `conjugato.settings`/`cards`/undo — omdat een directe check cache-hydratatie niet van een echte wijziging kan onderscheiden
 - `flushOnExit()` slaat niets weg als het tabblad verouderd is, zodat een oude snapshot geen antwoorden uit een ander tabblad kan overschrijven
 
 ### Oefenstaat bij herladen
@@ -521,7 +524,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 130 tests
+### Vitest (unit tests) — 134 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
@@ -531,14 +534,14 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 7 tests (lokale inzichten, dagactiviteit, buffering, pruning)
 - `src/session.test.ts` — 8 tests (grading-statistieken, later-bucket, transitie-state, doelrondes bij verder oefenen)
-- `src/sessionState.test.ts` — 7 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie, extra doelrondes)
+- `src/sessionState.test.ts` — 9 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor en migratie)
 - `src/queue.test.ts` — 6 tests (wachtrijrotatie, later-bucket, focus-selectie, overgangssnelheid)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 - `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
 - `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
-- `src/tabSync.test.ts` — 4 tests (markering bij vreemde write, eigen writes, localStorage-fallback, oefenstaat-writes genegeerd)
+- `src/tabSync.test.ts` — 6 tests (markering bij vreemde write, eigen writes, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
 
 ### Standalone test scripts
 - `test-engine.ts` — 447 conjugatie-tests (`npm run test:engine`)
@@ -557,7 +560,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 44 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 45 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

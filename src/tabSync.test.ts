@@ -72,6 +72,23 @@ describe('cross-tab synchronisatie', () => {
     expect(() => second.assertLocalWritable()).toThrow(/ander tabblad/);
   });
 
+  it('negeert cache-hydratatie van andere tabbladen', async () => {
+    const first = await freshTab();
+    const second = await freshTab();
+    first.initTabSync();
+    second.initTabSync();
+
+    const listener = vi.fn();
+    second.setRemoteChangeListener(listener);
+
+    first.markLocalWrite('cache');
+    await tick();
+
+    expect(first.hasRemoteChange()).toBe(false);
+    expect(second.hasRemoteChange()).toBe(false);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('meldt een bestaande wijziging aan een listener die later wordt ingesteld', async () => {
     const first = await freshTab();
     const second = await freshTab();
@@ -127,9 +144,44 @@ describe('cross-tab synchronisatie', () => {
     // Alleen UI-voortgang: mag de oude tab niet verouderd verklaren.
     storageListeners[0]({ key: 'conjugato.sessionState', newValue: '{}' });
     expect(tab.hasRemoteChange()).toBe(false);
-
-    // Een echte gedeelde write moet wél werken.
     storageListeners[0]({ key: 'conjugato.settings', newValue: '{}' });
+    expect(tab.hasRemoteChange()).toBe(false);
+
+    // Een echte gedeelde write (via de sync-sleutel) moet wél werken.
+    storageListeners[0]({
+      key: 'conjugato.tabSync',
+      newValue: JSON.stringify({ tabId: 'another-tab', reason: 'cards', at: Date.now() }),
+    });
+    expect(tab.hasRemoteChange()).toBe(true);
+  });
+
+  it('negeert cache-hydratatie ook via de localStorage-fallback', async () => {
+    const storageListeners: Array<(event: unknown) => void> = [];
+    Object.defineProperty(globalThis, 'addEventListener', {
+      value: (type: string, handler: (event: unknown) => void) => {
+        if (type === 'storage') storageListeners.push(handler);
+      },
+      configurable: true,
+      writable: true,
+    });
+    (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = undefined;
+
+    const tab = await freshTab();
+    tab.initTabSync();
+
+    // Cache-hydratie schrijft dezelfde settings-sleutel, maar mag niet tellen.
+    storageListeners[0]({ key: 'conjugato.settings', newValue: '{}' });
+    storageListeners[0]({
+      key: 'conjugato.tabSync',
+      newValue: JSON.stringify({ tabId: 'another-tab', reason: 'cache', at: Date.now() }),
+    });
+    expect(tab.hasRemoteChange()).toBe(false);
+
+    // Een echte settings-write moet wél werken.
+    storageListeners[0]({
+      key: 'conjugato.tabSync',
+      newValue: JSON.stringify({ tabId: 'another-tab', reason: 'settings', at: Date.now() }),
+    });
     expect(tab.hasRemoteChange()).toBe(true);
   });
 });

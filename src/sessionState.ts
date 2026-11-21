@@ -30,6 +30,8 @@ interface PersistedSession {
   typingFeedback: TypingFeedback;
   session: SessionStats | null;
   showSummaryView: boolean;
+  /** Cursor voor de round-robin-wachtrij; hoort bij de lokale oefenstaat. */
+  queueRotation: number;
 }
 
 function nonNegativeInt(value: unknown): number {
@@ -83,6 +85,7 @@ export function saveSessionState(): void {
     typingFeedback: grading ? 'none' : state.typingFeedback,
     session: state.session ? { ...state.session } : null,
     showSummaryView: state.showSummaryView,
+    queueRotation: state.settings.queueRotation,
   };
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot));
@@ -128,6 +131,14 @@ export function restoreSessionState(): void {
     state.current = currentKey ? (state.cards.get(currentKey) ?? null) : null;
     state.currentFromLater = currentKey !== null && parsed.currentFromLater === true;
     state.focusCardKeys = null;
+
+    // De rotatiecursor hoort bij de wachtrij en staat daarom in deze lokale
+    // snapshot, niet bij de gedeelde settings: een rotatie is geen remote write
+    // en mag een ander tabblad niet "verouderd" verklaren. Snapshots van vóór
+    // dit veld behouden de waarde uit de settings (migratie).
+    if (typeof parsed.queueRotation === 'number' && Number.isFinite(parsed.queueRotation)) {
+      state.settings.queueRotation = nonNegativeInt(parsed.queueRotation);
+    }
 
     // Tellers en antwoordtekst horen bij de oefendag van de snapshot. Op een
     // andere dag begint de sessie weer bij nul, maar de wachtrij blijft behouden.

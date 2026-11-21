@@ -11,7 +11,7 @@ import {
   toSrEntry,
 } from './storageFootprint';
 import { flushInsights, getInsights, parseInsights, type LocalInsights } from './insights';
-import { markLocalWrite } from './tabSync';
+import { markLocalWrite, type WriteReason } from './tabSync';
 
 const SETTINGS_KEY = 'conjugato.settings';
 const CARDS_KEY = 'conjugato.cards';
@@ -321,7 +321,7 @@ export function loadSettings(): UserSettings {
   const parsed = parseSettings(json);
   if (!parsed) return { ...DEFAULT_SETTINGS };
   // Persisteer gemigreerde/genormaliseerde data zodat volgende load direct goed is
-  if (settingsNeedSave(parsed.raw)) saveSettings(parsed.settings);
+  if (settingsNeedSave(parsed.raw)) restoreSettingsCache(parsed.settings);
   return parsed.settings;
 }
 
@@ -331,7 +331,7 @@ export async function loadSettingsWithFallback(): Promise<UserSettings> {
   if (json) {
     const parsed = parseSettings(json);
     if (parsed) {
-      if (settingsNeedSave(parsed.raw)) saveSettings(parsed.settings);
+      if (settingsNeedSave(parsed.raw)) restoreSettingsCache(parsed.settings);
       return parsed.settings;
     }
     reportStorageError(
@@ -351,8 +351,9 @@ export async function loadSettingsWithFallback(): Promise<UserSettings> {
     }
     if (restored) {
       // Zet de herstelde settings terug in de snelle laag, anders blijft elke
-      // volgende start opnieuw afhankelijk van IndexedDB.
-      saveSettings(restored);
+      // volgende start opnieuw afhankelijk van IndexedDB. Dit is cache-hydratie,
+      // geen gedeelde wijziging: geen broadcast naar andere tabbladen.
+      restoreSettingsCache(restored);
       return restored;
     }
   } catch (err) {
@@ -361,7 +362,7 @@ export async function loadSettingsWithFallback(): Promise<UserSettings> {
   return { ...DEFAULT_SETTINGS };
 }
 
-export function saveSettings(s: UserSettings): void {
+function writeSettingsCache(s: UserSettings, reason: WriteReason): void {
   try {
     s.storageVersion = STORAGE_VERSION;
     // Zorg dat streak-velden altijd geldige waarden hebben
@@ -370,10 +371,24 @@ export function saveSettings(s: UserSettings): void {
     s.lastPracticeDate = typeof s.lastPracticeDate === 'string' ? s.lastPracticeDate : '';
     if (!QUEUE_FILTERS.includes(s.queueFilter)) s.queueFilter = 'due';
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-    markLocalWrite('settings');
+    markLocalWrite(reason);
   } catch (err) {
     reportStorageError('Instellingen opslaan mislukt (quota?)', err, 'localstorage');
   }
+}
+
+/** Echte instellingswijziging: waarschuw andere tabbladen. */
+export function saveSettings(s: UserSettings): void {
+  writeSettingsCache(s, 'settings');
+}
+
+/**
+ * Vul de lokale localStorage-cache opnieuw uit IDB (of normaliseer migratie-
+ * data). Dat is geen gedeelde voortgang: andere tabbladen mogen niet verouderd
+ * worden door het openen van een tab dat zijn cache aan het herstellen is.
+ */
+export function restoreSettingsCache(s: UserSettings): void {
+  writeSettingsCache(s, 'cache');
 }
 
 /** Spiegel settings naar IndexedDB, zodat ze ook na verlies van localStorage kloppen. */

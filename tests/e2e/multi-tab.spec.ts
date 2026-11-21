@@ -32,6 +32,28 @@ async function openStalePair(context: BrowserContext): Promise<{ first: Page; se
 }
 
 test.describe('Meerdere tabbladen', () => {
+  test('het openen van een tweede tab markeert de eerste niet als verouderd', async ({
+    context,
+  }) => {
+    const first = await context.newPage();
+    await resetApp(first);
+
+    const second = await context.newPage();
+    await second.goto('/');
+    await waitForPracticeReady(second);
+    // BroadcastChannel-meldingen komen asynchroon binnen: geef de eerste tab
+    // de kans een eventuele ongewilde waarschuwing alsnog te tonen.
+    await first.waitForTimeout(500);
+    await expect(first.locator('.status-toast')).toHaveCount(0);
+
+    // De eerste tab is nog volledig bruikbaar: een échte beoordeling schrijft
+    // gedeelde voortgang en verandert daardoor de opgeslagen oefenstaat.
+    const before = await first.evaluate(() => localStorage.getItem('conjugato.sessionState'));
+    await gradeIn(first);
+    const after = await first.evaluate(() => localStorage.getItem('conjugato.sessionState'));
+    expect(after).not.toBe(before);
+  });
+
   test('een gedeelde wijziging waarschuwt en blokkeert de oude tab', async ({ context }) => {
     const { first } = await openStalePair(context);
 

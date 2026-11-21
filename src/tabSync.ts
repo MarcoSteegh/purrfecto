@@ -9,7 +9,7 @@
 const SYNC_KEY = 'conjugato.tabSync';
 const CHANNEL_NAME = 'conjugato-sync';
 
-export type WriteReason = 'settings' | 'cards' | 'snapshot' | 'undo';
+export type WriteReason = 'settings' | 'cards' | 'snapshot' | 'undo' | 'cache';
 
 interface SyncMessage {
   tabId: string;
@@ -48,7 +48,8 @@ function isSyncMessage(value: unknown): value is SyncMessage {
     (candidate.reason === 'settings' ||
       candidate.reason === 'cards' ||
       candidate.reason === 'snapshot' ||
-      candidate.reason === 'undo')
+      candidate.reason === 'undo' ||
+      candidate.reason === 'cache')
   );
 }
 
@@ -61,6 +62,9 @@ function markRemote(reason: WriteReason): void {
 
 function handleMessage(data: unknown): void {
   if (!isSyncMessage(data) || data.tabId === TAB_ID) return;
+  // Cache-hydratatie (settings uit IDB terug naar localStorage) verandert geen
+  // gedeelde voortgang en mag een ander tabblad niet verouderd verklaren.
+  if (data.reason === 'cache') return;
   markRemote(data.reason);
 }
 
@@ -87,17 +91,11 @@ export function initTabSync(): void {
       }
       return;
     }
-    // `conjugato.sessionState` ontbreekt bewust: dat is locale UI-voortgang
-    // (wachtrij/tellers), geen gedeelde leerstof. Anders maakt het openen van
-    // een tweede tab de eerste onnodig "verouderd".
-    if (
-      storageEvent.key === 'conjugato.settings' ||
-      storageEvent.key === 'conjugato.cards' ||
-      storageEvent.key === 'conjugato.undoMeta' ||
-      storageEvent.key === 'conjugato.undoBackup'
-    ) {
-      markRemote('settings');
-    }
+    // Data-sleutels (settings/cards/undo) worden bewust níet rechtstreeks
+    // gecontroleerd: elke echte write gaat via markLocalWrite() en dus via de
+    // SYNC_KEY hierboven, met de juiste reden. Een directe check kan niet
+    // onderscheiden tussen een echte wijziging en cache-hydratatie en zou het
+    // openen van een tweede tab een valse "verouderd"-melding geven.
   });
 }
 

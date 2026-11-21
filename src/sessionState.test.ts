@@ -125,6 +125,30 @@ describe('herstelbare oefenstaat', () => {
     });
   });
 
+  it('bewaart en herstelt de rotatiecursor zonder settings-write', () => {
+    state.settings.queueRotation = 137;
+    saveSessionState();
+    expect(snapshot().queueRotation).toBe(137);
+
+    state.settings.queueRotation = 0;
+    restoreSessionState();
+    expect(state.settings.queueRotation).toBe(137);
+  });
+
+  it('behoudt de settings-waarde als een oude snapshot de cursor mist', () => {
+    state.settings.queueRotation = 42;
+    saveSessionState();
+    const raw = snapshot();
+    delete raw.queueRotation;
+    localStorage.setItem(SESSION_KEY, JSON.stringify(raw));
+
+    // In een echte migratie staat de oude waarde nog in state.settings; met een
+    // afwijkende sentinel zien we dat restore hem niet overschrijft.
+    state.settings.queueRotation = 7;
+    restoreSessionState();
+    expect(state.settings.queueRotation).toBe(7);
+  });
+
   it('behoudt extra doel-rondes na herladen', () => {
     state.settings.dailyGoal = 5;
     state.session = {
