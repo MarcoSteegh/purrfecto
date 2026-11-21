@@ -3,7 +3,7 @@
 Alle noemenswaardige wijzigingen in Purrfecto worden hier vastgelegd.
 Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de versies volgen [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-11-21
 
 ### Veranderd
 
@@ -90,5 +90,6 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Storage-audit en dev-diagnose `window.__purrfectoStorage()`.
 - Uitgebreide statistieken, toegankelijkheidsverbeteringen en PRO-gating.
 
+[0.3.0]: https://github.com/MarcoSteegh/Spaanse-werkwoorden/releases/tag/v0.3.0
 [0.2.0]: https://github.com/MarcoSteegh/Spaanse-werkwoorden/releases/tag/v0.2.0
 [0.1.0]: https://github.com/MarcoSteegh/Spaanse-werkwoorden/commits/588a483

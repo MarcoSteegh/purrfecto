@@ -97,7 +97,7 @@ test.describe('Tabellen- en stats-view', () => {
     await page.waitForTimeout(300);
 
     await expect(page.locator('#app')).toContainText('Purrfecto');
-    await expect(page.locator('#app')).toContainText('0.2.0');
+    await expect(page.locator('#app')).toContainText('0.3.0');
 
     await page.click('[data-view="practice"]');
   });
