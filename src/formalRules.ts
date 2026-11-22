@@ -16,11 +16,11 @@ export const TENSE_RULES: Record<string, string> = {
   indicativo_futuro_simple:
     'Regelmatige vervoeging: infinitief + uitgangen (é, ás, á, emos, éis, án). Onregelmatige stammen: tener→tendr-, poner→pondr-, salir→saldr-, hacer→har-, poder→podr-, saber→sabr-, querer→querr-, venir→vendr-, decir→dir-, haber→habr-.',
   indicativo_futuro_proximo:
-    'Perifrastische tijd: het hulpwerkwoord ir in het presente (voy, vas, va, vamos, vais, van) + "a" + de onveranderde infinitief (voy a hablar). Bij reflexieve werkwoorden komt het pronomen achter de infinitief: voy a lavarme, vais a lavaos. Betekent "gaan … doen" en wordt in spreektaal vaak gebruikt in plaats van het futuro simple.',
+    'Perifrastische tijd: het hulpwerkwoord ir in het presente (voy, vas, va, vamos, vais, van) + "a" + de onveranderde infinitief (voy a hablar). Bij reflexieve werkwoorden komt het pronomen achter de infinitief, met behoud van de eind-r: voy a lavarme, vais a lavaros. Betekent "gaan … doen" en wordt in spreektaal vaak gebruikt in plaats van het futuro simple.',
   indicativo_condicional_simple:
     'Regelmatige vervoeging: infinitief + uitgangen (ía, ías, ía, íamos, íais, ían). Dezelfde onregelmatige stammen als het futuro (tendr-, pondr-, enz.).',
   subjuntivo_presente:
-    'Regelmatige vervoeging: stam + uitgangen (e, es, e, emos, éis, en voor -ar; a, as, a, amos, áis, an voor -er/-ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.' +
+    'Regelmatige vervoeging: stam + uitgangen (e, es, e, emos, éis, en voor -ar; a, as, a, amos, áis, an voor -er/-ir). Stamveranderingen (e→ie, o→ue, enz.) gelden niet voor nosotros en vosotros bij -ar/-er; bij -ir wél, met de sterke stam (pedir → pidamos, dormir → durmamos, mentir → mintamos).' +
     SUBJUNTIVO_TRIGGERS_PRESENTE,
   subjuntivo_preterito_imperfecto_ra:
     'Regelmatige vervoeging: stam + uitgangen (ara, aras, ara, áramos, arais, aran voor -ar; iera, ieras, iera, iéramos, ierais, ieran voor -er/-ir). Wordt gevormd vanuit de 3p vorm van het indefinido (minus -ron + -ra).' +
@@ -523,7 +523,7 @@ export const EXAMPLE_CONJUGATION_TABLES: {
           'vas a lavarte',
           'va a lavarse',
           'vamos a lavarnos',
-          'vais a lavaos',
+          'vais a lavaros',
           'van a lavarse',
         ],
       },

@@ -12,6 +12,7 @@ const KFP = tenseKey('indicativo', 'Futuro perfecto');
 const KFPROX = tenseKey('indicativo', 'Futuro próximo');
 const KCP = tenseKey('indicativo', 'Condicional perfecto');
 const KSPP = tenseKey('subjuntivo', 'Presente perfecto');
+const KSPRES = tenseKey('subjuntivo', 'Presente');
 const KSMP = tenseKey('subjuntivo', 'Pretérito pluscuamperfecto (-ra)');
 const KIN = tenseKey('imperativo', 'Negativo');
 const KSF = tenseKey('subjuntivo', 'Futuro');
@@ -39,7 +40,7 @@ const find = (inf: string) =>
   };
 const g = (inf: string, p: number, t = K) => eng.conjugate(find(inf), t, p as any)?.form; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-const cases: [string, string | undefined, string][] = [
+const cases: [string, string | undefined, string | undefined][] = [
   ['hablar yo', g('hablar', 1), 'hablo'],
   ['comer tú', g('comer', 2), 'comes'],
   ['vivir él', g('vivir', 3), 'vive'],
@@ -277,8 +278,20 @@ const cases: [string, string | undefined, string][] = [
   ['vivir futuro próximo ellos', g('vivir', 6, KFPROX), 'van a vivir'],
   ['lavarse futuro próximo yo', g('lavarse', 1, KFPROX), 'voy a lavarme'],
   ['lavarse futuro próximo tú', g('lavarse', 2, KFPROX), 'vas a lavarte'],
-  ['lavarse futuro próximo vosotros', g('lavarse', 5, KFPROX), 'vais a lavaos'],
+  ['lavarse futuro próximo vosotros', g('lavarse', 5, KFPROX), 'vais a lavaros'],
   ['ir futuro próximo yo', g('ir', 1, KFPROX), 'voy a ir'],
+  // Golden forms: subjuntivo presente van -ir-werkwoorden (sterke stam in 1p/2p),
+  // -ar/-er als controle zwak, en geen imperatief van haber.
+  ['pedir subj presente nosotros', g('pedir', 4, KSPRES), 'pidamos'],
+  ['pedir subj presente vosotros', g('pedir', 5, KSPRES), 'pidáis'],
+  ['dormir subj presente nosotros', g('dormir', 4, KSPRES), 'durmamos'],
+  ['dormir subj presente vosotros', g('dormir', 5, KSPRES), 'durmáis'],
+  ['servir subj presente nosotros', g('servir', 4, KSPRES), 'sirvamos'],
+  ['mentir subj presente nosotros', g('mentir', 4, KSPRES), 'mintamos'],
+  ['pensar subj presente nosotros', g('pensar', 4, KSPRES), 'pensemos'],
+  ['volver subj presente nosotros', g('volver', 4, KSPRES), 'volvamos'],
+  ['haber imperativo tú', g('haber', 2, KIMP), undefined],
+  ['haber imperativo vosotros', g('haber', 5, KIMP), undefined],
   [
     'hablar condicional yo',
     g('hablar', 1, tenseKey('indicativo', 'Condicional simple')),

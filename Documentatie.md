@@ -104,6 +104,7 @@ src/
 ├── lookup.test.ts     # Unit tests (accentloos zoeken, ranking, tijdgeneratie)
 └── engine/
     ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
+    ├── conjugation.test.ts    # Unit tests (-ir sterke stam in subjuntivo presente + uitleg)
     ├── irregular.ts           # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
     ├── spacedRepetition.ts   # SM-2 algoritme
     └── spacedRepetition.test.ts  # Unit tests (SM-2)
@@ -112,9 +113,12 @@ src/
 Buiten `src/`:
 
 ```
-test-engine.ts        # Standalone conjugatie-test (457 cases)
-scripts/audit.ts      # Consistentie-audit van data, tijden en formele regels
-scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria
+test-engine.ts        # Standalone conjugatie-test (467 cases)
+scripts/audit.ts      # Consistentie-audit van data, tijden, regels en golden key (28 checks)
+scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria (5 checks)
+scripts/golden_forms.csv # Handmatige golden answer key (27 kritieke vormen)
+scripts/goldenForms.ts   # Loader en checker voor de golden key
+scripts/goldenForms.test.ts # Unit tests voor de golden key (2)
 tests/e2e/            # Playwright end-to-end tests (o.a. outcomes.spec.ts)
 ```
 
@@ -240,14 +244,14 @@ export const STORAGE_VERSION = 2;
 De engine genereert vervoegingen voor alle 34 tijden (ids 1–34). De flow:
 
 1. **Gerundio / progresieve tijden** → gerundio, eventueel met reflexief pronomen
-2. **Futuro próximo** → `ir` in het presente + `a` + infinitief (voy a hablar, vais a lavaos)
+2. **Futuro próximo** → `ir` in het presente + `a` + infinitief (voy a hablar, vais a lavaros)
 3. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
 4. **Subjuntivo futuro** → stam uit pretérito indefinido 3pl (hablaron → hablare, habláremos)
 5. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
 6. **Imperativo** → "no" + subjuntivo presente (negativo) of stam + enclitisch pronomen
 7. **Regelmatige werkwoorden** → stam + uitgangen per groep (-ar, -er, -ir)
 
-Reflexieve pronomen (`me`, `te`, `se`, `nos`, `os`) worden door de engine toegevoegd; bij het futuro próximo staan ze enclitisch achter de infinitief (`voy a lavarme`). De UI toont alleen de gegenereerde vorm.
+Reflexieve pronomen (`me`, `te`, `se`, `nos`, `os`) worden door de engine toegevoegd; bij het futuro próximo staan ze enclitisch achter de infinitief (`voy a lavarme`). De eind-`r` van de infinitief blijft daarbij staan (`vais a lavaros`, niet `vais a lavaos`). In de gebiedende wijs vervalt de `r` wél (`lavaos`) — dat is een aparte codepath. `haber` heeft geen imperatief: de engine geeft voor `imperativo_afirmativo`, de pronominaal-variant en `imperativo_negativo` geen vorm terug. De UI toont alleen de gegenereerde vorm.
 
 ### Stamveranderingen
 
@@ -261,6 +265,8 @@ Reflexieve pronomen (`me`, `te`, `se`, `nos`, `os`) worden door de engine toegev
 | go | tener → tengo | -go vervoeging in 1e persoon presente |
 | zc | conocer → conozco | c → zc in de 1e persoon presente |
 | gu→g | seguir → sigo | gu → g en e → i voor 1e persoon presente |
+
+In het **subjuntivo presente** geldt de algemene regel "geen verandering in nosotros/vosotros" alleen voor `-ar`- en `-er`-werkwoorden (`pensemos`, `volváis`). Bij `-ir`-werkwoorden gebruiken 1p/2p wél de sterke stam: `pedir → pidamos/pidáis`, `dormir → durmamos/durmáis`, `servir → sirvamos/sirváis`, `mentir → mintamos/mintáis`. De uitleg in de UI noemt dit verschil expliciet. In het pretérito indefinido en het subjuntivo imperfecto geldt de e→i/o→u verandering zoals hierboven beschreven in alle relevante personen.
 
 ### Samengestelde tijden
 
@@ -277,7 +283,7 @@ Samengestelde tijden (perfecto, pluscuamperfecto, futuro perfecto, condicional p
 | ser | sido | Volledig onregelmatig |
 | estar | estado | Volledig onregelmatig |
 | ir | ido | Volledig onregelmatig |
-| haber | habido | Hulpwerkwoord voor perfecto-tijden; uitleg noemt ook `hay` en `hay que + infinitief` |
+| haber | habido | Hulpwerkwoord voor perfecto-tijden; uitleg noemt ook `hay` en `hay que + infinitief`; geen imperatief |
 | hacer | hecho | hago, hice, haré, haga |
 | decir | dicho | digo, dije, diré, diga |
 | poder | podido | puedo, pude, podré, pueda |
@@ -300,7 +306,7 @@ abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, desc
 - **`TENSE_RULES`** — formele beschrijving van 34 tijden, inclusief subjuntivo-triggers (`espero que`, `para que`, `ojalá`, `si` bij irreële voorwaarden) en de perifrastische `ir + a + infinitief` van het futuro próximo
 - **`STEM_CHANGE_RULES`** — formele beschrijving van 8 stamveranderingstypes
 - **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 45 onregelmatige participia
-- **`EXAMPLE_CONJUGATION_TABLES`** — 22 statische vervoegingstabellen, waaronder futuro próximo met een reflexieve groep (`voy a lavarme`, `vais a lavaos`)
+- **`EXAMPLE_CONJUGATION_TABLES`** — 22 statische vervoegingstabellen, waaronder futuro próximo met een reflexieve groep (`voy a lavarme`, `vais a lavaros`)
 
 ---
 
@@ -561,7 +567,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 191 tests
+### Vitest (unit tests) — 195 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 24 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
@@ -574,7 +580,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
 - `src/sessionState.test.ts` — 13 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding, wrongMood-feedback en stress-herstel van 300 kaarten/320 antwoorden)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
-- `src/formalRules.test.ts` — 4 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto, futuro próximo met statische tabel)
+- `src/formalRules.test.ts` — 4 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto, futuro próximo met statische tabel, inclusief `vais a lavaros`)
 - `src/queue.test.ts` — 13 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid, stress met 1800 kaarten/300 wissels)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
@@ -583,18 +589,28 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
 - `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
 - `src/tabSync.test.ts` — 7 tests (markering bij vreemde write, eigen writes, geblokkeerde actie melden, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
+- `scripts/goldenForms.test.ts` — 2 tests (de handmatige golden key bevat fixes, controles en een verwachte `null`; elke vorm klopt met de engine)
+- `src/engine/conjugation.test.ts` — 2 tests (de sterke `-ir`-stam in het subjuntivo presente en de bijbehorende uitleg, met `-ar`/`-er` als controle)
 
 De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 300 kaarten uit een set van 1800 (300 werkwoorden × 6 personen) en controleert dat de buffer van 200 nooit wordt overschreden en dat geen kaart binnen die 300 wissels twee keer voorkomt. `session.test.ts` doet 320 antwoorden plus 40 later-herhalingen en controleert exacte tellers, dagactiviteit en een doel dat niet ongemerkt meegroeit; daarnaast 25 keer "Verder oefenen" (300 → 550, lineair). `sessionState.test.ts` slaat een sessie met 300 kaarten en 320 antwoorden op en herstelt die volledig uit een snapshot van minder dan 100 kB. De e2e-stress legt 205 antwoorden af bij een doel van 300, dus voorbij de wachtrijbuffer, met directe kaartovergangen zodat de test snel blijft.
 
 Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de round-robin bij het vullen van de buffer eerder terugkomen op een werkwoord dan alle vormen daarvan zijn aangeboden; de echte woordenschat (667 werkwoorden) en gerichte focus-sessies (die alle geselecteerde kaarten in één keer bevatten) hebben daar geen last van.
 
-`tests/e2e/outcomes.spec.ts` (4 tests) kijkt naar de zichtbare uitkomst in plaats van naar interne state: de juiste vorm, uitleg en live-region-melding na een fout en het terugkeren van de Again-kaart; de voortgang en de samenvatting na een correct getypt antwoord; het behoud van tijdkeuze en voortgang na herladen; en de `ir + infinitief`-vorm wanneer alleen Futuro próximo is geselecteerd. De verwachte vorm komt uit dezelfde CSV en engine als de app, op basis van de tijd en persoon die op de kaart staan. De suite zet `prefers-reduced-motion: reduce` aan, omdat de feedbackanimaties (`fadeIn`, `flashOk`) de grade-knoppen anders tijdelijk instabiel maken voor Playwright. Wachten op het verdwijnen van `#settings-status` voorkomt dat een asynchrone kaartopbouw na een tijdenselectie de kaart midden in een test vervangt. `gradeCard()` accepteert na het laatste cijfer zowel een nieuwe kaart als de samenvatting.
+`tests/e2e/outcomes.spec.ts` (4 tests) kijkt naar de zichtbare uitkomst in plaats van naar interne state: de juiste vorm, uitleg en live-region-melding na een fout en het terugkeren van de Again-kaart; de voortgang en de samenvatting na een correct getypt antwoord; het behoud van tijdkeuze en voortgang na herladen; en de `ir + infinitief`-vorm wanneer alleen Futuro próximo is geselecteerd. De verwachte vorm komt uit dezelfde CSV en engine als de app, op basis van de tijd en persoon die op de kaart staan. Die circulaire validatie bevestigt consistentie, maar geen taalkundige juistheid; daarvoor is de onafhankelijke golden answer key hieronder. `gradeCard()` wacht met auto-retry op een stabiele kaart, zodat de feedbackanimaties (`fadeIn`, `flashOk`) de grade-knoppen niet tijdelijk instabiel maken voor Playwright. Wachten op het verdwijnen van `#settings-status` voorkomt dat een asynchrone kaartopbouw na een tijdenselectie de kaart midden in een test vervangt. `gradeCard()` accepteert na het laatste cijfer zowel een nieuwe kaart als de samenvatting.
 
 ### Standalone test scripts
-- `test-engine.ts` — 457 conjugatie-tests (`npm run test:engine`)
-- `scripts/audit.ts` — 27 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
+- `test-engine.ts` — 467 conjugatie-tests (`npm run test:engine`)
+- `scripts/audit.ts` — 28 consistentiechecks op data, tijden, formele regels, engine-output en de golden key (`npm run audit`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
-- Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
+- Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo presente/futuro, reflexieve vormen, futuro próximo, gerundia, onregelmatige participia en het ontbreken van de imperatief van `haber`
+
+### Onafhankelijke golden answer key
+
+`scripts/golden_forms.csv` bevat 27 handmatige referentievormen die niet door de engine worden gegenereerd: 10 eerdere fouten en 17 controles. `scripts/goldenForms.ts` laadt de CSV, controleert de header en vergelijkt elke vorm met de engine; een lege `form` betekent dat de combinatie geen vorm mag opleveren (bijvoorbeeld de imperatief van `haber`). `scripts/goldenForms.test.ts` bewaakt de key zelf, en `scripts/audit.ts` draait de check als 28e audit-check. Zo doorbreken we de cirkel waarin audit en e2e hun verwachte antwoorden met dezelfde engine berekenen. De key dekt onder meer:
+
+- `vais a lavaros` (eind-`r` van de infinitief blijft staan) en als controle `lavaos` in de imperatief;
+- de sterke `-ir`-stam in het subjuntivo presente (`pidamos`, `durmáis`, `sirvamos`, `mintamos`) naast de zwakke `-ar`/`-er`-stam (`pensemos`, `volváis`);
+- `null` voor `haber` in de imperatief, met `he` in het presente als controle dat het hulpwerkwoord zelf blijft werken.
 
 ### CI/CD
 GitHub Actions draait bij elke push/PR:

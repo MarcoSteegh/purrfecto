@@ -38,9 +38,6 @@ function expectedForm(tenseText: string, infinitive: string, personLabel: string
 
 test.describe('Uitkomsten voor de gebruiker', () => {
   test.beforeEach(async ({ page }) => {
-    // De app eert prefers-reduced-motion: feedback-animaties van 0,25–0,3 s
-    // maken grade-knoppen anders tijdelijk instabiel voor Playwright.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await resetApp(page);
   });
 

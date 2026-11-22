@@ -32,7 +32,7 @@ describe('formele grammaticale uitleg', () => {
 
     expect(rule).toContain('voy a hablar');
     expect(rule).toContain('voy a lavarme');
-    expect(rule).toContain('vais a lavaos');
+    expect(rule).toContain('vais a lavaros');
 
     const table = EXAMPLE_CONJUGATION_TABLES.find((t) => t.tense === 'Futuro próximo (indicativo)');
     expect(table?.groups.map((g) => g.infinitive)).toEqual(['hablar', 'comer', 'vivir', 'lavarse']);
@@ -41,7 +41,7 @@ describe('formele grammaticale uitleg', () => {
       'vas a lavarte',
       'va a lavarse',
       'vamos a lavarnos',
-      'vais a lavaos',
+      'vais a lavaros',
       'van a lavarse',
     ]);
   });

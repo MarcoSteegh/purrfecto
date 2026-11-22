@@ -12,6 +12,7 @@ import {
   TENSE_RULES,
 } from '../src/formalRules';
 import { ALL_PERSONS, Person } from '../src/types';
+import { checkGoldenForms, loadGoldenForms } from './goldenForms';
 
 const errors: string[] = [];
 const checks: string[] = [];
@@ -60,6 +61,15 @@ for (const t of TENSES) {
   }
 }
 check(missing === 0, `Engine: alle tijd/persoon combinaties hebben een vorm (${missing} missend)`);
+
+// Onafhankelijke taalkundige referentie: deze vormen komen niet uit de engine.
+const goldenProblems = checkGoldenForms(engine);
+check(
+  goldenProblems.length === 0,
+  goldenProblems.length === 0
+    ? `Golden forms: alle ${loadGoldenForms().length} handmatige vormen kloppen`
+    : `Golden forms: ${goldenProblems.join('; ')}`
+);
 
 // ── Werkwoorden ──
 const verbIds = verbs.map((v) => v.id);

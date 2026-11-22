@@ -537,15 +537,13 @@ function withReflexive(verb: Verb, tenseKey: string, person: Person, form: strin
 }
 
 /**
- * Infinitief met enclitisch reflexief pronomen (lavarse → lavarme, lavaos).
- * Bij `os` vervalt de eind-r van de infinitief; het hulpwerkwoord `ir` blijft
- * `iros`.
+ * Infinitief met enclitisch reflexief pronomen (lavarse → lavarme, lavaros).
+ * De eind-r van de infinitief blijft altijd staan, ook bij `os`: lavaros, iros.
+ * De r vervalt wél in de gebiedende wijs (lavaos), maar dat is de aparte
+ * `reflexiveImperative`-codepath en mag hier niet worden toegepast.
  */
 function infinitiveWithReflexiveEnclitic(verb: Verb, person: Person): string {
-  const bare = bareInfinitive(verb);
-  const pronoun = reflexivePronounFor(person);
-  if (person === Person.Vosotros && bare !== 'ir') return `${bare.slice(0, -1)}${pronoun}`;
-  return `${bare}${pronoun}`;
+  return `${bareInfinitive(verb)}${reflexivePronounFor(person)}`;
 }
 
 /** Hulpwerkwoord-object voor tijden waarvoor geen irregulariteitstabel bestaat
@@ -706,6 +704,12 @@ export class ConjugationEngine {
     tenseKey: string,
     person: Person
   ): { form: string; explanation: string; formalExplanation: string } | null {
+    // `haber` heeft in het standaardspaans geen imperatief. Zonder deze guard
+    // levert de oude tabel "he/habed" op, of via de reguliere fallback "habe".
+    // Ook de pronominaal-varianten en de ontkennende imperatief vallen hierdoor
+    // weg; het hulpwerkwoord in samengestelde tijden blijft ongewijzigd werken.
+    if (verb.infinitive === 'haber' && tenseKey.startsWith('imperativo')) return null;
+
     // 0. Gerundio (onpersoonlijke vorm: -ando/-iendo)
     if (tenseKey === 'gerundio_gerundio') {
       const gerundio = gerundioFor(verb);
@@ -993,22 +997,33 @@ export class ConjugationEngine {
     const gStem = guirStem(inf, tenseKey, person);
     if (gStem !== null) stem = gStem;
 
-    // 1. Stamverandering (e_ie/o_ue/e_i/u_ue/o_u) — niet in nosotros/vosotros.
+    // 1. Stamverandering (e_ie/o_ue/e_i/u_ue/o_u) — meestal niet in nosotros/vosotros.
     // In het pretérito indefinido geldt de e→i/o→u uitsluitend in 3s en 3p.
-    const vowelChange =
+    // In de subjuntivo presente van -ir-werkwoorden geldt in 1p/2p wél de sterke
+    // stam: dormir → durmamos/durmáis, mentir → mintamos/mintáis, pedir → pidamos.
+    // Bij -ar/-er werkwoorden blijft het juist pensemos/volvamos (zwakke stam).
+    const vowelChangeBase =
       change && ['e_ie', 'o_ue', 'e_i', 'u_ue', 'o_u'].includes(change) ? change : undefined;
+    const subjPresentIrWe =
+      tenseKey === 'subjuntivo_presente' && inf.endsWith('ir') && noChangePerson;
+    const vowelChange =
+      subjPresentIrWe && vowelChangeBase === 'o_ue'
+        ? 'o_u'
+        : subjPresentIrWe && vowelChangeBase === 'e_ie'
+          ? 'e_i'
+          : vowelChangeBase;
     if (vowelChange && !tv && gStem === null) {
       const isIndef = tenseKey === 'indicativo_preterito_indefinido';
       const isSubjPreterito =
         tenseKey === 'subjuntivo_preterito_imperfecto_ra' ||
         tenseKey === 'subjuntivo_preterito_imperfecto_se';
       // In de indefinido geldt de verandering alleen in 3s/3p; in het
-      // subjuntivo imperfecto in alle personen (de vorm komt van de 3p-stam);
-      // elders in alle personen behalve nosotros/vosotros.
+      // subjuntivo imperfecto en in de subjuntivo presente van -ir-werkwoorden
+      // in alle personen; elders in alle personen behalve nosotros/vosotros.
       const onlyThirdPerson = isIndef && (vowelChange === 'e_i' || vowelChange === 'o_u');
       const apply = onlyThirdPerson
         ? person === Person.El || person === Person.Ellos
-        : isSubjPreterito
+        : isSubjPreterito || subjPresentIrWe
           ? true
           : !noChangePerson;
       if (apply) stem = applyStemChange(stem, vowelChange, person);
@@ -1112,22 +1127,32 @@ function explanationFor(
   const isIndef = tense === 'indicativo_preterito_indefinido';
   const isSubjImperfecto = tense.startsWith('subjuntivo_preterito_imperfecto');
   const noChangePerson = person === Person.Nosotros || person === Person.Vosotros;
+  const subjPresentIr = tense === 'subjuntivo_presente' && verb.infinitive.endsWith('ir');
   // Het subjuntivo imperfecto gaat uit van de 3p-stam van het indefinido:
-  // e→i en o→u gelden daar in álle personen, ook nosotros/vosotros.
-  if (change && (isSubjImperfecto || !noChangePerson)) {
+  // e→i en o→u gelden daar in álle personen. In de subjuntivo presente geldt
+  // datzelfde voor -ir-werkwoorden (durmamos, mintamos); bij -ar/-er niet.
+  if (change && (isSubjImperfecto || subjPresentIr || !noChangePerson)) {
     const e_i = isIndef
       ? `Stamverandering e → i in 3s/3p van het pretérito indefinido (${verb.infinitive} → ${stem}${suffix}).`
       : isSubjImperfecto
         ? `Stamverandering e → i in alle personen van het subjuntivo imperfecto, vanuit de 3p-stam (${verb.infinitive} → ${stem}${suffix}).`
-        : `Stamverandering e → i (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`;
+        : subjPresentIr
+          ? `Stamverandering e → i in het subjuntivo presente bij -ir-werkwoorden, ook in nosotros/vosotros (${verb.infinitive} → ${stem}${suffix}).`
+          : `Stamverandering e → i (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`;
     const o_u = isIndef
       ? `Stamverandering o → u in 3s/3p van het pretérito indefinido (${verb.infinitive} → ${stem}${suffix}).`
       : isSubjImperfecto
         ? `Stamverandering o → u in alle personen van het subjuntivo imperfecto, vanuit de 3p-stam (${verb.infinitive} → ${stem}${suffix}).`
-        : `Stamverandering o → u (${verb.infinitive} → ${stem}${suffix}).`;
+        : subjPresentIr
+          ? `Stamverandering o → u in het subjuntivo presente bij -ir-werkwoorden, ook in nosotros/vosotros (${verb.infinitive} → ${stem}${suffix}).`
+          : `Stamverandering o → u (${verb.infinitive} → ${stem}${suffix}).`;
     const map: Record<string, string> = {
-      e_ie: `Stamverandering e → ie (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
-      o_ue: `Stamverandering o → ue (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
+      e_ie: subjPresentIr
+        ? `Stamverandering e → ie in het subjuntivo presente bij -ir-werkwoorden; in nosotros/vosotros e → i (${verb.infinitive} → ${stem}${suffix}).`
+        : `Stamverandering e → ie (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
+      o_ue: subjPresentIr
+        ? `Stamverandering o → ue in het subjuntivo presente bij -ir-werkwoorden; in nosotros/vosotros o → u (${verb.infinitive} → ${stem}${suffix}).`
+        : `Stamverandering o → ue (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
       e_i,
       u_ue: `Stamverandering u → ue (${verb.infinitive} → ${stem}${suffix}). Geldt niet voor nosotros/vosotros.`,
       o_u,

@@ -4,8 +4,8 @@
  *  - CJK-teken vervangen (許可 → toestemming)
  *  - bekende typos fixen
  *  - dubbele entry's dedupliceren (laagste id wint, goed irregularity_type bewaard)
- * Engelse vertalingen worden NIET automatisch vertaald — die gaan naar
- * translations_todo.txt voor handmatige (of AI-)vertaling.
+ * Engelse vertalingen worden NIET automatisch vertaald en blijven dus staan;
+ * scripts/validate.ts meldt ze als waarschuwing voor handmatige correctie.
  *
  * Run:  npx tsx scripts/fix.ts
  *       (maakt eerst een backup: verbs_new.csv.bak)

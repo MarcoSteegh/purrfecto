@@ -1,0 +1,28 @@
+infinitive,tense_key,person,form,note
+hablar,indicativo_presente,1,hablo,controle: regelmatig presente
+ser,indicativo_presente,1,soy,controle: volledig onregelmatig
+lavarse,indicativo_futuro_proximo,1,voy a lavarme,controle: enclitisch pronomen na infinitief
+lavarse,indicativo_futuro_proximo,5,vais a lavaros,fix: r van infinitief blijft staan bij os
+ir,indicativo_futuro_proximo,5,vais a ir,controle: ir + os
+lavarse,imperativo_afirmativo,5,lavaos,controle: imperatief laat de r wél weg
+pedir,subjuntivo_presente,3,pida,controle: e naar i in alle personen
+pedir,subjuntivo_presente,4,pidamos,fix: -ir sterke stam bij nosotros
+pedir,subjuntivo_presente,5,pidáis,fix: -ir sterke stam bij vosotros
+dormir,subjuntivo_presente,3,duerma,controle: o naar ue
+dormir,subjuntivo_presente,4,durmamos,fix: o naar u bij -ir
+dormir,subjuntivo_presente,5,durmáis,fix: o naar u bij -ir
+servir,subjuntivo_presente,4,sirvamos,fix: e naar i bij -ir
+servir,subjuntivo_presente,5,sirváis,fix: e naar i bij -ir
+mentir,subjuntivo_presente,3,mienta,controle: e naar ie bij -ir
+mentir,subjuntivo_presente,4,mintamos,fix: e naar i bij -ir en nosotros
+pensar,subjuntivo_presente,3,piense,controle: -ar e naar ie
+pensar,subjuntivo_presente,4,pensemos,controle: -ar zwakke stam bij nosotros
+pensar,subjuntivo_presente,5,penséis,controle: -ar zwakke stam bij vosotros
+volver,subjuntivo_presente,3,vuelva,controle: -er o naar ue
+volver,subjuntivo_presente,4,volvamos,controle: -er zwakke stam bij nosotros
+volver,subjuntivo_presente,5,volváis,controle: -er zwakke stam bij vosotros
+seguir,subjuntivo_presente,4,sigamos,controle: -guir eigen stamregel
+seguir,subjuntivo_presente,5,sigáis,controle: -guir eigen stamregel
+haber,imperativo_afirmativo,2,,fix: geen imperatief van haber
+haber,imperativo_afirmativo,5,,fix: geen imperatief van haber
+haber,indicativo_presente,1,he,controle: hulpwerkwoord in samengestelde tijden

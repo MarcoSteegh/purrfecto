@@ -37,6 +37,6 @@ Dit is wat je ook zou hosten (bijv. op GitHub Pages of een simpele webserver).
 
 ## Je voortgang
 
-Alles wordt lokaal in je browser opgeslagen (localStorage). Exporteer
-af en toe via **Instellingen → Exporteer voortgang** als je zeker weten
-een backup wilt.
+Alles wordt lokaal in je browser opgeslagen: je voortgang staat in IndexedDB,
+met een begrensde localStorage-cache als terugval. Exporteer af en toe via
+**Instellingen → Exporteer voortgang** als je zeker weten een backup wilt.

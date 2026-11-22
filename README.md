@@ -64,9 +64,9 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (63 tests) |
-| `npm run test:engine` | Draai de standalone conjugatie-engine tests (403 cases) |
-| `npm run audit` | Controleer consistentie van data, tijden en formele regels |
+| `npm run test` | Draai Vitest unit tests (195 tests) |
+| `npm run test:engine` | Draai de standalone conjugatie-engine tests (467 cases) |
+| `npm run audit` | Controleer consistentie van data, tijden, formele regels en de handmatige golden answer key (28 checks) |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run e2e` | Draai Playwright end-to-end tests |
 | `npm run lint` | ESLint op `src/`, `tests/`, `scripts/` en `test-engine.ts` |
@@ -79,11 +79,11 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (63 tests)
-npm run test:engine       # Conjugatie-engine tests (403 cases)
-npm run audit             # Consistentie-audit van data/tijden/regels
-npm run audit:storage     # Opslagfootprint (worst-case ~19 MB → IDB)
-npm run e2e               # Playwright end-to-end tests (29 tests)
+npm run test              # Vitest unit tests (195 tests)
+npm run test:engine       # Conjugatie-engine tests (467 cases)
+npm run audit             # Consistentie-audit van data/tijden/regels + golden key (28 checks)
+npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
+npm run e2e               # Playwright end-to-end tests (59 tests)
 ```
 
 ## Projectstructuur
@@ -92,7 +92,7 @@ npm run e2e               # Playwright end-to-end tests (29 tests)
 conjugato-web/
 ├── public/
 │   ├── content/
-│   │   ├── verbs_new.csv              # 664 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
+│   │   ├── verbs_new.csv              # 667 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
 │   │   ├── example_sentences.csv      # 154 voorbeeldzinnen (waarvan cloze-varianten)
 │   │   └── verbs_new.csv.bak          # backup van werkwoorden
 │   └── Vrolijke Spaanse Kat met Waaier.ico  # app-icoon (kat)
@@ -113,19 +113,23 @@ conjugato-web/
 │   ├── main.ts                        # Init: loadVerbs → loadSentences → buildCards → nextCard
 │   ├── style.css                      # Styling (thema, responsive, toegankelijkheid, animaties)
 │   ├── setupTests.ts                  # DOM + localStorage mock voor Vitest
-│   ├── typing.test.ts                 # Unit tests (9)
-│   ├── storage.test.ts                # Unit tests (20: opslag, migratie, IDB-fallback, import)
-│   ├── cards.test.ts                  # Unit tests (4: kaartopbouw, person-herstel, PRO)
-│   ├── session.test.ts                # Unit tests (5: grading, Again-requeue, transitie)
+│   ├── typing.test.ts                 # Unit tests (24: normalisatie, Levenshtein, accent-sneltoetsen, feedback bij verkeerde wijs)
+│   ├── storage.test.ts                # Unit tests (30: opslag, migratie, IDB-fallback, import, herstelpunt)
+│   ├── cards.test.ts                  # Unit tests (6: kaartopbouw, person-herstel, SR-state, futuro próximo)
+│   ├── session.test.ts                # Unit tests (14: grading, Again-requeue, transitie, stress)
 │   └── engine/
 │       ├── conjugation.ts             # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
+│       ├── conjugation.test.ts        # Unit tests (2: -ir sterke stam in subjuntivo presente + uitleg)
 │       ├── irregular.ts               # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
 │       ├── spacedRepetition.ts        # SM-2 algoritme
-│       └── spacedRepetition.test.ts   # Unit tests (15)
+│       └── spacedRepetition.test.ts   # Unit tests (16)
 ├── scripts/
-│   ├── audit.ts                       # Consistentie-audit van data, tijden en formele regels
-│   └── audit-storage.ts               # Worst-case footprint + opslagbudgetten
-├── test-engine.ts                     # Standalone conjugatie-test (185 cases)
+│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en golden key (28 checks)
+│   ├── audit-storage.ts               # Worst-case footprint + opslagbudgetten (5 checks)
+│   ├── golden_forms.csv               # Handmatige golden answer key (27 kritieke vormen)
+│   ├── goldenForms.ts                 # Loader + checker voor de golden key
+│   └── goldenForms.test.ts            # Unit tests voor de golden key (2)
+├── test-engine.ts                     # Standalone conjugatie-test (467 cases)
 ├── tests/e2e/                         # Playwright end-to-end tests
 ├── .github/workflows/ci.yml           # GitHub Actions CI-pijplijn
 ├── eslint.config.js                   # ESLint flat config
@@ -146,7 +150,7 @@ loadVerbs() → loadSentences() → buildCards() → nextCard() → render() →
 
 1. **loadVerbs**: Haalt `verbs_new.csv` op en parseert naar `Verb[]`
 2. **loadSentences**: Haalt `example_sentences.csv` op en parseert naar `Map<number, ExampleSentence[]>`
-3. **buildCards**: Genereert alle verb × tense × persoon combinaties via `ConjugationEngine`, koppelt zinnen, en slaat SR-state op in `localStorage`
+3. **buildCards**: Genereert alle verb × tense × persoon combinaties via `ConjugationEngine`, koppelt zinnen, en slaat SR-state op in IndexedDB (met een begrensde localStorage-cache)
 4. **nextCard**: Haalt de volgende kaart die aan de beurt is uit de wachtrij (SR-gebaseerd)
 5. **render**: Genereert HTML en bindt event listeners (event delegation)
 
@@ -183,7 +187,7 @@ Grading: Again (0), Hard (1), Good (2), Easy (3).
 - **Migratie**: bij de eerste start na deze versie worden bestaande v2-gegevens uit localStorage en een eventuele oude IDB-backup samengevoegd (`mergeCardMaps`) en naar IndexedDB geschreven. Daarna markeert een `meta`-record de migratie als klaar
 - **Grade-write**: `saveCard()` schrijft alléén de gewijzigde kaart (O(1)); de hele Map wordt alleen bij kaartopbouw/import/reset weggeschreven
 - **Herstel**: bij een opslagfout toont de app een toast met een directe "Exporteer voortgang"-actie. Als IndexedDB onbereikbaar is, blijft er daarnaast een permanente waarschuwing met exportknop bovenaan de app staan
-- **Export/Import**: JSON backup via instellingen (versie 2, inclusief volledige kaarten)
+- **Export/Import**: JSON backup via instellingen (versie 2, met settings, SR-state en lokale inzichten — geen volledige kaarten; die zijn uit de content herleidbaar)
 
 Worst-case: 667 werkwoorden × 34 tijden × 6 personen = 136.068 kaarten ≈ 23,4 MB SR-state (gemeten door `npm run audit:storage`). Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
 
