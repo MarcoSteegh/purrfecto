@@ -85,6 +85,44 @@ describe('refillQueue', () => {
     expect(storage.persistSettings).not.toHaveBeenCalled();
   });
 
+  it('varieert tijd en persoon in de eerste passage van nieuwe kaarten', () => {
+    state.cards = new Map();
+    const persons = [Person.Yo, Person.Tu, Person.El];
+    for (let v = 0; v < 12; v += 1) {
+      for (const tense of [TENSES[0], TENSES[1], TENSES[2]]) {
+        for (const person of persons) {
+          const card = makeCard(v, person);
+          card.key = `${v + 1}:${tense.id}:${person}`;
+          card.tense = tense;
+          state.cards.set(card.key, card);
+        }
+      }
+    }
+
+    refillQueue();
+    const firstPass = state.queue.slice(0, 12);
+
+    // Eén kaart per werkwoord, maar wél een mix van tijden en personen.
+    expect(new Set(firstPass.map((c) => c.verb.id)).size).toBe(12);
+    expect(new Set(firstPass.map((c) => c.person)).size).toBe(3);
+    expect(new Set(firstPass.map((c) => c.tense.id)).size).toBe(3);
+  });
+
+  it('houdt echt vervallen kaarten vóór nieuwe kaarten van hetzelfde werkwoord', () => {
+    state.cards = new Map();
+    const now = Date.now();
+    const overdue = makeCard(0, Person.El);
+    overdue.nextReview = now - 86_400_000;
+    const fresh = makeCard(0, Person.Yo);
+    fresh.nextReview = now + 86_400_000;
+    state.cards.set(overdue.key, overdue);
+    state.cards.set(fresh.key, fresh);
+
+    refillQueue();
+
+    expect(state.queue[0].key).toBe(overdue.key);
+  });
+
   it('roteert hard/hardest over werkwoorden, met behoud van de ranking per werkwoord', () => {
     state.queueFilter = 'hardest';
     state.cards = new Map();

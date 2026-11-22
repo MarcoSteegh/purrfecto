@@ -25,19 +25,41 @@ export const QUEUE_REFILL_SIZE = 200;
 /** Aantal normale kaarten tussen twee herhalingen uit de later-bucket. */
 export const LATER_INTERLEAVE_EVERY = 5;
 
+const byOldestFirst = (a: Card, b: Card): number => a.nextReview - b.nextReview;
+
+/**
+ * Roteer alléén de kaarten met de vroegste gelijke nextReview. Nieuwe kaarten
+ * hebben allemaal dezelfde timestamp; zonder deze rotatie zou de eerste kaart
+ * van elk werkwoord steeds dezelfde combinatie zijn (Presente/yo), zodat je
+ * 200 kaarten lang alleen yo-vormen ziet. Kaarten met een écht verschillende
+ * vervaldatum behouden hun volgorde (oudste eerst).
+ */
+function rotateNewCards(cards: Card[], groupIndex: number, offset: number): Card[] {
+  if (cards.length < 2 || cards[0].nextReview !== cards[1].nextReview) return cards;
+  const firstDue = cards[0].nextReview;
+  let end = 2;
+  while (end < cards.length && cards[end].nextReview === firstDue) end += 1;
+  const shift = (groupIndex + offset) % end;
+  return [...cards.slice(shift, end), ...cards.slice(0, shift), ...cards.slice(end)];
+}
+
 /**
  * Kies een roterende selectie uit `candidates`: één kaart per werkwoord per
  * passage, zodat een refillet niet uitgaat van steeds dezelfde handvol
  * frequentste werkwoorden. Binnen een werkwoord bepaalt `withinGroup` de
  * volgorde (standaard: oudste nextReview eerst; voor `hardest`: zwakste eerst).
- * De cursor leeft in `state.settings` maar wordt weggeschreven via de lokale
- * oefenstaat (`sessionState.ts`), niet via de settings: een rotatie is geen
- * gedeelde voortgang en mag andere tabbladen niet als "verouderd" markeren.
+ * Bij de standaardvolgorde wisselen gelijkwaardige nieuwe kaarten per werkwoord
+ * van tijd/persoon (`mixNewCards`); de SR-volgorde blijft dan intact voor kaarten
+ * met uiteenlopende vervaldatums. De cursor leeft in `state.settings` maar wordt
+ * weggeschreven via de lokale oefenstaat (`sessionState.ts`), niet via de
+ * settings: een rotatie is geen gedeelde voortgang en mag andere tabbladen niet
+ * als "verouderd" markeren.
  */
 function rotatedSelection(
   candidates: Card[],
   limit: number,
-  withinGroup: (a: Card, b: Card) => number = (a, b) => a.nextReview - b.nextReview
+  withinGroup: (a: Card, b: Card) => number = byOldestFirst,
+  mixNewCards = true
 ): Card[] {
   if (candidates.length === 0 || limit <= 0) return [];
   const span = candidates.reduce((m, c) => Math.max(m, c.verb.frequency_rank), 0) + 1;
@@ -49,8 +71,8 @@ function rotatedSelection(
     if (list) list.push(c);
     else groups.set(c.verb.id, [c]);
   }
-  const ordered = [...groups.values()]
-    .map((cards) => cards.sort(withinGroup))
+  const ranked = [...groups.values()]
+    .map((cards) => [...cards].sort(withinGroup))
     .sort((a, b) => {
       const ra = (a[0].verb.frequency_rank + offset) % span;
       const rb = (b[0].verb.frequency_rank + offset) % span;
@@ -58,6 +80,9 @@ function rotatedSelection(
       // Bij gelijke rank de CSV-volgorde (verb-id) aanhouden, zoals voorheen.
       return a[0].verb.id - b[0].verb.id;
     });
+  const ordered = mixNewCards
+    ? ranked.map((cards, index) => rotateNewCards(cards, index, offset))
+    : ranked;
 
   const result: Card[] = [];
   for (let pass = 0; result.length < limit; pass++) {
@@ -136,10 +161,13 @@ export function refillQueue(): void {
   // ranking bínnen een werkwoord. Zo komen niet steeds dezelfde 200 zwakste
   // kaarten terug, maar blijft de volgorde per werkwoord betekenisvol.
   if (state.queueFilter === 'hard' || state.queueFilter === 'hardest') {
+    // Bij hard/hardest blijft de ranking (zwakste respectievelijk oudste
+    // eerst) leidend: daar mag geen tijd/persoon-mix doorheen lopen.
     state.queue = rotatedSelection(
       candidates,
       limit,
-      state.queueFilter === 'hardest' ? byHardest : (a, b) => a.nextReview - b.nextReview
+      state.queueFilter === 'hardest' ? byHardest : byOldestFirst,
+      false
     );
     return;
   }

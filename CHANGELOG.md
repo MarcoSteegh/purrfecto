@@ -32,14 +32,15 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Een corrupte `localStorage`-cache met kaarten wordt niet langer stilzwijgend genegeerd: lees- en formaatfouten gaan naar de centrale opslaghandler, en losse ongeldige elementen worden overgeslagen zonder de geldige kaarten te verliezen.
 - Het bereikte dagdoel wordt betrouwbaar aangekondigd via de permanente live region ("Dagdoel gehaald! 🎉 Sessie klaar…"). De zichtbare tekst in de voortgangsbalk is geen `aria-live` meer: een live region die al gevuld wordt ingevoegd, wordt door screenreaders vaak overgeslagen.
 - Als IndexedDB onbereikbaar is, zie je een permanente waarschuwing met een **Exporteer voortgang**-knop. Voorheen was de fallback naar localStorage alleen in een kortstondige toast en in de dev-diagnose zichtbaar, waardoor je kon denken dat je voortgang nog veilig in IndexedDB stond.
+- De eerste kaarten van een sessie variëren nu van tijd en persoon. Door de round-robin per werkwoord kreeg je eerst 200 keer dezelfde combinatie (Presente/yo) omdat alle nieuwe kaarten dezelfde `nextReview` hebben; gelijkwaardige nieuwe kaarten roteren nu per werkwoord. Kaarten met een echt verschillende vervaldatum blijven "oudste eerst", en `hard`/`hardest` houden hun ranking.
 
 ### Toegevoegd
 
 - `tsconfig.json` type-checkt nu ook `scripts/`, `tests/` en de Vite-/Playwright-configs. Daarbij zijn latente typefouten opgelost (een onbekende Playwright-optie, een dubbel `key`-veld in de storage-audit, een ongebruikte variabele en het grade-type van de e2e-helper).
 - De uitleg bij `haber` noemt nu `hay` ("er is/er zijn") en `hay que + infinitief` ("men moet …"); de formele regels voor het subjuntivo noemen triggers als `espero que`, `para que`, `ojalá` en `si`.
 - Een antwoord in de verkeerde wijs (bijvoorbeeld `habla` waar `hable` verwacht wordt) krijgt "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". De melding gaat ook via de live region en overleeft een herladen.
-- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (176 unit-tests totaal).
-- Regressietests voor ontbrekende/corrupte undo-metadata, backups zonder objectvorm of met ongeldige `exportedAt`, een corrupte of gemengde kaartencache, de dagdoelaankondiging (unit + e2e) en het fallback-signaal met een geblokkeerde IndexedDB (unit + e2e).
+- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (178 unit-tests totaal).
+- Regressietests voor ontbrekende/corrupte undo-metadata, backups zonder objectvorm of met ongeldige `exportedAt`, een corrupte of gemengde kaartencache, de dagdoelaankondiging (unit + e2e), het fallback-signaal met een geblokkeerde IndexedDB (unit + e2e) en de wachtrijmix van tijd/persoon (unit + e2e).
 
 ## [0.3.0] - 2026-11-21
 

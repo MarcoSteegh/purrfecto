@@ -95,7 +95,7 @@ src/
 ├── data.test.ts       # Unit tests (data-consistentie)
 ├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
 ├── sessionState.test.ts # Unit tests (herstel van oefenstaat, later-bucket, dagwissel)
-├── queue.test.ts      # Unit tests (wachtrijrotatie, later-bucket, overgangssnelheid)
+├── queue.test.ts      # Unit tests (wachtrijrotatie, tijd/persoon-mix, later-bucket, overgangssnelheid)
 ├── settingsUpdate.test.ts # Unit tests (coalescing van settings-writes en kaartopbouw)
 ├── idbQueue.test.ts   # Unit tests (geserialiseerde IndexedDB-writes)
 ├── importLimits.test.ts # Unit tests (importlimieten en normalisatie)
@@ -348,7 +348,12 @@ Dat geldt inmiddels ook voor `hard`/`hardest`: binnen een werkwoord blijft de
 ranking behouden (zwakste eerst / oudste `nextReview` eerst), maar de volgorde
 van werkwoorden roteert mee. Daarbij verschuift de bewaarde `queueRotation`-
 cursor, zodat een volgende vulling niet telkens uit dezelfde frequentste of
-zwakste werkwoorden komt. De cursor staat in de lokale oefenstaat
+zwakste werkwoorden komt. Nieuwe kaarten hebben allen dezelfde `nextReview`;
+`rotateNewCards()` draait dat gelijkwaardige blok per werkwoord op basis van de
+werkwoordindex en de cursor. De eerste passage bevat daardoor een mix van tijden
+en personen in plaats van 200× Presente/yo. Kaarten met uiteenlopende
+vervaldatums behouden de volgorde "oudste eerst"; bij `hard`/`hardest` wordt de
+ranking niet geroteerd. De cursor staat in de lokale oefenstaat
 (`conjugato.sessionState`), niet in de gedeelde settings: een rotatie is geen
 remote write.
 
@@ -553,7 +558,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 176 tests
+### Vitest (unit tests) — 178 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
@@ -567,7 +572,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/sessionState.test.ts` — 12 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding en wrongMood-feedback)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
 - `src/formalRules.test.ts` — 3 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto)
-- `src/queue.test.ts` — 10 tests (wachtrijrotatie, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid)
+- `src/queue.test.ts` — 12 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
@@ -593,7 +598,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 53 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 54 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

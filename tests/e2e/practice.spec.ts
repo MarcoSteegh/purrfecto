@@ -127,4 +127,23 @@ test.describe('Toetsenbordsneltoetsen', () => {
 
     expect(errors).toHaveLength(0);
   });
+
+  test('de eerste kaarten variëren van tijd en persoon', async ({ page }) => {
+    // Ruim dagdoel, anders verschijnt na 10 antwoorden de samenvatting.
+    await openSettings(page);
+    await page.locator('#set-goal').fill('50');
+    await page.locator('#set-goal').press('Enter');
+    await closeSettingsAndReturn(page);
+
+    const tenses = new Set<string>();
+    const persons = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      tenses.add((await page.locator('.tense').innerText()).trim());
+      persons.add((await page.locator('.person').innerText()).trim());
+      await gradeCard(page, 3);
+    }
+
+    expect(tenses.size).toBeGreaterThan(1);
+    expect(persons.size).toBeGreaterThan(1);
+  });
 });
