@@ -6,8 +6,11 @@ import * as storage from './storage';
 import { localDateKey, recordGradeActivity, recordSessionStart } from './insights';
 import { isBlockedByRemoteChange } from './tabSync';
 import { announce } from './liveRegion';
+import { startActiveTracking, stopActiveTracking } from './activeTime';
 
 export function startSession(): void {
+  // Flush eventuele actieve tijd van een vorige sessie vóórdat we die vervangen.
+  stopActiveTracking();
   state.session = {
     answered: 0,
     correct: 0,
@@ -16,10 +19,12 @@ export function startSession(): void {
     good: 0,
     easy: 0,
     startedAt: Date.now(),
+    activeMs: 0,
     goalExtensions: 0,
   };
   state.showSummaryView = false;
   recordSessionStart();
+  startActiveTracking();
 }
 
 /**
@@ -74,6 +79,8 @@ function updateStreak(): void {
 }
 
 export function showSummary(): void {
+  // De samenvatting is een pauze: de laatste seconden tellen mee, daarna stopt de klok.
+  stopActiveTracking();
   state.showSummaryView = true;
   renderSafe();
   const answered = state.session?.answered ?? 0;
@@ -92,6 +99,7 @@ export function continueSession(): void {
   } else {
     state.session.goalExtensions += 1;
     state.showSummaryView = false;
+    startActiveTracking();
   }
   nextCard();
 }

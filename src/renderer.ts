@@ -12,6 +12,7 @@ import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { ACCENT_KEYS } from './accents';
 import { getUndoMeta } from './dataSafety';
 import { isFallbackStorage } from './storage';
+import { formatActiveTime } from './activeTime';
 
 export function personEs(p: Person): string {
   return {
@@ -340,7 +341,7 @@ function renderPractice(): string {
     // `correct` telt alles behalve Again (ook Hard én geslaagde later-kaarten).
     // De noemer is het totaal aantal beoordelingen, niet alleen het dagdoel.
     const pct = sessionAccuracyPercent(s.correct, s.again);
-    const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
+    const active = formatActiveTime(s.activeMs);
     const stars = pct >= 90 ? '🌟🌟🌟' : pct >= 70 ? '🌟🌟' : pct >= 50 ? '🌟' : '💪';
     return `<div class="card summary">
       ${mascots.celebrating}
@@ -349,7 +350,7 @@ function renderPractice(): string {
       <div class="statgrid">
         <div class="stat"><b>${s.answered}</b><span>voor je doel</span></div>
         <div class="stat"><b>${pct}%</b><span>juist</span></div>
-        <div class="stat"><b>${mins}</b><span>minuten</span></div>
+        <div class="stat"><b>${active}</b><span>actief geoefend</span></div>
         <div class="stat"><b>${s.again}</b><span>× opnieuw</span></div>
       </div>
       <div class="grades">
@@ -763,6 +764,7 @@ function renderStats(): string {
   // Trends: dagelijkse activiteit, inclusief lege dagen, met de zwakke dagen
   // zichtbaar als balken. Alleen lokaal verzameld; niets wordt verstuurd.
   const activity = getDailyActivity(14);
+  const activeToday = formatActiveTime(activity[activity.length - 1]?.activeMs ?? 0);
   const maxAnswered = Math.max(1, ...activity.map((d) => d.answered));
   const last7 = activity.slice(-7);
   const weekAnswered = last7.reduce((sum, d) => sum + d.answered, 0);
@@ -836,6 +838,7 @@ function renderStats(): string {
     <p class="muted">Alleen op dit apparaat; niets wordt verstuurd. Ze gaan alléén mee als je deze statistieken exporteert.</p>
     <div class="statgrid">
       <div class="stat"><b>${timeToFirstCard}</b><span>tijd tot eerste kaart</span></div>
+      <div class="stat"><b>${activeToday}</b><span>oefentijd vandaag</span></div>
       <div class="stat"><b>${insights.sessionsStarted}</b><span>sessies gestart</span></div>
       <div class="stat"><b>${insights.sessionsEnded}</b><span>sessies beëindigd</span></div>
       <div class="stat stat-text"><b>${escapeHtml(lastSession)}</b><span>laatste sessie</span></div>

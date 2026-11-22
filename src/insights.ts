@@ -21,6 +21,8 @@ export interface DailyActivity {
   again: number;
   /** Gestarte sessies van die dag. */
   sessions: number;
+  /** Actieve oefentijd van die dag in ms (zonder pauzes). */
+  activeMs: number;
 }
 
 export interface DailyActivityPoint extends DailyActivity {
@@ -94,6 +96,7 @@ export function parseInsights(value: unknown): LocalInsights | null {
         correct: nonNegativeCount(entry.correct),
         again: nonNegativeCount(entry.again),
         sessions: nonNegativeCount(entry.sessions),
+        activeMs: nonNegativeCount(entry.activeMs),
       };
     }
   }
@@ -139,6 +142,7 @@ function addDaily(key: string, update: (day: DailyActivity) => void): void {
     correct: 0,
     again: 0,
     sessions: 0,
+    activeMs: 0,
   };
   update(day);
   insights.dailyActivity[key] = day;
@@ -216,6 +220,14 @@ export function recordGradeActivity(grade: Grade): void {
   });
 }
 
+/** Tel actieve oefentijd voor vandaag. Gebufferd, net als de beoordelingen. */
+export function recordActiveTime(ms: number): void {
+  if (!Number.isFinite(ms) || ms <= 0) return;
+  addDaily(localDateKey(), (day) => {
+    day.activeMs += ms;
+  });
+}
+
 export function recordSessionStart(): void {
   const insights = load();
   insights.sessionsStarted += 1;
@@ -263,7 +275,7 @@ export function getDailyActivity(days = 14): DailyActivityPoint[] {
     const date = new Date(today);
     date.setDate(today.getDate() - offset);
     const key = localDateKey(date);
-    const day = activity[key] ?? { answered: 0, correct: 0, again: 0, sessions: 0 };
+    const day = activity[key] ?? { answered: 0, correct: 0, again: 0, sessions: 0, activeMs: 0 };
     result.push({ date: key, ...day });
   }
   return result;

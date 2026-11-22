@@ -97,6 +97,7 @@ describe('herstelbare oefenstaat', () => {
       good: 1,
       easy: 1,
       startedAt: Date.now(),
+      activeMs: 0,
       goalExtensions: 1,
     };
 
@@ -215,6 +216,7 @@ describe('herstelbare oefenstaat', () => {
       good: 3,
       easy: 1,
       startedAt: Date.now(),
+      activeMs: 0,
       goalExtensions: 1,
     };
     state.showSummaryView = false;
@@ -280,6 +282,7 @@ describe('herstelbare oefenstaat', () => {
       good: 2,
       easy: 2,
       startedAt: Date.now(),
+      activeMs: 0,
       goalExtensions: 0,
     };
     saveSessionState();
@@ -332,6 +335,7 @@ describe('herstelbare oefenstaat', () => {
       good: 280,
       easy: 10,
       startedAt: Date.now(),
+      activeMs: 0,
       goalExtensions: 2,
     };
 

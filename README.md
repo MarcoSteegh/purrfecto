@@ -64,7 +64,7 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (195 tests) |
+| `npm run test` | Draai Vitest unit tests (203 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (467 cases) |
 | `npm run audit` | Controleer consistentie van data, tijden, formele regels en de handmatige golden answer key (28 checks) |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
@@ -79,7 +79,7 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (195 tests)
+npm run test              # Vitest unit tests (203 tests)
 npm run test:engine       # Conjugatie-engine tests (467 cases)
 npm run audit             # Consistentie-audit van data/tijden/regels + golden key (28 checks)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
@@ -107,6 +107,9 @@ conjugato-web/
 │   ├── cards.ts                       # Werkwoorden laden, kaarten bouwen, zinnen koppelen
 │   ├── queue.ts                       # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
 │   ├── session.ts                     # Sessie-statistieken
+│   ├── activeTime.ts                   # Actieve oefentijd (heartbeat, idle-drempel, cap, pauzes)
+│   ├── insights.ts                     # Lokale inzichten: sessies, dagactiviteit, actieve oefentijd
+│   ├── sessionState.ts                 # Herstelbare oefenstaat (wachtrij, tellers, actieve tijd)
 │   ├── typing.ts                      # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 │   ├── renderer.ts                    # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
 │   ├── events.ts                      # Event delegation, keyboard handlers, import/export, offline-status

@@ -94,6 +94,8 @@ src/
 ├── cards.test.ts      # Unit tests (kaartopbouw, person-herstel)
 ├── data.test.ts       # Unit tests (data-consistentie)
 ├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
+├── activeTime.ts      # Actieve oefentijd: heartbeat, idle-drempel, cap, pauzes en formattering
+├── activeTime.test.ts # Unit tests (actieve tijd, idle, cap, pauzes, dagelijkse aggregatie)
 ├── sessionState.test.ts # Unit tests (herstel van oefenstaat, later-bucket, dagwissel)
 ├── queue.test.ts      # Unit tests (wachtrijrotatie, tijd/persoon-mix, later-bucket, overgangssnelheid)
 ├── settingsUpdate.test.ts # Unit tests (coalescing van settings-writes en kaartopbouw)
@@ -138,11 +140,12 @@ tests/e2e/            # Playwright end-to-end tests (o.a. outcomes.spec.ts)
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
 | `settingsUpdate.ts` | Eén asynchroon updatepad voor instellingen; coalescet persist en kaartopbouw | `state.ts`, `storage.ts`, `cards.ts`, `queue.ts`, `renderer.ts`, `tabSync.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
-| `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts`, `storageErrors.ts` |
+| `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen), inclusief actieve oefentijd | `types.ts`, `state.ts`, `storageErrors.ts` |
+| `activeTime.ts` | Actieve oefentijd meten (5 s tick, 45 s idle-drempel, 30 s cap), pauzeren bij samenvatting/verborgen tab/navigatie en formatteren | `state.ts`, `insights.ts` |
 | `storageErrors.ts` | Centrale, gedempte opslagfoutmelding en eerlijke fouttekst | — |
 | `queue.ts` | Wachtrij met vaste buffer (200), rotatie, later-interleave, grading, SR-opslag, persistente focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts`, `tabSync.ts`, `liveRegion.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel, met direct herstel in de oefenview | `state.ts` |
-| `session.ts` | Sessie-statistieken, vaste doel-top-up bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts`, `tabSync.ts`, `liveRegion.ts` |
+| `session.ts` | Sessie-statistieken, vaste doel-top-up bij `Verder oefenen`, start/stop actieve tijd | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts`, `activeTime.ts`, `tabSync.ts`, `liveRegion.ts` |
 | `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, focus-selectie, huidige kaart en tellers | `state.ts`, `insights.ts`, `storageErrors.ts` |
 | `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
 | `dialog.ts` | Native `<dialog>` met preview, Escape/Annuleren en bevestigen | — |
@@ -483,20 +486,28 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Oefenstaat bij herladen
 
 - `queueFilter` zit nu in `UserSettings` (met default `due`) en wordt door `initState()` naar `state.queueFilter` gespiegeld; obsolete of corrupte waarden worden bij migratie teruggezet naar `due`
-- `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue` en de actieve `focusCardKeys`, plus huidige kaart, sessietellers (incl. `goalExtensions`), `sinceLaterCard`, onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
+- `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue` en de actieve `focusCardKeys`, plus huidige kaart, sessietellers (incl. `goalExtensions` en `activeMs`), `sinceLaterCard`, onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
 - `saveSessionState()` wordt aangeroepen bij elke kaartwissel, direct na een grade en bij `visibilitychange`/`pagehide`. Tijdens een grade-transitie wordt de huidige kaart als `null` bewaard, zodat een reload geen reeds beoordeelde kaart opnieuw toont.
 - `restoreSessionState()` draait ná `buildCards()`; onbekende/ dubbele sleutels worden genegeerd. Alleen als er geen herstelde kaart of samenvatting is, roept `main.ts` nog `nextCard()` aan.
 - Op een andere lokale dag blijven wachtrij, later-bucket en focus-selectie behouden, maar starten sessietellers, `sinceLaterCard`, typtekst en samenvatting weer bij nul. Reset en import wissen de opgeslagen oefenstaat.
 
 ### Lokale inzichten
 
-- `src/insights.ts` bewaart `conjugato.insights` in localStorage: `appStartedAt`, `timeToFirstCardMs`, `viewCounts`, `sessionsStarted`, `sessionsEnded`, `lastSessionEndedIn`, `lastSessionAnswered`, `lastActivityAt` en `dailyActivity` (beoordelingen/juist/opnieuw/sessies per lokale `YYYY-MM-DD`)
+- `src/insights.ts` bewaart `conjugato.insights` in localStorage: `appStartedAt`, `timeToFirstCardMs`, `viewCounts`, `sessionsStarted`, `sessionsEnded`, `lastSessionEndedIn`, `lastSessionAnswered`, `lastActivityAt` en `dailyActivity` (beoordelingen/juist/opnieuw/sessies/actieve oefentijd per lokale `YYYY-MM-DD`)
 - `markAppStart()` vóór `initState()`, `markFirstCard()` nadat de eerste kaart is gerenderd (via `nextCard()` of de herstelde staat); audio-preload gebeurt daarna (lagere TBT)
 - `recordView()` wordt aangeroepen bij echte view-navigatie; `recordSessionStart()` in `startSession()`; `recordSessionEnd()` één keer bij `visibilitychange`/`pagehide`
 - `recordGradeActivity()` telt beoordelingen in-memory; `flushInsights()` schrijft gebundeld weg en ruimt op tot 30 dagen. Flush gebeurt bij het renderen van de statistieken, bij het verlaten van de pagina en vóór de stats- en backup-export — dus geen localStorage-write per kaart.
 - `getDailyActivity(days)` vult lege dagen aan met nullen; `getInsights()` geeft een diepe kopie zodat callers de interne state niet kunnen muteren
 - `resetInsights()` wordt aangeroepen bij “Reset voortgang”; corrupte of ontoegankelijke localStorage breekt de app niet
 - Er zijn geen netwerkverzoeken, geen accounts en geen koppeling aan andere data; weergave in `renderStats()` en deelname via stats-export zijn expliciet
+
+### Actieve oefentijd
+
+- De oude weergave toonde `Math.max(1, round((Date.now() - startedAt) / 60000))` — kloktijd sinds sessiestart, inclusief inactiviteit. Dat is vervangen door **actieve oefentijd**: alleen de tijd waarin de gebruiker recent actief is in de oefenview telt mee.
+- `src/activeTime.ts` gebruikt een heartbeat van 5 s (`ACTIVE_TICK_MS`). Elke tick schrijft het verstrekken actieve interval weg naar `SessionStats.activeMs` én naar `DailyActivity.activeMs` (via de gebufferde `recordActiveTime()` in `insights.ts`).
+- De klok begint pas bij de eerste interactie (`pointerdown`, `keydown`, `input`) na sessiestart of na een pauze. Na `ACTIVE_IDLE_MS` (45 s) zonder interactie stopt het interval; nieuwe interactie start een nieuw interval zonder de pauze mee te tellen. Een enkele delta is begrensd tot `ACTIVE_MAX_DELTA_MS` (30 s), zodat een wake-up of achterstallige tick niet uit de hand loopt.
+- De meting stopt (met flush van de laatste seconden) bij de samenvatting, bij navigatie weg van `practice`, bij een verborgen tab (`visibilitychange`) en bij `pagehide`; bij terugkeer naar de oefenview herstart ze. De opgebouwde tijd zit in de sessie-snapshot, dus herladen behoudt de tijd van vóór de herlading.
+- `formatActiveTime()` toont seconden onder een minuut, minuten onder een uur en `u`/`min` daarboven. De UI toont `actief geoefend` in de sessie-samenvatting en `oefentijd vandaag` in de lokale inzichten. Omdat `exportStats()` `getInsights()` gebruikt, gaat `activeMs` automatisch mee in de statistiekexport.
 
 ### Foutafhandeling
 
@@ -567,7 +578,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 195 tests
+### Vitest (unit tests) — 203 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 24 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
@@ -578,6 +589,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/data.test.ts` — 7 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
 - `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
+- `src/activeTime.test.ts` — 8 tests (tellen pas na eerste interactie, idle-drempel, herstart zonder pauze, cap op grote sprong, stoppen, dagelijkse aggregatie, pauzeren bij navigatie en formattering)
 - `src/sessionState.test.ts` — 13 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding, wrongMood-feedback en stress-herstel van 300 kaarten/320 antwoorden)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
 - `src/formalRules.test.ts` — 4 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto, futuro próximo met statische tabel, inclusief `vais a lavaros`)

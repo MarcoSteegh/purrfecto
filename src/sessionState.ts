@@ -55,6 +55,7 @@ function normalizeSession(value: unknown, now: number): SessionStats | null {
     easy: nonNegativeInt(raw.easy),
     startedAt:
       typeof raw.startedAt === 'number' && Number.isFinite(raw.startedAt) ? raw.startedAt : now,
+    activeMs: nonNegativeInt(raw.activeMs),
     goalExtensions: nonNegativeInt(raw.goalExtensions),
   };
 }

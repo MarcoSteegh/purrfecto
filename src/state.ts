@@ -15,6 +15,8 @@ export interface SessionStats {
   good: number;
   easy: number;
   startedAt: number;
+  /** Actieve oefentijd in ms (pauzes en een verborgen tab tellen niet mee). */
+  activeMs: number;
   /** Aantal extra doel-rondes na "Verder oefenen"; tellers blijven behouden. */
   goalExtensions: number;
 }

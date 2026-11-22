@@ -18,6 +18,7 @@ import { accentFromKeyboard, insertAccent } from './accents';
 import { confirmAction } from './dialog';
 import { assertImportSize } from './storageFootprint';
 import { isBlockedByRemoteChange } from './tabSync';
+import { syncActiveTracking } from './activeTime';
 import {
   createUndoSnapshot,
   currentSummary,
@@ -148,6 +149,7 @@ function bindDelegatedEvents(): void {
     if (viewBtn) {
       state.view = viewBtn.getAttribute('data-view') as View;
       recordView(state.view);
+      syncActiveTracking();
       if (state.view === 'practice' && !state.current) {
         nextCard();
       } else {

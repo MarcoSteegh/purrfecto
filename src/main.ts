@@ -13,6 +13,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
 import { flushInsights, markAppStart, markFirstCard, recordSessionEnd } from './insights';
 import { restoreSessionState, saveSessionState } from './sessionState';
+import { stopActiveTracking, syncActiveTracking } from './activeTime';
 import {
   hasRemoteChange,
   initTabSync,
@@ -105,6 +106,8 @@ const updateSW = registerSW({
 // Lokale inzichten: één sessie-einde per pagina, ook bij tab-sluiten/pagehide.
 // Daarbij ook de gebufferde dagactiviteit wegschrijven (geen write per kaart).
 function flushOnExit(): void {
+  // Werk de actieve tijd bij vóórdat de snapshot wordt weggeschreven.
+  stopActiveTracking();
   // Een verouderd tabblad mag bij het sluiten geen stale snapshot terugschrijven.
   if (hasRemoteChange()) return;
   recordSessionEnd(state.view, state.session?.answered ?? 0);
@@ -112,7 +115,11 @@ function flushOnExit(): void {
   saveSessionState();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushOnExit();
+  if (document.visibilityState === 'hidden') {
+    flushOnExit();
+  } else {
+    syncActiveTracking();
+  }
 });
 window.addEventListener('pagehide', flushOnExit);
 
@@ -129,6 +136,9 @@ async function init(): Promise<void> {
     // overschreven; alleen renderen als er al een zichtbare staat is.
     if (state.current || state.showSummaryView) renderSafe();
     else nextCard();
+    // Een herstelde oefensessie meet pas vanaf de eerste interactie; start de
+    // tracking dus ook bij het laden, niet pas bij de eerste navigatie.
+    syncActiveTracking();
     markFirstCard();
     // Audio is niet nodig voor de eerste kaart; uitstellen verlaagt de TBT.
     if (state.settings.audioEnabled) void preloadEspeak();

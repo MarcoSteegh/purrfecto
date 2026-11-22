@@ -11,7 +11,10 @@ import { gradeCurrent } from './queue';
 import { cancelGradeTransition, GRADE_ANIMATION_MS } from './transition';
 import { TENSES } from './data';
 import { getInsights, localDateKey, resetInsights } from './insights';
+import { stopActiveTracking } from './activeTime';
 import { Card, DEFAULT_SETTINGS, Grade, Person } from './types';
+
+afterEach(() => stopActiveTracking());
 
 function makeCard(overrides: Partial<Card> = {}): Card {
   return {
@@ -118,6 +121,7 @@ describe('showSummary', () => {
       good: 5,
       easy: 0,
       startedAt: Date.now(),
+      activeMs: 0,
       goalExtensions: 0,
     };
     state.showSummaryView = false;
@@ -177,6 +181,7 @@ describe('continueSession', () => {
       good: 300,
       easy: 0,
       startedAt: Date.now(),
+      activeMs: 0,
       goalExtensions: 2,
     };
     expect(dailyGoalTarget()).toBe(320);
@@ -197,6 +202,7 @@ describe('continueSession', () => {
       good: 300,
       easy: 0,
       startedAt: Date.now(),
+      activeMs: 0,
       goalExtensions: 0,
     };
 
