@@ -4,7 +4,7 @@ import { nextCard } from './queue';
 import { renderSafe } from './renderer';
 import * as storage from './storage';
 import { localDateKey, recordGradeActivity, recordSessionStart } from './insights';
-import { hasRemoteChange } from './tabSync';
+import { isBlockedByRemoteChange } from './tabSync';
 import { announce } from './liveRegion';
 
 export function startSession(): void {
@@ -86,7 +86,7 @@ export function showSummary(): void {
  * samenvatting tonen.
  */
 export function continueSession(): void {
-  if (hasRemoteChange()) return;
+  if (isBlockedByRemoteChange()) return;
   if (!state.session) {
     startSession();
   } else {

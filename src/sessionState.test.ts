@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { localDateKey } from './insights';
+import {
+  resetStorageErrorHandler,
+  resetStorageErrorReports,
+  setStorageErrorHandler,
+} from './storageErrors';
 import { clearSessionState, restoreSessionState, saveSessionState } from './sessionState';
 import { state } from './state';
 import { TENSES } from './data';
@@ -69,6 +74,8 @@ describe('herstelbare oefenstaat', () => {
   afterEach(() => {
     vi.useRealTimers();
     localStorage.clear();
+    resetStorageErrorHandler();
+    resetStorageErrorReports();
   });
 
   it('bewaart wachtrij, later-bucket, huidige kaart en sessietellers', () => {
@@ -149,6 +156,41 @@ describe('herstelbare oefenstaat', () => {
     expect(state.settings.queueRotation).toBe(7);
   });
 
+  it('bewaart de focus-selectie en de interleave-teller over een herladen', () => {
+    state.focusCardKeys = new Set(['1:1:1', '2:1:2', 'bestaat-niet']);
+    state.sinceLaterCard = 4;
+
+    saveSessionState();
+    expect(snapshot().focusCardKeys).toEqual(['1:1:1', '2:1:2', 'bestaat-niet']);
+    expect(snapshot().sinceLaterCard).toBe(4);
+
+    state.focusCardKeys = null;
+    state.sinceLaterCard = 0;
+    restoreSessionState();
+    expect([...(state.focusCardKeys ?? [])]).toEqual(['1:1:1', '2:1:2']);
+    expect(state.sinceLaterCard).toBe(4);
+  });
+
+  it('meldt een quota-fout bij het opslaan van de oefenstaat', () => {
+    const handler = vi.fn();
+    resetStorageErrorReports();
+    setStorageErrorHandler(handler);
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    saveSessionState();
+
+    expect(handler).toHaveBeenCalledWith(
+      'Oefenstaat opslaan mislukt (quota?)',
+      expect.any(Error),
+      'localstorage'
+    );
+    setItem.mockRestore();
+    resetStorageErrorHandler();
+    resetStorageErrorReports();
+  });
+
   it('behoudt extra doel-rondes na herladen', () => {
     state.settings.dailyGoal = 5;
     state.session = {
@@ -172,7 +214,7 @@ describe('herstelbare oefenstaat', () => {
     expect(state.session).toMatchObject({ answered: 5, goalExtensions: 1 });
     expect(state.showSummaryView).toBe(false); // doel is nu 10, niet 5
 
-    state.session!.answered = 10;
+    state.session!.answered = 15; // doel 5 + top-up 10
     state.showSummaryView = true;
     saveSessionState();
     state.session = null;

@@ -18,33 +18,16 @@ const CARDS_KEY = 'conjugato.cards';
 const QUEUE_FILTERS: QueueFilter[] = ['due', 'all', 'hard', 'hardest'];
 
 // ── Centrale opslagfoutmelding ──
-// Alle vangsten in deze module melden via dezelfde handler. De app kan die
-// handler vervangen door een UI-toast; tests kunnen hem resetten.
-export type StorageErrorKind = 'localstorage' | 'indexeddb' | 'unknown';
-
-type StorageErrorHandler = (context: string, err: unknown, kind: StorageErrorKind) => void;
-
-const defaultStorageErrorHandler: StorageErrorHandler = (context, err) => {
-  console.error(`[Purrfecto] ${context}:`, err);
-};
-
-let storageErrorHandler: StorageErrorHandler = defaultStorageErrorHandler;
-
-export function setStorageErrorHandler(handler: StorageErrorHandler): void {
-  storageErrorHandler = handler;
-}
-
-export function resetStorageErrorHandler(): void {
-  storageErrorHandler = defaultStorageErrorHandler;
-}
-
-export function reportStorageError(
-  context: string,
-  err: unknown,
-  kind: StorageErrorKind = 'unknown'
-): void {
-  storageErrorHandler(context, err, kind);
-}
+// De handler staat in een eigen module zodat ook inzichten en oefenstaat hem
+// kunnen gebruiken. Hier opnieuw geëxporteerd voor de bestaande callers.
+import { reportStorageError } from './storageErrors';
+export {
+  reportStorageError,
+  setStorageErrorHandler,
+  resetStorageErrorHandler,
+  type StorageErrorHandler,
+  type StorageErrorKind,
+} from './storageErrors';
 
 // ── IndexedDB configuratie (primaire opslag) ──
 const IDB_NAME = 'purrfecto-backup';

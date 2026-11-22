@@ -9,7 +9,7 @@ vi.mock('./storage', () => ({
 
 import * as storage from './storage';
 import { state } from './state';
-import { QUEUE_REFILL_SIZE, refillQueue } from './queue';
+import { LATER_INTERLEAVE_EVERY, QUEUE_REFILL_SIZE, nextCard, refillQueue } from './queue';
 import { scheduleGradeTransition } from './transition';
 import { TENSES } from './data';
 import { Card, DEFAULT_SETTINGS, Person, Verb } from './types';
@@ -85,16 +85,28 @@ describe('refillQueue', () => {
     expect(storage.persistSettings).not.toHaveBeenCalled();
   });
 
-  it('laat hard/hardest als expliciete ranking ongeroteerd', () => {
+  it('roteert hard/hardest over werkwoorden, met behoud van de ranking per werkwoord', () => {
     state.queueFilter = 'hardest';
-    const card = state.cards.get('1:1:1')!;
-    state.cards.set(card.key, { ...card, totalIncorrect: 3 });
+    state.cards = new Map();
+    // Meer dan QUEUE_REFILL_SIZE werkwoorden, anders is rotatie niet zichtbaar.
+    for (let v = 0; v < 260; v++) {
+      const card = makeCard(v, 1);
+      state.cards.set(card.key, { ...card, totalCorrect: 1, totalIncorrect: 3 });
+    }
+    const veryWeak = makeCard(0, 2);
+    state.cards.set(veryWeak.key, { ...veryWeak, totalCorrect: 0, totalIncorrect: 9 });
+
     refillQueue();
-    const firstKey = state.queue[0].key;
+    // Binnen werkwoord 1 staat de zwakste kaart voorop.
+    expect(state.queue[0].key).toBe(veryWeak.key);
+    const firstVerb = state.queue[1].verb.id;
     const rotation = state.settings.queueRotation;
+
+    state.queue = [];
     refillQueue();
-    expect(state.queue[0].key).toBe(firstKey);
-    expect(state.settings.queueRotation).toBe(rotation);
+    expect(state.queue[0].verb.id).not.toBe(firstVerb);
+    expect(state.settings.queueRotation).not.toBe(rotation);
+    expect(storage.persistSettings).not.toHaveBeenCalled();
   });
 
   it('sluit kaarten uit die al in de later-bucket zitten', () => {
@@ -104,7 +116,7 @@ describe('refillQueue', () => {
     expect(state.queue.some((c) => c.key === later.key)).toBe(false);
   });
 
-  it('gebruikt een expliciete focus-selectie eenmalig, zwakste eerst', () => {
+  it('gebruikt een expliciete focus-selectie zwakste eerst', () => {
     const weak = state.cards.get('1:1:1')!;
     const middle = state.cards.get('2:1:1')!;
     const strong = state.cards.get('3:1:1')!;
@@ -114,11 +126,93 @@ describe('refillQueue', () => {
 
     refillQueue();
     expect(state.queue.map((c) => c.key)).toEqual([weak.key, middle.key, strong.key]);
-    expect(state.focusCardKeys).toBeNull();
+    expect(state.focusCardKeys).not.toBeNull();
+  });
+
+  it('houdt een focus-sessie intact over meerdere refills en zonder 200-kaartcap', () => {
+    state.cards = new Map();
+    const keys: string[] = [];
+    for (let v = 0; v < 250; v++) {
+      const card = makeCard(v, 1);
+      state.cards.set(card.key, card);
+      keys.push(card.key);
+    }
+    state.focusCardKeys = new Set(keys);
+
+    refillQueue();
+    expect(state.queue.map((c) => c.key)).toEqual(keys);
 
     state.queue = [];
     refillQueue();
-    expect(state.queue).toHaveLength(QUEUE_REFILL_SIZE); // terug naar de normale vulling
+    expect(state.queue.map((c) => c.key)).toEqual(keys);
+    expect(state.focusCardKeys?.size).toBe(250);
+  });
+
+  it('beeindigt de focus-selectie als er geen geselecteerde kaarten meer zijn', () => {
+    const keys = ['1:1:1', '2:1:1', '3:1:1'];
+    state.focusCardKeys = new Set(keys);
+    refillQueue();
+    expect(state.focusCardKeys).not.toBeNull();
+
+    for (const key of keys) state.cards.delete(key);
+    state.queue = [];
+    refillQueue();
+    expect(state.focusCardKeys).toBeNull();
+    expect(state.queue).toHaveLength(QUEUE_REFILL_SIZE);
+  });
+});
+
+describe('nextCard', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    state.settings = { ...DEFAULT_SETTINGS, typingMode: false, autoBackupEnabled: false };
+    state.settings.queueRotation = 0;
+    state.queueFilter = 'all';
+    state.session = null;
+    state.queue = [];
+    state.laterQueue = [];
+    state.focusCardKeys = null;
+    state.sinceLaterCard = 0;
+    state.current = null;
+    state.view = 'practice';
+    state.cards = new Map();
+    for (let v = 0; v < 20; v++) {
+      const card = makeCard(v, 1);
+      state.cards.set(card.key, card);
+    }
+  });
+
+  it(`wisselt elke ${LATER_INTERLEAVE_EVERY} normale kaarten een later-kaart in`, () => {
+    const normal = Array.from({ length: 8 }, (_, i) => state.cards.get(`${i + 4}:1:1`)!);
+    const later = state.cards.get('1:1:1')!;
+    state.queue = [...normal];
+    state.laterQueue = [later];
+
+    const served: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      nextCard();
+      served.push(state.current!.key);
+    }
+
+    expect(served.slice(0, LATER_INTERLEAVE_EVERY)).toEqual(
+      normal.slice(0, LATER_INTERLEAVE_EVERY).map((c) => c.key)
+    );
+    expect(served[LATER_INTERLEAVE_EVERY]).toBe(later.key);
+    expect(served[LATER_INTERLEAVE_EVERY + 1]).toBe(normal[LATER_INTERLEAVE_EVERY].key);
+    expect(state.sinceLaterCard).toBe(1);
+    expect(state.currentFromLater).toBe(false);
+  });
+
+  it('serveert later-kaarten direct als er geen normale kaarten beschikbaar zijn', () => {
+    const later = state.cards.get('1:1:1')!;
+    state.laterQueue = [later, state.cards.get('2:1:1')!];
+    state.cards = new Map(state.laterQueue.map((card) => [card.key, card]));
+    state.sinceLaterCard = 0;
+
+    nextCard();
+    expect(state.current?.key).toBe(later.key);
+    expect(state.currentFromLater).toBe(true);
+    expect(state.sinceLaterCard).toBe(0);
   });
 });
 

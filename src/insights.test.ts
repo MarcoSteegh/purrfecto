@@ -12,6 +12,11 @@ import {
   recordView,
   resetInsights,
 } from './insights';
+import {
+  resetStorageErrorHandler,
+  resetStorageErrorReports,
+  setStorageErrorHandler,
+} from './storageErrors';
 import { Grade } from './types';
 
 describe('lokale inzichten', () => {
@@ -25,6 +30,26 @@ describe('lokale inzichten', () => {
   afterEach(() => {
     vi.useRealTimers();
     localStorage.clear();
+    resetStorageErrorHandler();
+    resetStorageErrorReports();
+  });
+
+  it('meldt een quota-fout bij het opslaan van inzichten', () => {
+    const handler = vi.fn();
+    resetStorageErrorReports();
+    setStorageErrorHandler(handler);
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    recordView('practice');
+
+    expect(handler).toHaveBeenCalledWith(
+      'Lokale inzichten opslaan mislukt (quota?)',
+      expect.any(Error),
+      'localstorage'
+    );
+    setItem.mockRestore();
   });
 
   it('meet de tijd tot de eerste kaart slechts één keer per paginalading', () => {

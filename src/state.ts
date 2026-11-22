@@ -19,10 +19,13 @@ export interface SessionStats {
   goalExtensions: number;
 }
 
+/** Vaste top-up per "Verder oefenen" — geen vermenigvuldiging van het doel. */
+export const GOAL_EXTENSION_SIZE = 10;
+
 /**
- * Effectief dagdoel: het ingestelde doel plus eventuele extra rondes via
- * "Verder oefenen". Daardoor resetten de sessietellers niet en verschijnt de
- * samenvatting niet direct opnieuw.
+ * Effectief dagdoel: het ingestelde doel plus een korte, vaste top-up per
+ * "Verder oefenen". Bij een hoog doel (bijv. 300) zou vermenigvuldigen het
+ * doel direct naar 600/900/1200 tillen; nu blijft het beheerst (310/320/330).
  */
 export function dailyGoalTarget(): number {
   const base =
@@ -30,7 +33,7 @@ export function dailyGoalTarget(): number {
       ? Math.max(1, Math.floor(state.settings.dailyGoal))
       : 10;
   const extensions = Math.max(0, state.session?.goalExtensions ?? 0);
-  return base * (1 + extensions);
+  return base + extensions * GOAL_EXTENSION_SIZE;
 }
 
 export const state = {
@@ -44,7 +47,13 @@ export const state = {
   laterQueue: [] as Card[],
   /** Komt de huidige kaart uit de later-bucket? (telt niet mee voor het dagdoel) */
   currentFromLater: false,
-  /** Tijdelijke expliciete kaartselectie voor "oefen zwakke kaarten" (UI-state). */
+  /** Aantal normale kaarten sinds de laatste later-kaart (interleave-teller). */
+  sinceLaterCard: 0,
+  /**
+   * Actieve expliciete selectie voor "oefen zwakke kaarten". Deze blijft voor
+   * de hele gerichte sessie staan (ook na herladen) en wordt niet afgekapt tot
+   * de standaard wachtrijbuffer.
+   */
   focusCardKeys: null as Set<string> | null,
   current: null as Card | null,
   revealed: false,

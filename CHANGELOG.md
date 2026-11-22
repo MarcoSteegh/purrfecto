@@ -13,6 +13,15 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Gemengde taal is verwijderd: `Wachtrijfilter`, `Dagelijks doel`, `Weergave` en `Alle kaarten (alles herhalen)`.
 - E2e-asserties toegevoegd voor de topbar op 480 px, het contrast in beide thema's en de combobox-semantiek (WCAG 1.4.3, 1.4.10 en 4.1.2).
 
+### Opgelost
+
+- Herhalingen uit de later-bucket ("Opnieuw") worden niet meer uitgesteld tot de volledige buffer van 200 kaarten leeg is: ze komen gemiddeld elke vijfde kaart terug. De interleave-teller staat in de lokale oefenstaat en overleeft een herladen.
+- Gerichte oefensessies vanuit Statistieken worden niet meer afgekapt tot 200 kaarten en blijven actief na herladen. De selectie eindigt pas als alle geselecteerde kaarten zijn beoordeeld.
+- De `hard`- en `hardest`-filters roteren nu ook over werkwoorden (één kaart per werkwoord per passage, zwakste eerst), zodat niet steeds dezelfde top-200 zwakke kaarten terugkomen.
+- "Verder oefenen" verhoogt het dagdoel met een vaste top-up van 10 in plaats van het te vermenigvuldigen: bij een doel van 300 wordt het 310, 320, 330 — niet 600, 900, 1200.
+- Quota- en andere opslagfouten in de lokale inzichten en de oefenstaat worden gemeld via de centrale handler (gedempt tot één melding per minuut per schrijfweg). De geruststelling "Je voortgang staat veilig in IndexedDB" verschijnt alleen als IndexedDB echt de primaire opslag is; anders volgt een export-actie.
+- Klikken in een verouderd tabblad toont opnieuw de melding met **Opnieuw laden**. Acties zwijgen niet meer nadat de oorspronkelijke toast is verdwenen.
+
 ## [0.3.0] - 2026-11-21
 
 ### Veranderd

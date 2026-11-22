@@ -1,4 +1,5 @@
 import { localDateKey } from './insights';
+import { reportStorageError, reportStorageErrorOnce } from './storageErrors';
 import { dailyGoalTarget, state, type SessionStats } from './state';
 
 // Oefenstaat (wachtrij, tellers, huidige kaart) is locale UI-state. We sturen
@@ -32,6 +33,10 @@ interface PersistedSession {
   showSummaryView: boolean;
   /** Cursor voor de round-robin-wachtrij; hoort bij de lokale oefenstaat. */
   queueRotation: number;
+  /** Actieve gerichte selectie uit de statistieken (alleen geldige kaartsleutels). */
+  focusCardKeys: string[] | null;
+  /** Aantal normale kaarten sinds de laatste later-kaart. */
+  sinceLaterCard: number;
 }
 
 function nonNegativeInt(value: unknown): number {
@@ -86,11 +91,15 @@ export function saveSessionState(): void {
     session: state.session ? { ...state.session } : null,
     showSummaryView: state.showSummaryView,
     queueRotation: state.settings.queueRotation,
+    focusCardKeys: state.focusCardKeys ? [...state.focusCardKeys] : null,
+    sinceLaterCard: state.sinceLaterCard,
   };
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot));
-  } catch {
-    // Oefenstaat is niet-kritiek: bij quota-gebrek gewoon doorslaan.
+  } catch (err) {
+    // Oefenstaat is niet-kritiek voor de app, maar een volle opslag moet wél
+    // zichtbaar worden: anders denkt de gebruiker dat alles is bewaard.
+    reportStorageErrorOnce('Oefenstaat opslaan mislukt (quota?)', err, 'localstorage');
   }
 }
 
@@ -102,7 +111,8 @@ export function restoreSessionState(): void {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(SESSION_KEY);
-  } catch {
+  } catch (err) {
+    reportStorageError('Oefenstaat lezen mislukt', err, 'localstorage');
     return;
   }
   if (!raw) return;
@@ -130,7 +140,14 @@ export function restoreSessionState(): void {
     state.laterQueue = keyList(parsed.laterQueue, excluded).map((key) => state.cards.get(key)!);
     state.current = currentKey ? (state.cards.get(currentKey) ?? null) : null;
     state.currentFromLater = currentKey !== null && parsed.currentFromLater === true;
-    state.focusCardKeys = null;
+
+    // De gerichte selectie hoort bij de wachtrij en overleeft dus een herladen.
+    // Ongeldige sleutels (bijv. na een tijdfilterwijziging) vallen weg.
+    const focusKeys = Array.isArray(parsed.focusCardKeys)
+      ? keyList(parsed.focusCardKeys, new Set())
+      : [];
+    state.focusCardKeys = focusKeys.length > 0 ? new Set(focusKeys) : null;
+    state.sinceLaterCard = sameDay ? nonNegativeInt(parsed.sinceLaterCard) : 0;
 
     // De rotatiecursor hoort bij de wachtrij en staat daarom in deze lokale
     // snapshot, niet bij de gedeelde settings: een rotatie is geen remote write
@@ -152,7 +169,8 @@ export function restoreSessionState(): void {
       sameDay && FEEDBACK_STATES.includes(parsed.typingFeedback as TypingFeedback)
         ? (parsed.typingFeedback as TypingFeedback)
         : 'none';
-  } catch {
+  } catch (err) {
+    reportStorageError('Oefenstaat herstellen mislukt', err, 'localstorage');
     clearSessionState();
   }
 }
@@ -161,7 +179,8 @@ export function restoreSessionState(): void {
 export function readSessionStateRaw(): string | null {
   try {
     return localStorage.getItem(SESSION_KEY);
-  } catch {
+  } catch (err) {
+    reportStorageError('Oefenstaat herstelpunt lezen mislukt', err, 'localstorage');
     return null;
   }
 }
@@ -171,8 +190,8 @@ export function writeSessionStateRaw(raw: string | null): void {
   try {
     if (raw) localStorage.setItem(SESSION_KEY, raw);
     else localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Zie saveSessionState(): opslagfouten mogen de app niet breken.
+  } catch (err) {
+    reportStorageError('Oefenstaat herstelpunt schrijven mislukt', err, 'localstorage');
   }
 }
 
@@ -180,7 +199,7 @@ export function writeSessionStateRaw(raw: string | null): void {
 export function clearSessionState(): void {
   try {
     localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Zie saveSessionState(): opslagfouten mogen de app niet breken.
+  } catch (err) {
+    reportStorageError('Oefenstaat wissen mislukt', err, 'localstorage');
   }
 }

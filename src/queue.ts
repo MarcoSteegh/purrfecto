@@ -7,7 +7,7 @@ import { renderPracticeCardSafe } from './renderer';
 import { updateSr } from './engine/spacedRepetition';
 import * as storage from './storage';
 import { saveSessionState } from './sessionState';
-import { hasRemoteChange } from './tabSync';
+import { isBlockedByRemoteChange } from './tabSync';
 import { announce } from './liveRegion';
 import {
   beginGradeTransition,
@@ -22,15 +22,23 @@ import {
  */
 export const QUEUE_REFILL_SIZE = 200;
 
+/** Aantal normale kaarten tussen twee herhalingen uit de later-bucket. */
+export const LATER_INTERLEAVE_EVERY = 5;
+
 /**
  * Kies een roterende selectie uit `candidates`: één kaart per werkwoord per
  * passage, zodat een refillet niet uitgaat van steeds dezelfde handvol
- * frequentste werkwoorden. De cursor leeft in `state.settings` maar wordt
- * weggeschreven via de lokale oefenstaat (`sessionState.ts`), niet via de
- * settings: een rotatie is geen gedeelde voortgang en mag andere tabbladen
- * niet als "verouderd" markeren.
+ * frequentste werkwoorden. Binnen een werkwoord bepaalt `withinGroup` de
+ * volgorde (standaard: oudste nextReview eerst; voor `hardest`: zwakste eerst).
+ * De cursor leeft in `state.settings` maar wordt weggeschreven via de lokale
+ * oefenstaat (`sessionState.ts`), niet via de settings: een rotatie is geen
+ * gedeelde voortgang en mag andere tabbladen niet als "verouderd" markeren.
  */
-function rotatedSelection(candidates: Card[], limit: number): Card[] {
+function rotatedSelection(
+  candidates: Card[],
+  limit: number,
+  withinGroup: (a: Card, b: Card) => number = (a, b) => a.nextReview - b.nextReview
+): Card[] {
   if (candidates.length === 0 || limit <= 0) return [];
   const span = candidates.reduce((m, c) => Math.max(m, c.verb.frequency_rank), 0) + 1;
   const offset = state.settings.queueRotation % span;
@@ -42,7 +50,7 @@ function rotatedSelection(candidates: Card[], limit: number): Card[] {
     else groups.set(c.verb.id, [c]);
   }
   const ordered = [...groups.values()]
-    .map((cards) => cards.sort((a, b) => a.nextReview - b.nextReview))
+    .map((cards) => cards.sort(withinGroup))
     .sort((a, b) => {
       const ra = (a[0].verb.frequency_rank + offset) % span;
       const rb = (b[0].verb.frequency_rank + offset) % span;
@@ -97,15 +105,20 @@ export function refillQueue(): void {
   );
 
   // Expliciete focus-selectie vanuit de statistieken: alléén deze kaarten,
-  // zwakste eerst, ongeacht de standaard queue-filter. De selectie is eenmalig.
+  // zwakste eerst, ongeacht de standaard queue-filter. De selectie blijft voor
+  // de hele sessie actief (ook na herladen) en kent geen 200-kaartcap — een
+  // gerichte sessie over 500 zwakke kaarten moet ook echt 500 kaarten opleveren.
   if (state.focusCardKeys) {
     const focus = state.focusCardKeys;
+    const focusStillInLater = state.laterQueue.some((c) => focus.has(c.key));
     const focused = candidates.filter((c) => focus.has(c.key)).sort(byHardest);
-    state.focusCardKeys = null;
     if (focused.length > 0) {
-      state.queue = focused.slice(0, QUEUE_REFILL_SIZE);
+      state.queue = focused;
       return;
     }
+    // Alles uit de selectie is beoordeeld. Eventuele "Opnieuw"-kaarten komen
+    // via de interleave nog terug, maar de expliciete selectie is afgelopen.
+    if (!focusStillInLater) state.focusCardKeys = null;
   }
 
   if (state.queueFilter === 'due') {
@@ -113,17 +126,21 @@ export function refillQueue(): void {
   } else if (state.queueFilter === 'hard') {
     candidates = candidates.filter((c) => c.totalIncorrect > 0);
   } else if (state.queueFilter === 'hardest') {
-    // Alleen kaarten die minstens 1 fout hebben, gesorteerd op accuracy (laagste eerst)
+    // Alleen kaarten die minstens 1 fout hebben; rotatedSelection() sorteert
+    // daarna per werkwoord op laagste accuracy.
     candidates = candidates.filter((c) => c.totalIncorrect > 0);
   }
   const limit = QUEUE_REFILL_SIZE;
 
-  // "hard"/"hardest" zijn expliciete rankings: die niet roteren.
+  // "hard"/"hardest" roteren nu ook over werkwoorden, met behoud van de
+  // ranking bínnen een werkwoord. Zo komen niet steeds dezelfde 200 zwakste
+  // kaarten terug, maar blijft de volgorde per werkwoord betekenisvol.
   if (state.queueFilter === 'hard' || state.queueFilter === 'hardest') {
-    candidates.sort(
+    state.queue = rotatedSelection(
+      candidates,
+      limit,
       state.queueFilter === 'hardest' ? byHardest : (a, b) => a.nextReview - b.nextReview
     );
-    state.queue = candidates.slice(0, limit);
     return;
   }
 
@@ -133,8 +150,8 @@ export function refillQueue(): void {
 
 export function nextCard(): void {
   // Een verouderd tabblad mag geen kaart meer poppen en de gedeelde sessiestaat
-  // overschrijven. De reload-melding staat al in de status-toast.
-  if (hasRemoteChange()) return;
+  // overschrijven. De guard toont opnieuw de reload-melding als die nodig is.
+  if (isBlockedByRemoteChange()) return;
   // Dagdoel gehaald? → toon samenvatting (vóórdat een kaart uit de wachtrij wordt gepopt)
   if (state.session && state.session.answered >= dailyGoalTarget() && state.view === 'practice') {
     state.current = null;
@@ -142,11 +159,19 @@ export function nextCard(): void {
     showSummary();
     return;
   }
-  // Eerst de oude "Opnieuw"-kaarten afwerken; alleen daarna de normale wachtrij
-  // (eventueel opnieuw vullen). Zo blijft een later-kaart niet dubbel in de queue.
-  const fromLater = state.queue.length === 0 && state.laterQueue.length > 0;
-  if (!fromLater && state.queue.length === 0) refillQueue();
-  state.current = fromLater ? (state.laterQueue.shift() ?? null) : (state.queue.shift() ?? null);
+  // Herhalingen uit de later-bucket worden afgewisseld met normale kaarten
+  // (1 op de 5). Alleen als er (nog) geen normale kaarten zijn, komen ze achter
+  // elkaar. Zo wacht een "Opnieuw"-kaart niet tot de hele buffer van 200 leeg is.
+  if (state.queue.length === 0) refillQueue();
+  const dueForLater = state.laterQueue.length > 0 && state.sinceLaterCard >= LATER_INTERLEAVE_EVERY;
+  const fromLater = dueForLater || (state.queue.length === 0 && state.laterQueue.length > 0);
+  if (fromLater) {
+    state.current = state.laterQueue.shift() ?? null;
+    state.sinceLaterCard = 0;
+  } else {
+    state.current = state.queue.shift() ?? null;
+    if (state.current) state.sinceLaterCard += 1;
+  }
   state.currentFromLater = fromLater;
   state.revealed = false;
   state.typedAnswer = '';
@@ -167,14 +192,14 @@ export function nextCard(): void {
 
 export async function gradeCurrent(grade: Grade): Promise<void> {
   if (!state.current || isGradeTransitionActive()) return; // dubbele klikken negeren
-  if (hasRemoteChange()) return; // verouderd tabblad mag geen voortgang overschrijven
+  if (isBlockedByRemoteChange()) return; // verouderd tabblad mag geen voortgang overschrijven
   beginGradeTransition();
   // Again en herhalingen uit de later-bucket tellen niet mee voor het dagdoel.
   recordGrade(grade, grade !== Grade.Again && !state.currentFromLater);
   const updated = updateSr(state.current, grade);
   state.cards.set(state.current.key, updated);
-  // "Opnieuw" gaat naar een aparte later-bucket en wordt pas aangeboden als de
-  // normale wachtrij leeg is. De SR-state is al reset door updateSr().
+  // "Opnieuw" gaat naar een aparte later-bucket en wordt tussen de normale
+  // kaarten door aangeboden. De SR-state is al reset door updateSr().
   if (grade === Grade.Again && !state.laterQueue.some((c) => c.key === updated.key)) {
     state.laterQueue.push(updated);
   }

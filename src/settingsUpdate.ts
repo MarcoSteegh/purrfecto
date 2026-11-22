@@ -3,7 +3,7 @@ import { nextCard, refillQueue } from './queue';
 import { renderSafe } from './renderer';
 import { state } from './state';
 import * as storage from './storage';
-import { hasRemoteChange } from './tabSync';
+import { isBlockedByRemoteChange } from './tabSync';
 import type { UserSettings } from './types';
 
 interface WorkWaiter {
@@ -123,7 +123,8 @@ async function performCardRebuild(): Promise<void> {
   state.laterQueue = [];
   state.current = null;
   state.currentFromLater = false;
-  state.focusCardKeys = null;
+  // De gerichte selectie blijft staan: verdwenen kaarten filtert refillQueue()
+  // zelf weg. Alleen een expliciete filterwijziging beëindigt de focus-sessie.
   nextCard();
 }
 
@@ -170,7 +171,7 @@ export function updateSettings(
   mutate: (settings: UserSettings) => void,
   options: SettingsUpdateOptions = {}
 ): Promise<void> {
-  if (hasRemoteChange()) return Promise.resolve();
+  if (isBlockedByRemoteChange()) return Promise.resolve();
   mutate(state.settings);
   const persist = requestPersist();
 
@@ -190,7 +191,7 @@ export function updateSettings(
 
 /** Vervang de volledige settings (import/undo) via hetzelfde write-pad. */
 export function replaceSettings(settings: UserSettings): Promise<void> {
-  if (hasRemoteChange()) return Promise.resolve();
+  if (isBlockedByRemoteChange()) return Promise.resolve();
   state.settings = settings;
   state.queueFilter = settings.queueFilter;
   return requestPersist();
@@ -200,7 +201,7 @@ export function replaceSettings(settings: UserSettings): Promise<void> {
 export function saveCardsAfterSettingsChange(
   mutate?: (settings: UserSettings) => void
 ): Promise<void> {
-  if (hasRemoteChange()) return Promise.resolve();
+  if (isBlockedByRemoteChange()) return Promise.resolve();
   if (mutate) mutate(state.settings);
   return Promise.all([
     requestPersist(),

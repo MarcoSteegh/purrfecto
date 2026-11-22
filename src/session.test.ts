@@ -111,7 +111,27 @@ describe('continueSession', () => {
       goalExtensions: 1,
     });
     expect(state.showSummaryView).toBe(false);
-    expect(dailyGoalTarget()).toBe(10);
+    expect(dailyGoalTarget()).toBe(15); // 5 + één vaste top-up van 10
+  });
+
+  it('houdt de top-up kort bij een hoog dagdoel', () => {
+    state.settings.dailyGoal = 300;
+    state.session = {
+      answered: 300,
+      correct: 300,
+      again: 0,
+      hard: 0,
+      good: 300,
+      easy: 0,
+      startedAt: Date.now(),
+      goalExtensions: 2,
+    };
+    expect(dailyGoalTarget()).toBe(320);
+
+    continueSession();
+
+    expect(state.session.goalExtensions).toBe(3);
+    expect(dailyGoalTarget()).toBe(330); // geen 300 × 4 = 1200
   });
 
   it('start alsnog een sessie als er geen tellers zijn', () => {

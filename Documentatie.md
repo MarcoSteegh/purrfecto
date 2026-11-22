@@ -132,11 +132,12 @@ tests/e2e/            # Playwright end-to-end tests
 | `cards.ts` | Werkwoorden laden, kaarten bouwen | `types.ts`, `engine/*`, `data.ts`, `storage.ts`, `state.ts` |
 | `settingsUpdate.ts` | Eén asynchroon updatepad voor instellingen; coalescet persist en kaartopbouw | `state.ts`, `storage.ts`, `cards.ts`, `queue.ts`, `renderer.ts`, `tabSync.ts` |
 | `lookup.ts` | Werkwoordzoeker en volledige vervoeging per werkwoord | `types.ts`, `data.ts`, `engine/conjugation.ts` |
-| `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts` |
-| `queue.ts` | Wachtrij met vaste buffer (200), rotatie, grading, SR-opslag, eenmalige focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts`, `tabSync.ts`, `liveRegion.ts` |
+| `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts`, `storageErrors.ts` |
+| `storageErrors.ts` | Centrale, gedempte opslagfoutmelding en eerlijke fouttekst | — |
+| `queue.ts` | Wachtrij met vaste buffer (200), rotatie, later-interleave, grading, SR-opslag, persistente focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts`, `tabSync.ts`, `liveRegion.ts` |
 | `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
-| `session.ts` | Sessie-statistieken, doelrondes bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts`, `tabSync.ts`, `liveRegion.ts` |
-| `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, huidige kaart en tellers | `state.ts`, `insights.ts` |
+| `session.ts` | Sessie-statistieken, vaste doel-top-up bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts`, `tabSync.ts`, `liveRegion.ts` |
+| `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, focus-selectie, huidige kaart en tellers | `state.ts`, `insights.ts`, `storageErrors.ts` |
 | `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
 | `dialog.ts` | Native `<dialog>` met preview, Escape/Annuleren en bevestigen | — |
 | `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
@@ -333,17 +334,30 @@ tellers en de per-kaart `streakCorrect`. De "beste streak" in de UI en export
 komt uit `settings.longestStreak` (oefendagen op rij), niet uit een kaart.
 
 `refillQueue()` vult een vaste werkbuffer van 200 kaarten (`QUEUE_REFILL_SIZE`,
-onafhankelijk van het dagdoel) en selecteert voor `due`/`all` round-robin één kaart
-per werkwoord. Daarbij verschuift de bewaarde `queueRotation`-cursor, zodat een
-volgende vulling niet telkens uit dezelfde frequentste werkwoorden komt. De cursor
-staat in de lokale oefenstaat (`conjugato.sessionState`), niet in de gedeelde
-settings: een rotatie is geen remote write. De `hard`/`hardest`-filters blijven
-een expliciete ranking en worden niet geroteerd.
-Kaarten uit de `laterQueue` worden pas aangeboden als de normale wachtrij leeg is.
+onafhankelijk van het dagdoel) en selecteert round-robin één kaart per werkwoord.
+Dat geldt inmiddels ook voor `hard`/`hardest`: binnen een werkwoord blijft de
+ranking behouden (zwakste eerst / oudste `nextReview` eerst), maar de volgorde
+van werkwoorden roteert mee. Daarbij verschuift de bewaarde `queueRotation`-
+cursor, zodat een volgende vulling niet telkens uit dezelfde frequentste of
+zwakste werkwoorden komt. De cursor staat in de lokale oefenstaat
+(`conjugato.sessionState`), niet in de gedeelde settings: een rotatie is geen
+remote write.
+
+Kaarten uit de `laterQueue` ("Opnieuw") worden niet meer uitgesteld tot de hele
+buffer leeg is. `nextCard()` wisselt na `LATER_INTERLEAVE_EVERY` (5) normale
+kaarten één later-kaart in; de teller `sinceLaterCard` wordt mee bewaard. Alleen
+als er géén normale kaarten beschikbaar zijn, komen later-kaarten achter elkaar.
+
+Een expliciete focus-selectie (`state.focusCardKeys`) overschrijft de buffer:
+alle geselecteerde kaarten worden in één keer geladen, zonder 200-kaartcap. De
+selectie blijft over meerdere `refillQueue()`-aanroepen en een herladen actief en
+eindigt pas als er geen geselecteerde kaarten meer over zijn.
 
 Het dagdoel heeft geen maximum meer; `dailyGoalTarget()` berekent het effectieve
-doel als `dailyGoal × (1 + goalExtensions)`. `Verder oefenen` verhoogt
-`goalExtensions` met één en laat `answered`, `correct`, `good`, enz. intact.
+doel als `dailyGoal + goalExtensions × GOAL_EXTENSION_SIZE` (vaste top-up van 10).
+`Verder oefenen` verhoogt `goalExtensions` met één en laat `answered`, `correct`,
+`good`, enz. intact. Bij een doel van 300 is het effectieve doel dus 310, 320,
+330 — geen verdubbeling per klik.
 
 ### Ease factor update
 ```
@@ -368,7 +382,8 @@ export const state = {
   queue: [] as Card[],
   laterQueue: [] as Card[],          // "Opnieuw"-kaarten, apart van het dagdoel
   currentFromLater: false,
-  focusCardKeys: null,               // eenmalige selectie vanuit de statistieken
+  sinceLaterCard: 0,                 // normale kaarten sinds de laatste later-kaart
+  focusCardKeys: null,               // actieve selectie vanuit de statistieken
   current: null as Card | null,
   revealed: false,
   typedAnswer: '',
@@ -437,7 +452,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Meerdere tabbladen
 
 - `src/tabSync.ts` luistert via `BroadcastChannel` (`conjugato-sync`, fallback: `conjugato.tabSync` in localStorage) naar schrijfopdrachten van andere tabbladen. Elke write markeert het eigen tabblad als bron; ontvangt een tabblad een vreemde write, dan wordt het als `verouderd` gemarkeerd
-- `hasRemoteChange()` blokkeert daarna grading, `nextCard()`, `continueSession()`, gericht oefenen, settings-updates en undo/reset in dat tabblad. `main.ts` toont een `role="status"`-toast met de actie **Opnieuw laden**; er is bewust geen automatische merge
+- `isBlockedByRemoteChange()` blokkeert daarna grading, `nextCard()`, `continueSession()`, gericht oefenen, settings-updates en undo/reset in dat tabblad. Het roept tegelijk de `blockedListener` aan, zodat een klik nadat de eerste toast is verdwenen wéér de `role="status"`-melding met **Opnieuw laden** toont (in `main.ts` gedempt tot één per 4 seconden). Er is bewust geen automatische merge
 - Lokale inzichten én oefenstaat (`conjugato.sessionState`) tellen niet mee voor de invalidatie: `sessionState.ts` zendt geen broadcast meer uit en `tabSync.ts` negeert storage-events voor die sleutel. Ook de `queueRotation`-cursor van de wachtrij is hierop verplaatst. Bladeren — en zelfs het openen — van een tweede tab maakt de eerste daardoor niet onnodig verouderd
 - Cache-hydratie (settings uit IndexedDB terug naar localStorage via `restoreSettingsCache()`) gebruikt de reden `cache`, die `tabSync.ts` negeert. De localStorage-fallback luistert alléén naar de sync-sleutel (`conjugato.tabSync`) — niet langer rechtstreeks naar `conjugato.settings`/`cards`/undo — omdat een directe check cache-hydratatie niet van een echte wijziging kan onderscheiden
 - `flushOnExit()` slaat niets weg als het tabblad verouderd is, zodat een oude snapshot geen antwoorden uit een ander tabblad kan overschrijven
@@ -445,10 +460,10 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Oefenstaat bij herladen
 
 - `queueFilter` zit nu in `UserSettings` (met default `due`) en wordt door `initState()` naar `state.queueFilter` gespiegeld; obsolete of corrupte waarden worden bij migratie teruggezet naar `due`
-- `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue`, plus huidige kaart, sessietellers (incl. `goalExtensions`), onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
+- `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue` en de actieve `focusCardKeys`, plus huidige kaart, sessietellers (incl. `goalExtensions`), `sinceLaterCard`, onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
 - `saveSessionState()` wordt aangeroepen bij elke kaartwissel, direct na een grade en bij `visibilitychange`/`pagehide`. Tijdens een grade-transitie wordt de huidige kaart als `null` bewaard, zodat een reload geen reeds beoordeelde kaart opnieuw toont.
 - `restoreSessionState()` draait ná `buildCards()`; onbekende/ dubbele sleutels worden genegeerd. Alleen als er geen herstelde kaart of samenvatting is, roept `main.ts` nog `nextCard()` aan.
-- Op een andere lokale dag blijven wachtrij en later-bucket behouden, maar starten sessietellers, typtekst en samenvatting weer bij nul. Reset en import wissen de opgeslagen oefenstaat.
+- Op een andere lokale dag blijven wachtrij, later-bucket en focus-selectie behouden, maar starten sessietellers, `sinceLaterCard`, typtekst en samenvatting weer bij nul. Reset en import wissen de opgeslagen oefenstaat.
 
 ### Lokale inzichten
 
@@ -462,8 +477,9 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ### Foutafhandeling
 
-- Alle opslagfouten lopen via `reportStorageError(context, err, kind)` met `kind` = `localstorage`, `indexeddb` of `unknown`
-- `main.ts` registreert een handler die logt en een `role="status"`-toast toont (`showStatus()`); bij IDB-fouten bevat de toast een knop **Exporteer voortgang** als herstelactie
+- Alle opslagfouten lopen via `reportStorageError(context, err, kind)` in `src/storageErrors.ts` met `kind` = `localstorage`, `indexeddb` of `unknown`. `storage.ts` exporteert dezelfde functies voor bestaande callers.
+- Voor veelvuldige schrijfpaden (inzichten, oefenstaat) gebruikt `reportStorageErrorOnce()` een demping van één minuut per context, zodat een volle schijf niet elke kaart een toast oplevert
+- `main.ts` registreert een handler die logt en een `role="status"`-toast toont (`showStatus()`); bij IDB-fouten — en bij lokale fouten zónder werkende IDB-fallback — bevat de toast een knop **Exporteer voortgang** als herstelactie. `storageErrorMessage(primarySafe)` bepaalt de tekst: "veilig in IndexedDB" wordt alleen gezegd als `getStorageDiagnostics().mode === 'indexeddb'`.
 - Bij import/reset/undo komen fouten extra als expliciete statusmelding terug: een mislukt herstelpunt blokkeert de destructieve actie, een mislukte herstelpersist houdt het herstelpunt beschikbaar
 - `showErrorBoundary()` in `src/renderer.ts` deelt de fout-UI voor init- en renderfouten; de reload-knop gebruikt een event listener in plaats van inline `onclick` (CSP-vriendelijk)
 
@@ -492,7 +508,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie
-- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` gebruikt de selectie eenmalig (zwakste eerst). Filterwijziging, reset en import wissen de selectie (reset/import verwijderen ook de opgeslagen oefenstaat; vóór de actie komt er een herstelpunt).
+- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de volledige selectie (zwakste eerst, geen 200-cap) en houdt hem actief tot alle kaarten zijn beoordeeld. De selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
 
@@ -526,7 +542,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 134 tests
+### Vitest (unit tests) — 146 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
@@ -534,16 +550,17 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storage.test.ts` — 26 tests (opslag, IDB-fallback, corrupte settings, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
-- `src/insights.test.ts` — 7 tests (lokale inzichten, dagactiviteit, buffering, pruning)
-- `src/session.test.ts` — 8 tests (grading-statistieken, later-bucket, transitie-state, doelrondes bij verder oefenen)
-- `src/sessionState.test.ts` — 9 tests (herstel van wachtrij, later-bucket, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor en migratie)
-- `src/queue.test.ts` — 6 tests (wachtrijrotatie, later-bucket, focus-selectie, overgangssnelheid)
+- `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
+- `src/session.test.ts` — 9 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up bij verder oefenen)
+- `src/sessionState.test.ts` — 11 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie en quota-melding)
+- `src/queue.test.ts` — 10 tests (wachtrijrotatie, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid)
+- `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
 - `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
 - `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
 - `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
-- `src/tabSync.test.ts` — 6 tests (markering bij vreemde write, eigen writes, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
+- `src/tabSync.test.ts` — 7 tests (markering bij vreemde write, eigen writes, geblokkeerde actie melden, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
 
 ### Standalone test scripts
 - `test-engine.ts` — 447 conjugatie-tests (`npm run test:engine`)

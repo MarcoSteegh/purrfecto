@@ -1,3 +1,4 @@
+import { reportStorageErrorOnce } from './storageErrors';
 import type { View } from './state';
 import { Grade } from './types';
 
@@ -170,8 +171,10 @@ function save(): void {
   try {
     localStorage.setItem(INSIGHTS_KEY, JSON.stringify(load()));
     activityDirty = false;
-  } catch {
-    // Inzichten zijn niet-kritiek: bij quota-gebrek gewoon doorslaan.
+  } catch (err) {
+    // Inzichten zijn niet-kritiek, maar een volle/opslotbare opslag mag niet
+    // stilzwijgend verdwijnen: meld hem via de centrale, gedempte handler.
+    reportStorageErrorOnce('Lokale inzichten opslaan mislukt (quota?)', err, 'localstorage');
   }
 }
 

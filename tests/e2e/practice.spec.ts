@@ -94,8 +94,8 @@ test.describe('Toetsenbordsneltoetsen', () => {
     await page.keyboard.press('Enter');
     await waitForPracticeReady(page);
     await expect(page.locator('.summary')).toHaveCount(0);
-    // De tellers blijven behouden; het doel gaat van 5 naar 10.
-    await expect(page.locator('.progress-label')).toContainText('5 / 10 kaarten');
+    // De tellers blijven behouden; met een vaste top-up van 10 gaat het doel van 5 naar 15.
+    await expect(page.locator('.progress-label')).toContainText('5 / 15 kaarten');
   });
 
   test('A-toets en accent-sneltoetsen tijdens het typen', async ({ page }) => {

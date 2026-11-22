@@ -72,6 +72,24 @@ describe('cross-tab synchronisatie', () => {
     expect(() => second.assertLocalWritable()).toThrow(/ander tabblad/);
   });
 
+  it('meldt een geblokkeerde actie via de blocked-listener', async () => {
+    const first = await freshTab();
+    const second = await freshTab();
+    first.initTabSync();
+    second.initTabSync();
+
+    const blocked = vi.fn();
+    second.setBlockedActionListener(blocked);
+    expect(second.isBlockedByRemoteChange()).toBe(false);
+    expect(blocked).not.toHaveBeenCalled();
+
+    first.markLocalWrite('settings');
+    await tick();
+
+    expect(second.isBlockedByRemoteChange()).toBe(true);
+    expect(blocked).toHaveBeenCalledTimes(1);
+  });
+
   it('negeert cache-hydratatie van andere tabbladen', async () => {
     const first = await freshTab();
     const second = await freshTab();

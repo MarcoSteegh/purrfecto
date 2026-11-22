@@ -17,7 +17,7 @@ import { clearSessionState, restoreSessionState } from './sessionState';
 import { accentFromKeyboard, insertAccent } from './accents';
 import { confirmAction } from './dialog';
 import { assertImportSize } from './storageFootprint';
-import { hasRemoteChange } from './tabSync';
+import { isBlockedByRemoteChange } from './tabSync';
 import {
   createUndoSnapshot,
   currentSummary,
@@ -90,13 +90,13 @@ function selectLookupResult(): void {
 }
 
 /**
- * Start een gerichte oefensessie vanuit de statistieken. De kaarten worden als
- * eenmalige focus-selectie meegegeven aan refillQueue(), zodat de bestaande
- * wachtrijlogica ongewijzigd blijft.
+ * Start een gerichte oefensessie vanuit de statistieken. De kaarten blijven als
+ * focus-selectie actief tot ze allemaal zijn beoordeeld; nextCard() schrijft de
+ * selectie mee in de lokale oefenstaat, zodat herladen de sessie niet afbreekt.
  */
 function startFocusedPractice(cardKeys: string[], label: string): void {
   // Een verouderd tabblad mag geen (stale) sessie opbouwen en wegschrijven.
-  if (hasRemoteChange()) return;
+  if (isBlockedByRemoteChange()) return;
   const available = new Set(cardKeys.filter((key) => state.cards.has(key)));
   if (available.size === 0) {
     showStatus('Deze kaarten zijn niet meer beschikbaar.', 4000);
@@ -345,7 +345,7 @@ function bindDelegatedEvents(): void {
 
     // Herstel het herstelpunt van de laatste import/reset.
     if (target.closest('#btn-undo')) {
-      if (hasRemoteChange()) return;
+      if (isBlockedByRemoteChange()) return;
       const meta = state.app.querySelector('#btn-undo')?.textContent ?? 'herstelpunt';
       const confirmed = await confirmAction({
         title: 'Laatste actie ongedaan maken?',
@@ -359,7 +359,7 @@ function bindDelegatedEvents(): void {
         confirmLabel: 'Herstellen',
       });
       if (!confirmed) return;
-      if (hasRemoteChange()) return;
+      if (isBlockedByRemoteChange()) return;
 
       const restored = await restoreUndoSnapshot();
       if (!restored) {
@@ -407,7 +407,7 @@ function bindDelegatedEvents(): void {
 
     // Reset voortgang
     if (target.closest('#btn-reset')) {
-      if (hasRemoteChange()) return;
+      if (isBlockedByRemoteChange()) return;
       const summary = currentSummary();
       const confirmed = await confirmAction({
         title: 'Alle voortgang wissen?',
@@ -422,7 +422,7 @@ function bindDelegatedEvents(): void {
         danger: true,
       });
       if (!confirmed) return;
-      if (hasRemoteChange()) return;
+      if (isBlockedByRemoteChange()) return;
 
       try {
         await createUndoSnapshot('reset');
@@ -466,7 +466,7 @@ function bindDelegatedEvents(): void {
       const input = target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file) return;
-      if (hasRemoteChange()) return;
+      if (isBlockedByRemoteChange()) return;
       try {
         // Weiger te grote bestanden vóór file.text(): anders wordt de volledige
         // backup als string én parse-tree in het geheugen geladen.
@@ -490,7 +490,7 @@ function bindDelegatedEvents(): void {
           danger: true,
         });
         if (!confirmed) return;
-        if (hasRemoteChange()) return;
+        if (isBlockedByRemoteChange()) return;
 
         try {
           await createUndoSnapshot('import');
@@ -498,7 +498,7 @@ function bindDelegatedEvents(): void {
           const detail = err instanceof Error ? err.message : String(err);
           throw new Error(`Huidige voortgang niet vervangen. ${detail}`);
         }
-        if (hasRemoteChange()) return;
+        if (isBlockedByRemoteChange()) return;
         const imported = preview.imported;
         clearSessionState();
         await replaceSettings(imported.settings);

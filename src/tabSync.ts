@@ -29,6 +29,7 @@ let channel: BroadcastChannel | null = null;
 let remoteChange = false;
 let lastReason: WriteReason = 'settings';
 let listener: ((reason: WriteReason) => void) | null = null;
+let blockedListener: (() => void) | null = null;
 let started = false;
 
 function addListener(type: string, handler: (event: Event) => void): void {
@@ -113,6 +114,21 @@ export function markLocalWrite(reason: WriteReason): void {
 
 export function hasRemoteChange(): boolean {
   return remoteChange;
+}
+
+/**
+ * Guard voor acties die in een verouderd tabblad worden geblokkeerd. De UI
+ * toont opnieuw een reload-melding als de eerdere toast inmiddels verdwenen
+ * is; een klik mag nooit meer stilzwijgend niets doen.
+ */
+export function isBlockedByRemoteChange(): boolean {
+  if (!remoteChange) return false;
+  blockedListener?.();
+  return true;
+}
+
+export function setBlockedActionListener(next: () => void): void {
+  blockedListener = next;
 }
 
 export function getRemoteReason(): WriteReason {

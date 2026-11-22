@@ -3,11 +3,17 @@ import { nextCard } from './queue';
 import { initState, state } from './state';
 import { renderSafe, showErrorBoundary, showStatus } from './renderer';
 import { downloadBackup, getStorageDiagnostics, setStorageErrorHandler } from './storage';
+import { storageErrorMessage } from './storageErrors';
 import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
 import { flushInsights, markAppStart, markFirstCard, recordSessionEnd } from './insights';
 import { restoreSessionState, saveSessionState } from './sessionState';
-import { hasRemoteChange, initTabSync, setRemoteChangeListener } from './tabSync';
+import {
+  hasRemoteChange,
+  initTabSync,
+  setBlockedActionListener,
+  setRemoteChangeListener,
+} from './tabSync';
 
 // ---------- Globale error handlers (WCAG 4.1.3 Status Messages / robuustheid) ----------
 window.addEventListener('error', (event) => {
@@ -20,30 +26,50 @@ window.addEventListener('unhandledrejection', (event) => {
 
 // Opslagfouten (quota / IndexedDB) komen centraal binnen én worden zichtbaar
 // gemaakt, met een directe export-actie als de primaire opslag faalt.
+const exportAction = {
+  label: 'Exporteer voortgang',
+  onClick: () => downloadBackup(state.cards, state.settings),
+};
+
 setStorageErrorHandler((context, err, kind) => {
   console.error(`[Purrfecto] ${context}:`, err);
   if (kind === 'localstorage') {
+    // Alleen geruststellen als de primaire opslag echt beschikbaar is. In de
+    // fallback-modus is localStorage wél de opslag van de voortgang.
+    const primarySafe = getStorageDiagnostics().mode === 'indexeddb';
     showStatus(
-      'De lokale cache kon niet worden bijgewerkt. Je voortgang staat veilig in IndexedDB.'
+      storageErrorMessage(primarySafe),
+      primarySafe ? 6000 : 15_000,
+      primarySafe ? undefined : exportAction
     );
     return;
   }
-  showStatus('Opslaan is mislukt. Exporteer je voortgang om niets te verliezen.', 15_000, {
-    label: 'Exporteer voortgang',
-    onClick: () => downloadBackup(state.cards, state.settings),
-  });
+  showStatus(
+    'Opslaan is mislukt. Exporteer je voortgang om niets te verliezen.',
+    15_000,
+    exportAction
+  );
 });
 
 // Tabs delen opslag maar niet hun geheugen. Bij een remote write waarschuwen we
 // en blokkeren we verdere acties tot de gebruiker opnieuw laadt.
-initTabSync();
-setRemoteChangeListener(() => {
+let staleNoticeAt = 0;
+function showStaleNotice(): void {
+  // Zowel de oorspronkelijke wijziging als een later geblokkeerde klik moet
+  // zichtbaar zijn, maar zonder een stroom identieke toasts.
+  const now = Date.now();
+  if (now - staleNoticeAt < 4000) return;
+  staleNoticeAt = now;
   showStatus(
     'Deze tab is verouderd: er is in een ander tabblad voortgang gewijzigd. Laad de pagina opnieuw voordat je verder oefent.',
     60_000,
     { label: 'Opnieuw laden', onClick: () => window.location.reload() }
   );
-});
+}
+
+initTabSync();
+setRemoteChangeListener(showStaleNotice);
+setBlockedActionListener(showStaleNotice);
 
 // Dev-only diagnose voor de storage-acceptatiecriteria (kaartaantal, grootte,
 // schrijftijd). In productie wordt niets op window gezet.
