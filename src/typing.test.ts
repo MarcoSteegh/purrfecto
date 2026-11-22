@@ -73,6 +73,27 @@ describe('normalize', () => {
     expect(normalize('año')).not.toBe(normalize('ano'));
   });
 
+  it('behandelt een los (decomposed) accent hetzelfde als de samengestelde vorm', () => {
+    expect(normalize('a\u0301e\u0301i\u0301o\u0301u\u0301')).toBe('aeiou');
+    expect(normalize('a\u0301')).toBe(normalize('á'));
+    expect(normalize('e\u0301')).toBe(normalize('é'));
+  });
+
+  it('vouwt grave accenten en hoofdletters, ook decomposed', () => {
+    expect(normalize('ÁÉÍÓÚ')).toBe('aeiou');
+    expect(normalize('àèìòù')).toBe('aeiou');
+    expect(normalize('A\u0300E\u0300I\u0300O\u0300U\u0300')).toBe('aeiou');
+  });
+
+  it('behoudt ü en ñ ook als die decomposed worden aangeleverd', () => {
+    expect(normalize('u\u0308')).toBe('ü');
+    expect(normalize('n\u0303')).toBe('ñ');
+    expect(normalize('u\u0308')).not.toBe(normalize('u'));
+    expect(normalize('n\u0303')).not.toBe(normalize('n'));
+    expect(normalize('U\u0308')).toBe('ü');
+    expect(normalize('N\u0303')).toBe('ñ');
+  });
+
   it('collapses whitespace', () => {
     expect(normalize('hola   mundo')).toBe('hola mundo');
   });
@@ -174,6 +195,23 @@ describe('feedback bij verkeerde wijs', () => {
     const card = cardOf('subjuntivo', 'Pretérito imperfecto ra', 'hablara');
 
     expect(isWrongMood(card, 'hablaba')).toBe(true);
+  });
+
+  it('normaliseert rauwe invoer: hoofdletters en omringende spaties', () => {
+    const card = cardOf('subjuntivo', 'Presente', 'hable');
+
+    expect(isWrongMood(card, 'HABLA')).toBe(true);
+    expect(isWrongMood(card, '  habla  ')).toBe(true);
+  });
+
+  it('herkent een decomposed accent in het getypte antwoord', () => {
+    const estar: Verb = { ...hablar, id: 2, infinitive: 'estar' };
+    const card = { ...cardOf('subjuntivo', 'Presente', 'esté'), verb: estar };
+
+    // Tegenhanger van subjuntivo 'esté' is indicatief 'está'.
+    expect(isWrongMood(card, 'está')).toBe(true);
+    expect(isWrongMood(card, 'esta')).toBe(true);
+    expect(isWrongMood(card, 'esta\u0301')).toBe(true);
   });
 
   it('laat een gewone typfout als "bijna" of "fout" staan', () => {

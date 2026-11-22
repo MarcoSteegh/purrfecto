@@ -33,6 +33,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Het bereikte dagdoel wordt betrouwbaar aangekondigd via de permanente live region ("Dagdoel gehaald! 🎉 Sessie klaar…"). De zichtbare tekst in de voortgangsbalk is geen `aria-live` meer: een live region die al gevuld wordt ingevoegd, wordt door screenreaders vaak overgeslagen.
 - Als IndexedDB onbereikbaar is, zie je een permanente waarschuwing met een **Exporteer voortgang**-knop. Voorheen was de fallback naar localStorage alleen in een kortstondige toast en in de dev-diagnose zichtbaar, waardoor je kon denken dat je voortgang nog veilig in IndexedDB stond.
 - De eerste kaarten van een sessie variëren nu van tijd en persoon. Door de round-robin per werkwoord kreeg je eerst 200 keer dezelfde combinatie (Presente/yo) omdat alle nieuwe kaarten dezelfde `nextReview` hebben; gelijkwaardige nieuwe kaarten roteren nu per werkwoord. Kaarten met een echt verschillende vervaldatum blijven "oudste eerst", en `hard`/`hardest` houden hun ranking.
+- `normalize()` is bestand tegen losse (decomposed) accenttekens en grave accenten: `a\u0301` telt als `á` en `à` als `a`, terwijl `ü` en `ñ` aparte letters blijven (ook decomposed). `isWrongMood()` normaliseert nu beide kanten, zodat hoofdletters, accenten en omringende spaties de "Verkeerde wijs"-herkenning niet meer breken. Zoeken (`normalizeLookup()`) en audit (`normTokens()`) blijven bewust toleranter en worden niet met de grading-normalisatie verwisseld.
 
 ### Toegevoegd
 

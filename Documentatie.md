@@ -530,8 +530,9 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ### Typing (`src/typing.ts`)
 
-- `normalize()` trims, verlaagt hoofdletters en versoepelt alléén diacritische accenten (`á→a`, `é→e`, ...); `ü` en `ñ` blijven aparte letters (`vergüenza` ≠ `verguenza`, `año` ≠ `ano`)
-- `levenshtein()` levert de "bijna goed"-feedback; `isWrongMood()` herkent eerst een antwoord in de verkeerde wijs (bijv. `habla` voor `hable`) en geeft "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". Die feedback wordt ook aangekondigd via de live region en bewaard in de oefenstaat.
+- `normalize()` normaliseert eerst naar NFC, zodat een los(getypt) accent hetzelfde is als de vooraf samengestelde vorm (`a\u0301` ≡ `á`). Daarna trims het, verlaagt het hoofdletters en vouwt het alléén acute/grave accenten op `a/e/i/o/u` (`á→a`, `à→a`, `é→e`, ...). `ü` en `ñ` blijven aparte letters (`vergüenza` ≠ `verguenza`, `año` ≠ `ano`), ook als ze decomposed worden aangeleverd
+- Dit is bewust strenger dan `normalizeLookup()` (`src/lookup.ts`: NFD + alle diacritica eruit, dus `ñ→n`, `ü→u`) en `normTokens()` (`scripts/audit.ts`). Die twee dienen zoek-recall en content-audit en mogen niet met de grading-normalisatie worden verwisseld
+- `levenshtein()` levert de "bijna goed"-feedback; `isWrongMood()` herkent eerst een antwoord in de verkeerde wijs (bijv. `habla` voor `hable`) en geeft "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". `isWrongMood()` normaliseert zowel de verwachte vorm als de rauwe invoer, zodat hoofdletters, accenten en omringende spaties de herkenning niet breken. Die feedback wordt ook aangekondigd via de live region en bewaard in de oefenstaat.
 
 ---
 
@@ -559,9 +560,9 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 184 tests
+### Vitest (unit tests) — 189 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
-- `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
+- `src/typing.test.ts` — 24 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
 - `src/dataSafety.failure.test.ts` — 7 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, ontbrekende/corrupte metadata, wis-fout)
 - `src/storage.test.ts` — 30 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)

@@ -18,15 +18,19 @@ function announceResult(feedback: AnswerFeedback, typed: string, answer: string)
 /**
  * Vergelijk getypt antwoord met correcte vorm; accenten zijn optioneel.
  *
- * Alleen diacritische accenten worden versoepeld. `ü` en `ñ` zijn in het
- * Spaans aparte letters (vergüenza, año) en worden daarom niet naar u/n
- * omgezet: wie `verguenza` of `ano` typt, moet fout krijgen.
+ * Eerst naar NFC: een accent dat als los teken wordt getypt (bijv. `a` + ´)
+ * moet hetzelfde resultaat geven als de vooraf samengestelde vorm (`á`).
+ * Daarna worden alléén acute/grave accenten op a/e/i/o/u gevouwen. `ü` en `ñ`
+ * zijn in het Spaans aparte letters (vergüenza, año) en blijven behouden: wie
+ * `verguenza` of `ano` typt, krijgt fout — ook via een toetsenbord dat de
+ * tekens decomposed aanlevert.
  */
 export function normalize(s: string): string {
   return s
+    .normalize('NFC')
     .trim()
     .toLowerCase()
-    .replace(/[áa]/g, 'a')
+    .replace(/[áà]/g, 'a')
     .replace(/[éè]/g, 'e')
     .replace(/[íì]/g, 'i')
     .replace(/[óò]/g, 'o')
@@ -68,7 +72,7 @@ export function isWrongMood(card: Card, typed: string): boolean {
   if (!counterparts) return false;
   return counterparts.some((key) => {
     const form = conjugationEngine.conjugate(card.verb, key, card.person)?.form;
-    return form !== undefined && normalize(form) === typed;
+    return form !== undefined && normalize(form) === normalize(typed);
   });
 }
 
