@@ -44,3 +44,12 @@ describe('IRREGULARITY_TYPES', () => {
     expect(unknown).toEqual([]);
   });
 });
+
+describe('frequency_rank in de echte data', () => {
+  it('is uniek en aaneengesloten van 1 tot het aantal werkwoorden', () => {
+    const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
+    const ranks = verbs.map((v) => v.frequency_rank).sort((a, b) => a - b);
+
+    expect(ranks).toEqual(Array.from({ length: verbs.length }, (_, i) => i + 1));
+  });
+});

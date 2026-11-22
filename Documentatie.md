@@ -160,7 +160,7 @@ interface Verb {
   translation_nl: string;     // bijv. "spreken"
   group: number;             // 1=-ar, 2=-er, 3=-ir, 4=irregular/reflexive
   irregularity_type: string | null;  // regular, go_verb, zc_verb, gir_verb, stem_change_e_ie, etc.
-  frequency_rank: number;    // 1 = meest frequent
+  frequency_rank: number;    // 1 = meest frequent; uniek en aaneengesloten 1..N
   is_pro: boolean;          // pro-only werkwoord
 }
 ```
@@ -356,7 +356,8 @@ en personen in plaats van 200× Presente/yo. Kaarten met uiteenlopende
 vervaldatums behouden de volgorde "oudste eerst"; bij `hard`/`hardest` wordt de
 ranking niet geroteerd. De cursor staat in de lokale oefenstaat
 (`conjugato.sessionState`), niet in de gedeelde settings: een rotatie is geen
-remote write.
+remote write. `frequency_rank` is een unieke, aaneengesloten volgorde (1..667),
+zodat `(rank + offset) % (max + 1)` geen botsende rotatiesloten oplevert.
 
 Kaarten uit de `laterQueue` ("Opnieuw") worden niet meer uitgesteld tot de hele
 buffer leeg is. `nextCard()` wisselt na `LATER_INTERLEAVE_EVERY` (5) normale
@@ -523,7 +524,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
-- Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst.
+- Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst. Meerdere werkwoorden mogen dezelfde Nederlandse vertaling hebben (synoniemen); ze worden dan op unieke `frequency_rank` gesorteerd en bij gelijke score alfabetisch op infinitief.
 - Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de volledige selectie (zwakste eerst, geen 200-cap) en houdt hem actief tot alle kaarten zijn beoordeeld. De selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
@@ -560,7 +561,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 189 tests
+### Vitest (unit tests) — 191 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 24 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
@@ -568,7 +569,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storage.test.ts` — 30 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
 - `src/cards.test.ts` — 6 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo)
-- `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
+- `src/data.test.ts` — 7 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
 - `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
 - `src/sessionState.test.ts` — 13 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding, wrongMood-feedback en stress-herstel van 300 kaarten/320 antwoorden)
@@ -578,7 +579,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
-- `src/lookup.test.ts` — 8 tests (accentloos zoeken, ranking, geen suggesties bij lege zoekterm, generatie van tijden)
+- `src/lookup.test.ts` — 9 tests (accentloos zoeken, ranking, dubbele vertalingen op `frequency_rank`, geen suggesties bij lege zoekterm, generatie van tijden)
 - `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
 - `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
 - `src/tabSync.test.ts` — 7 tests (markering bij vreemde write, eigen writes, geblokkeerde actie melden, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
@@ -591,7 +592,7 @@ Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de 
 
 ### Standalone test scripts
 - `test-engine.ts` — 457 conjugatie-tests (`npm run test:engine`)
-- `scripts/audit.ts` — 26 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
+- `scripts/audit.ts` — 27 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
 

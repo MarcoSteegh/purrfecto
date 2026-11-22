@@ -79,6 +79,11 @@ check(
   verbs.every((v) => v.frequency_rank > 0),
   'Verbs: frequency_rank is positief'
 );
+const ranks = verbs.map((v) => v.frequency_rank).sort((a, b) => a - b);
+check(
+  ranks.every((rank, index) => rank === index + 1),
+  `Verbs: frequency_rank is uniek en aaneengesloten 1..${verbs.length}`
+);
 
 // ── Voorbeeldzinnen ──
 const verbIdsSet = new Set(verbIds);

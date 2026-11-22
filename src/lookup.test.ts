@@ -45,6 +45,20 @@ describe('searchVerbs', () => {
     expect(searchVerbs('HEBBEN', verbs).map((v) => v.infinitive)).toEqual(['haber', 'necesitar']);
   });
 
+  it('sorteert dubbele vertalingen op frequency_rank, daarna alfabetisch', () => {
+    const synonyms = [
+      makeVerb(1, 'comenzar', 'beginnen', 40),
+      makeVerb(2, 'empezar', 'beginnen', 15),
+      makeVerb(3, 'aanvangen', 'beginnen', 15),
+    ];
+
+    expect(searchVerbs('beginnen', synonyms).map((v) => v.infinitive)).toEqual([
+      'aanvangen',
+      'empezar',
+      'comenzar',
+    ]);
+  });
+
   it('geeft geen suggesties bij een lege of alleen uit spaties bestaande zoekterm', () => {
     expect(searchVerbs('', verbs)).toEqual([]);
     expect(searchVerbs('   ', verbs)).toEqual([]);
