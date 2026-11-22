@@ -127,7 +127,7 @@ tests/e2e/            # Playwright end-to-end tests
 | `storage.ts` | IndexedDB-primary, localStorage-cache, migratie, export/import, dev-diagnose | `types.ts`, `storageFootprint.ts` |
 | `storageFootprint.ts` | SR-state, byte-schatting, budgetconstanten en importlimieten | `types.ts` |
 | `tabSync.ts` | Markeert een tabblad als verouderd bij gedeelde writes in andere tabbladen; reload-melding | — |
-| `liveRegion.ts` | Permanente, visueel verborgen live region buiten `#app` voor typfeedback en kaartwissels | — |
+| `liveRegion.ts` | Permanente, visueel verborgen live region buiten `#app` voor typfeedback, kaartwissels en het bereikte dagdoel | — |
 | `data.ts` | CSV parsing, TENSES, ExampleSentence | `types.ts` |
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
 | `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
@@ -536,7 +536,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `for`/`id` koppeling op labels — WCAG 1.3.1
 - Focus na een view-wissel naar `<main>` in plaats van de eerste navknop — WCAG 2.4.3; een reeds gefocusd typveld/zoekveld/beoordelingsknop behoudt de focus
 - `aria-current="page"` op de actieve navknop, ook na een gerichte kaartwissel
-- Permanente live region (`#app-live-region`, `role="status"`, `aria-live="polite"`) buiten `#app` voor typfeedback, kaartwissels en de samenvatting — WCAG 4.1.3
+- Permanente live region (`#app-live-region`, `role="status"`, `aria-live="polite"`) buiten `#app` voor typfeedback, kaartwissels, het bereikte dagdoel en de samenvatting — WCAG 4.1.3. De zichtbare "Dagdoel gehaald!"-tekst in de voortgangsbalk heeft bewust geen `aria-live`: een al gevuld ingevoegd element wordt niet betrouwbaar voorgelezen
 - Bevestigingsdialog met `aria-labelledby`/`aria-describedby` gekoppeld aan titel en beschrijving
 - `prefers-reduced-motion` schakelt alle animaties en transities uit — WCAG 2.3.3
 - Contrast van minimaal 4,5:1 in beide thema's: `--accent: #b4481f` met witte tekst in het lichte thema, `#e87448` met donkere tekst in het donkere thema; geen `opacity` op de wachtrijtekst — WCAG 1.4.3
@@ -551,7 +551,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 173 tests
+### Vitest (unit tests) — 174 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
@@ -560,7 +560,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
-- `src/session.test.ts` — 11 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, juistheidspercentage zonder waarde boven 100%)
+- `src/session.test.ts` — 12 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%)
 - `src/sessionState.test.ts` — 12 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding en wrongMood-feedback)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
 - `src/formalRules.test.ts` — 3 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto)
@@ -590,7 +590,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 51 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 52 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

@@ -2,9 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // Renderen is in deze unit-tests niet nodig; voorkom DOM-afhankelijkheid via renderer/events.
 vi.mock('./renderer', () => ({ renderSafe: vi.fn(), renderPracticeCardSafe: vi.fn() }));
+vi.mock('./liveRegion', () => ({ announce: vi.fn() }));
 
+import { announce } from './liveRegion';
 import { dailyGoalTarget, sessionAccuracyPercent, state } from './state';
-import { continueSession, recordGrade, startSession } from './session';
+import { continueSession, recordGrade, showSummary, startSession } from './session';
 import { gradeCurrent } from './queue';
 import { cancelGradeTransition, GRADE_ANIMATION_MS } from './transition';
 import { TENSES } from './data';
@@ -77,6 +79,32 @@ describe('recordGrade', () => {
       again: 1,
       sessions: 1,
     });
+  });
+});
+
+describe('showSummary', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.session = {
+      answered: 5,
+      correct: 5,
+      again: 0,
+      hard: 0,
+      good: 5,
+      easy: 0,
+      startedAt: Date.now(),
+      goalExtensions: 0,
+    };
+    state.showSummaryView = false;
+  });
+
+  it('kondigt het bereikte dagdoel aan via de permanente live region', () => {
+    showSummary();
+
+    expect(state.showSummaryView).toBe(true);
+    expect(announce).toHaveBeenCalledWith(
+      'Dagdoel gehaald! 🎉 Sessie klaar. Je hebt 5 kaarten geoefend.'
+    );
   });
 });
 

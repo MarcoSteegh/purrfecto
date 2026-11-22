@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { waitForPracticeReady } from './helpers';
+import { closeSettingsAndReturn, gradeCard, openSettings, waitForPracticeReady } from './helpers';
 
 /** WCAG 2.1-relatieve luminantie en contrastverhouding voor rgb()-kleuren. */
 function relativeLuminance(color: string): number {
@@ -95,6 +95,24 @@ test.describe('Toegankelijkheid (WCAG 2.1 AA)', () => {
 
     await page.locator('[data-grade="3"]').click();
     await expect(live).toContainText('Nieuwe kaart');
+  });
+
+  test('het bereikte dagdoel wordt aangekondigd via de permanente live region', async ({
+    page,
+  }) => {
+    await openSettings(page);
+    await page.locator('#set-typing').uncheck();
+    const goal = page.locator('#set-goal');
+    await goal.fill('5'); // minimum toegestane dagdoel
+    await goal.press('Enter');
+    await closeSettingsAndReturn(page);
+
+    for (let i = 0; i < 4; i += 1) await gradeCard(page, 2);
+    await page.locator('#reveal').click();
+    await page.locator('[data-grade="2"]').click();
+
+    await expect(page.locator('.summary')).toBeVisible();
+    await expect(page.locator('#app-live-region')).toContainText('Dagdoel gehaald!');
   });
 
   test('de bevestigingsdialog is gekoppeld aan titel en beschrijving', async ({ page }) => {

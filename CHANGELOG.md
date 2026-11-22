@@ -30,14 +30,15 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - `Ongedaan maken` weigert een herstelpunt waarvan de metadata ontbreken of corrupt zijn, in plaats van een ongepreviewde oude staat terug te zetten. De reden wordt via de centrale opslaghandler gemeld.
 - `previewBackup()` valideert het backupformaat vóór het uitlezen van `exportedAt`. Een backup met `exportedAt: null` of een ander ongeldig type geeft nu een nette foutmelding of "Backup zonder datum" in plaats van een TypeError.
 - Een corrupte `localStorage`-cache met kaarten wordt niet langer stilzwijgend genegeerd: lees- en formaatfouten gaan naar de centrale opslaghandler, en losse ongeldige elementen worden overgeslagen zonder de geldige kaarten te verliezen.
+- Het bereikte dagdoel wordt betrouwbaar aangekondigd via de permanente live region ("Dagdoel gehaald! 🎉 Sessie klaar…"). De zichtbare tekst in de voortgangsbalk is geen `aria-live` meer: een live region die al gevuld wordt ingevoegd, wordt door screenreaders vaak overgeslagen.
 
 ### Toegevoegd
 
 - `tsconfig.json` type-checkt nu ook `scripts/`, `tests/` en de Vite-/Playwright-configs. Daarbij zijn latente typefouten opgelost (een onbekende Playwright-optie, een dubbel `key`-veld in de storage-audit, een ongebruikte variabele en het grade-type van de e2e-helper).
 - De uitleg bij `haber` noemt nu `hay` ("er is/er zijn") en `hay que + infinitief` ("men moet …"); de formele regels voor het subjuntivo noemen triggers als `espero que`, `para que`, `ojalá` en `si`.
 - Een antwoord in de verkeerde wijs (bijvoorbeeld `habla` waar `hable` verwacht wordt) krijgt "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". De melding gaat ook via de live region en overleeft een herladen.
-- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (173 unit-tests totaal).
-- Regressietests voor ontbrekende/corrupte undo-metadata, backups zonder objectvorm of met ongeldige `exportedAt`, en een corrupte of gemengde kaartencache.
+- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (174 unit-tests totaal).
+- Regressietests voor ontbrekende/corrupte undo-metadata, backups zonder objectvorm of met ongeldige `exportedAt`, een corrupte of gemengde kaartencache en de dagdoelaankondiging (unit + e2e).
 
 ## [0.3.0] - 2026-11-21
 

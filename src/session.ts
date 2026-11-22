@@ -77,7 +77,7 @@ export function showSummary(): void {
   state.showSummaryView = true;
   renderSafe();
   const answered = state.session?.answered ?? 0;
-  announce(`Sessie klaar. Je hebt ${answered} kaarten geoefend.`);
+  announce(`Dagdoel gehaald! 🎉 Sessie klaar. Je hebt ${answered} kaarten geoefend.`);
 }
 
 /**

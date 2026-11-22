@@ -417,13 +417,16 @@ function renderPractice(): string {
   const dailyGoal = dailyGoalTarget();
   const pct = dailyGoal > 0 ? Math.min(100, Math.round((answered / dailyGoal) * 100)) : 0;
   const goalDone = answered >= dailyGoal;
+  // Alleen zichtbare bevestiging: een live region die al gevuld wordt
+  // ingevoegd, wordt door screenreaders niet betrouwbaar aangekondigd. De
+  // aankondiging gaat via showSummary() naar de permanente live region.
   const progressBar = `
     <div class="progress-container" aria-label="Dagdoel voortgang">
       <span class="progress-label">${answered} / ${dailyGoal} kaarten</span>
       <div class="progress-bar">
         <div class="progress-fill${goalDone ? ' done' : ''}" style="width: ${pct}%"></div>
       </div>
-      ${goalDone ? '<span class="progress-goal-meta" aria-live="polite">Dagdoel gehaald! 🎉</span>' : ''}
+      ${goalDone ? '<span class="progress-goal-meta">Dagdoel gehaald! 🎉</span>' : ''}
     </div>`;
 
   return `${progressBar}<div class="card">
