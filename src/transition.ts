@@ -16,13 +16,33 @@ export function isGradeTransitionActive(): boolean {
  * Annuleer een lopende transitie. `renderSafe()` roept dit aan bij elke
  * view-/state-wissel, zodat een timer van een oude kaart nooit alsnog
  * `nextCard()` afvuurt nadat de gebruiker bijvoorbeeld naar Instellingen ging.
+ *
+ * Geeft terug of er écht een pending kaartwissel was. De renderer gebruikt dat
+ * om in de oefenview direct alsnog naar de volgende kaart te gaan: een render
+ * binnen de animatie mag nooit een bevroren kaart achterlaten.
  */
-export function cancelGradeTransition(): void {
-  if (state.gradeTimer !== null) {
-    clearTimeout(state.gradeTimer);
-    state.gradeTimer = null;
-  }
+export function cancelGradeTransition(): boolean {
+  const timer = state.gradeTimer;
+  state.gradeTimer = null;
   state.transition = 'idle';
+  if (timer === null) return false;
+  clearTimeout(timer);
+  return true;
+}
+
+/**
+ * Herstel een kaartwissel die door een render werd geannuleerd. Alleen in de
+ * oefenview: als de gebruiker naar Instellingen ging, is annuleren juist de
+ * bedoeling en mag er geen nieuwe kaart opduiken. Geeft aan of de herstelactie
+ * is uitgevoerd.
+ */
+export function restoreCancelledGradeTransition(
+  wasPending: boolean,
+  onRestore: () => void
+): boolean {
+  if (!wasPending || state.view !== 'practice') return false;
+  onRestore();
+  return true;
 }
 
 /** Plan de kaartwissel na de feedback-animatie, met opruiming van de state. */

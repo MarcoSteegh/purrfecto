@@ -132,6 +132,19 @@ describe('herstelbare oefenstaat', () => {
     });
   });
 
+  it('bewaart en herstelt feedback over een verkeerde wijs', () => {
+    state.current = state.cards.get('1:1:1')!;
+    state.revealed = true;
+    state.typedAnswer = 'habla';
+    state.typingFeedback = 'wrongMood';
+
+    saveSessionState();
+    state.typingFeedback = 'none';
+    restoreSessionState();
+
+    expect(state.typingFeedback).toBe('wrongMood');
+  });
+
   it('bewaart en herstelt de rotatiecursor zonder settings-write', () => {
     state.settings.queueRotation = 137;
     saveSessionState();

@@ -71,8 +71,6 @@ for (let i = 1; i < lines.length; i++) {
   // deduplicatie op infinitief: eerste (laagste frequentie-rank) wint,
   // maar als de duplicaat een irregularity_type heeft en de eerste niet, neem die over
   if (seenInf.has(inf)) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const firstIdx = seenInf.get(inf)!;
     const first = rows.find((r) => r.cells[1].trim() === inf)!;
     if (!first.cells[4].trim() && cells[4].trim()) first.cells[4] = cells[4];
     dupIds.push(`${id}=${inf} (dup of ${first.id})`);

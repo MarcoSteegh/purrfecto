@@ -13,5 +13,12 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["src", "test-engine.ts"]
+  "include": [
+    "src",
+    "scripts",
+    "tests",
+    "test-engine.ts",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
 }

@@ -30,8 +30,6 @@ export default defineConfig({
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    // Wacht tot de dev-server daadwerkelijk reageert
-    launchTimeout: 120_000,
   },
 
   // Alleen Chromium lokaal en in CI (sneller, minder dependencies)

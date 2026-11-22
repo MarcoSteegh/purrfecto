@@ -178,4 +178,19 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
 
     await expect(page.locator('#type-input')).toBeVisible();
   });
+
+  test('acties onderaan Instellingen houden afstand bij smal scherm', async ({ page }) => {
+    await page.setViewportSize({ width: 480, height: 900 });
+    await openSettings(page);
+
+    const actions = page.locator('.settings-actions');
+    await expect(actions).toHaveCSS('row-gap', '8px');
+
+    const exportBox = (await page.locator('#btn-export').boundingBox())!;
+    const resetBox = (await page.locator('#btn-reset').boundingBox())!;
+    // Als de knoppen afbreken, mag Reset niet tegen Exporteer aan plakken.
+    if (resetBox.y >= exportBox.y + exportBox.height) {
+      expect(resetBox.y - (exportBox.y + exportBox.height)).toBeGreaterThanOrEqual(4);
+    }
+  });
 });

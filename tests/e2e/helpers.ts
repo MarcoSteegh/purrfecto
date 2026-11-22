@@ -63,7 +63,7 @@ export async function closeSettingsAndReturn(page: Page): Promise<void> {
  * Beoordeel de huidige kaart met een grade (0=Again, 1=Hard, 2=Good, 3=Easy).
  * De grade-knoppen zijn pas zichtbaar nadat het antwoord onthuld is.
  */
-export async function gradeCard(page: Page, grade: 1 | 2 | 3 | 4): Promise<void> {
+export async function gradeCard(page: Page, grade: 0 | 1 | 2 | 3): Promise<void> {
   const gradeBtn = page.locator(`[data-grade="${grade}"]`);
   const revealBtn = page.locator('#reveal');
 

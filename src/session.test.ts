@@ -269,7 +269,7 @@ describe('gradeCurrent', () => {
 
     // renderSafe() doet dit in de echte app bij elke view-/state-wissel.
     state.view = 'settings';
-    cancelGradeTransition();
+    expect(cancelGradeTransition()).toBe(true);
 
     vi.advanceTimersByTime(GRADE_ANIMATION_MS);
     // De beoordeelde kaart blijft weg, ook al is de kaartwissel geannuleerd.

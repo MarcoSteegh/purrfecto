@@ -73,7 +73,7 @@ src/
 ├── settingsUpdate.ts  # Gecentraliseerde, asynchrone instellingswijzigingen (coalescing)
 ├── lookup.ts          # Werkwoordzoeker + generatie van alle tijden/personen
 ├── queue.ts           # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
-├── transition.ts      # Expliciete grade-transitie (begin/annuleer/plan kaartwissel)
+├── transition.ts      # Expliciete grade-transitie (begin/annuleer/herstel/plan kaartwissel)
 ├── session.ts         # Sessie-statistieken
 ├── sessionState.ts    # Herstelbare oefenstaat (queue, later-bucket, huidige kaart, tellers)
 ├── accents.ts         # Gedeelde sneltoetsen voor Spaanse accenten + invoeglogica op de caret
@@ -85,7 +85,9 @@ src/
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → restoreSessionState → render/nextCard
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
-├── typing.test.ts     # Unit tests (typing, normalisatie, feedback, accent-sneltoetsen)
+├── typing.test.ts     # Unit tests (typing, normalisatie, feedback, mood, accent-sneltoetsen)
+├── transition.test.ts # Unit tests (annuleren en herstel van de kaartwissel)
+├── formalRules.test.ts # Unit tests (haber/hay en subjuntivo-triggers in de uitleg)
 ├── dataSafety.test.ts # Unit tests (preview, herstelpunt, undo)
 ├── storage.test.ts    # Unit tests (opslag, IDB-fallback, migratie, import)
 ├── insights.test.ts   # Unit tests (tijd tot eerste kaart, views, sessies, dagactiviteit, reset)
@@ -135,7 +137,7 @@ tests/e2e/            # Playwright end-to-end tests
 | `insights.ts` | Lokale inzichten en dagactiviteit (gebufferd, 30 dagen) | `types.ts`, `state.ts`, `storageErrors.ts` |
 | `storageErrors.ts` | Centrale, gedempte opslagfoutmelding en eerlijke fouttekst | — |
 | `queue.ts` | Wachtrij met vaste buffer (200), rotatie, later-interleave, grading, SR-opslag, persistente focus-selectie | `types.ts`, `engine/spacedRepetition.ts`, `storage.ts`, `state.ts`, `session.ts`, `renderer.ts`, `transition.ts`, `sessionState.ts`, `tabSync.ts`, `liveRegion.ts` |
-| `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel | `state.ts` |
+| `transition.ts` | Expliciete grade-transitie; annuleerbaar bij render/view-wissel, met direct herstel in de oefenview | `state.ts` |
 | `session.ts` | Sessie-statistieken, vaste doel-top-up bij `Verder oefenen` | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `insights.ts`, `tabSync.ts`, `liveRegion.ts` |
 | `sessionState.ts` | Herstelbare oefenstaat: wachtrij, later-bucket, focus-selectie, huidige kaart en tellers | `state.ts`, `insights.ts`, `storageErrors.ts` |
 | `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
@@ -274,7 +276,7 @@ Samengestelde tijden (perfecto, pluscuamperfecto, futuro perfecto, condicional p
 | ser | sido | Volledig onregelmatig |
 | estar | estado | Volledig onregelmatig |
 | ir | ido | Volledig onregelmatig |
-| haber | habido | Hulpwerkwoord voor perfecto-tijden |
+| haber | habido | Hulpwerkwoord voor perfecto-tijden; uitleg noemt ook `hay` en `hay que + infinitief` |
 | hacer | hecho | hago, hice, haré, haga |
 | decir | dicho | digo, dije, diré, diga |
 | poder | podido | puedo, pude, podré, pueda |
@@ -294,7 +296,7 @@ abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, desc
 ### Formele grammaticale regels
 
 `src/formalRules.ts` bevat:
-- **`TENSE_RULES`** — formele beschrijving van 33 tijden
+- **`TENSE_RULES`** — formele beschrijving van 33 tijden, inclusief subjuntivo-triggers (`espero que`, `para que`, `ojalá`, `si` bij irreële voorwaarden)
 - **`STEM_CHANGE_RULES`** — formele beschrijving van 8 stamveranderingstypes
 - **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 45 onregelmatige participia
 - **`EXAMPLE_CONJUGATION_TABLES`** — 21 statische vervoegingstabellen
@@ -498,8 +500,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `render()` genereert HTML via template strings en zet `app.innerHTML`
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
-- `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, PRO-badges op geavanceerde tijden en snelknoppen `data-tense-preset` (*Aanbevolen*, *Alles aan*, *Alles uit*)
-- `renderStats()` — statistieken + activiteitstrends (14 dagen, 7-dagssamenvatting) + moeilijkste kaarten/werkwoorden + foutanalyse per categorie + lokale inzichten, allemaal met `Oefen`-knoppen (`data-practice-card`, `data-practice-verb`, `data-practice-category`). Categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export.
+- `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, PRO-badges op geavanceerde tijden en snelknoppen `data-tense-preset` (*Aanbevolen*, *Alles aan*, *Alles uit*). De acties onderaan staan in `.settings-actions` (flex, `gap: 0.5rem`) zodat afgebroken knoppen niet tegen elkaar aan plakken.
+- `renderStats()` — statistieken + activiteitstrends (14 dagen, 7-dagssamenvatting) + moeilijkste kaarten/werkwoorden + foutanalyse per categorie + lokale inzichten, allemaal met `Oefen`-knoppen (`data-practice-card`, `data-practice-verb`, `data-practice-category`). Categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export. De tekstwaarde van "laatste sessie" heeft `.stat-text` (kleinere, wrapbare tekst) zodat hij niet buiten het kaartje loopt.
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia; zoekbalk voor naslag per werkwoord met detailweergave van alle tijden/personen via `lookup.ts`
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI via `showErrorBoundary()`
@@ -508,13 +510,13 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Events (`src/events.ts`)
 
 - `bindDelegatedEvents()` — één `click` en één `change` listener op `#app` (eenmalig)
-- `renderSafe()` annuleert een lopende grade-transitie; een view-wissel tijdens de feedback-animatie laat dus geen oude kaart meer doorschakelen
+- `renderSafe()` annuleert een lopende grade-transitie. Buiten de oefenview (bijvoorbeeld na navigeren naar Instellingen) wordt de timer definitief verwijderd; blijft de gebruiker in de oefenview, dan gaat de app direct door naar de volgende kaart. Een render tijdens de animatie kan zo geen bevroren kaart achterlaten
 - Snelknoppen `data-tense-preset` worden in de **`click`**-handler afgehandeld; buttons vuren geen `change`-event
 - `bindDirectEvents()` — directe bindings (submit, input) bij elke render
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
-- Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie
+- Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst.
 - Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de volledige selectie (zwakste eerst, geen 200-cap) en houdt hem actief tot alle kaarten zijn beoordeeld. De selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
@@ -522,7 +524,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 ### Typing (`src/typing.ts`)
 
 - `normalize()` trims, verlaagt hoofdletters en versoepelt alléén diacritische accenten (`á→a`, `é→e`, ...); `ü` en `ñ` blijven aparte letters (`vergüenza` ≠ `verguenza`, `año` ≠ `ano`)
-- `levenshtein()` levert de "bijna goed"-feedback
+- `levenshtein()` levert de "bijna goed"-feedback; `isWrongMood()` herkent eerst een antwoord in de verkeerde wijs (bijv. `habla` voor `hable`) en geeft "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". Die feedback wordt ook aangekondigd via de live region en bewaard in de oefenstaat.
 
 ---
 
@@ -549,9 +551,9 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 148 tests
+### Vitest (unit tests) — 165 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
-- `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
+- `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
 - `src/dataSafety.failure.test.ts` — 5 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, wis-fout)
 - `src/storage.test.ts` — 26 tests (opslag, IDB-fallback, corrupte settings, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
@@ -559,12 +561,14 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
 - `src/session.test.ts` — 11 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, juistheidspercentage zonder waarde boven 100%)
-- `src/sessionState.test.ts` — 11 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie en quota-melding)
+- `src/sessionState.test.ts` — 12 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding en wrongMood-feedback)
+- `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
+- `src/formalRules.test.ts` — 3 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto)
 - `src/queue.test.ts` — 10 tests (wachtrijrotatie, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
-- `src/lookup.test.ts` — 7 tests (accentloos zoeken, ranking, generatie van tijden)
+- `src/lookup.test.ts` — 8 tests (accentloos zoeken, ranking, geen suggesties bij lege zoekterm, generatie van tijden)
 - `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
 - `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
 - `src/tabSync.test.ts` — 7 tests (markering bij vreemde write, eigen writes, geblokkeerde actie melden, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
@@ -577,7 +581,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ### CI/CD
 GitHub Actions draait bij elke push/PR:
-1. Type-check (`tsc --noEmit`)
+1. Type-check (`tsc --noEmit`) over `src/`, `scripts/`, `tests/`, `test-engine.ts` en de Vite-/Playwright-configs
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
 4. Data-consistentie-audit (`npm run audit`)
@@ -586,7 +590,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 48 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 51 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

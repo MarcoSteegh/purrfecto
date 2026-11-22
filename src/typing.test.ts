@@ -1,6 +1,13 @@
-import { describe, it, expect } from 'vitest';
-import { normalize, levenshtein } from './typing';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { normalize, levenshtein, isWrongMood, submitTyped, submitCloze } from './typing';
 import { ACCENT_KEYS, accentFromKeyboard, insertAccent, shortcutFor } from './accents';
+import { state } from './state';
+import { TENSES } from './data';
+import { Card, Person, Verb } from './types';
+
+const { announceMock } = vi.hoisted(() => ({ announceMock: vi.fn() }));
+vi.mock('./renderer', () => ({ renderPracticeCardSafe: vi.fn() }));
+vi.mock('./liveRegion', () => ({ announce: announceMock }));
 
 function keyEvent(
   key: string,
@@ -97,5 +104,113 @@ describe('levenshtein', () => {
   it('empty vs non-empty = length of non-empty', () => {
     expect(levenshtein('', 'abc')).toBe(3);
     expect(levenshtein('abc', '')).toBe(3);
+  });
+});
+
+const hablar: Verb = {
+  id: 1,
+  infinitive: 'hablar',
+  translation_nl: 'spreken',
+  group: 1,
+  irregularity_type: null,
+  frequency_rank: 1,
+  is_pro: false,
+};
+
+function tenseOf(mood: string, nameEs: string) {
+  const tense = TENSES.find((t) => t.mood === mood && t.name_es === nameEs);
+  if (!tense) throw new Error(`Tijd niet gevonden: ${mood} ${nameEs}`);
+  return tense;
+}
+
+function cardOf(mood: string, nameEs: string, form: string): Card {
+  return {
+    key: `1:${nameEs}:${Person.El}`,
+    verb: hablar,
+    tense: tenseOf(mood, nameEs),
+    person: Person.El,
+    form,
+    explanation: 'test',
+    easeFactor: 2.5,
+    intervalDays: 0,
+    repetitions: 0,
+    lastReviewed: null,
+    nextReview: 0,
+    totalCorrect: 0,
+    totalIncorrect: 0,
+    streakCorrect: 0,
+  };
+}
+
+describe('feedback bij verkeerde wijs', () => {
+  let typedInput: string;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    typedInput = '';
+    state.app = {
+      querySelector: () => ({ value: typedInput }),
+      querySelectorAll: () => [],
+    } as unknown as HTMLElement;
+    state.current = null;
+    state.typedAnswer = '';
+    state.typingFeedback = 'none';
+    state.revealed = false;
+  });
+
+  it('herkent habla als indicatief van het verwachte hable', () => {
+    const card = cardOf('subjuntivo', 'Presente', 'hable');
+
+    expect(isWrongMood(card, 'habla')).toBe(true);
+  });
+
+  it('herkent hable als subjuntivo van het verwachte habla', () => {
+    const card = cardOf('indicativo', 'Presente', 'habla');
+
+    expect(isWrongMood(card, 'hable')).toBe(true);
+  });
+
+  it('herkent de verkeerde wijs ook in het imperfecto', () => {
+    const card = cardOf('subjuntivo', 'Pretérito imperfecto ra', 'hablara');
+
+    expect(isWrongMood(card, 'hablaba')).toBe(true);
+  });
+
+  it('laat een gewone typfout als "bijna" of "fout" staan', () => {
+    const card = cardOf('subjuntivo', 'Presente', 'hable');
+
+    expect(isWrongMood(card, 'hable')).toBe(false);
+    expect(isWrongMood(card, 'hablex')).toBe(false);
+    expect(isWrongMood(card, 'perro')).toBe(false);
+  });
+
+  it('geeft wrongMood bij submitTyped en kondigt dat aan', () => {
+    state.current = cardOf('subjuntivo', 'Presente', 'hable');
+    typedInput = 'habla';
+
+    submitTyped();
+
+    expect(state.typingFeedback).toBe('wrongMood');
+    expect(announceMock).toHaveBeenCalledWith(
+      'Verkeerde wijs. Jij typte: "habla". Juist is: hable.'
+    );
+  });
+
+  it('geeft wrongMood bij submitCloze', () => {
+    state.current = cardOf('subjuntivo', 'Presente', 'hable');
+    typedInput = 'habla';
+
+    submitCloze();
+
+    expect(state.typingFeedback).toBe('wrongMood');
+  });
+
+  it('geeft close bij een typfout die geen wissel van wijs is', () => {
+    state.current = cardOf('subjuntivo', 'Presente', 'hable');
+    typedInput = 'hablex';
+
+    submitTyped();
+
+    expect(state.typingFeedback).toBe('close');
   });
 });

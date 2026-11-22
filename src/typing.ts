@@ -1,11 +1,17 @@
 import { state } from './state';
 import { renderPracticeCardSafe } from './renderer';
 import { announce } from './liveRegion';
+import { ConjugationEngine, tenseKey } from './engine/conjugation';
+import type { Card, TypingFeedback } from './types';
+
+type AnswerFeedback = Exclude<TypingFeedback, 'none'>;
 
 /** Kondig het resultaat aan via de permanente live region buiten #app. */
-function announceResult(correct: boolean, close: boolean, typed: string, answer: string): void {
-  if (correct) announce('Correct!');
-  else if (close) announce(`Bijna! Jij typte: "${typed}". Juist is: ${answer}.`);
+function announceResult(feedback: AnswerFeedback, typed: string, answer: string): void {
+  if (feedback === 'correct') announce('Correct!');
+  else if (feedback === 'wrongMood')
+    announce(`Verkeerde wijs. Jij typte: "${typed}". Juist is: ${answer}.`);
+  else if (feedback === 'close') announce(`Bijna! Jij typte: "${typed}". Juist is: ${answer}.`);
   else announce(`Niet goed. Jij typte: "${typed}". Juist is: ${answer}.`);
 }
 
@@ -26,6 +32,44 @@ export function normalize(s: string): string {
     .replace(/[óò]/g, 'o')
     .replace(/[úù]/g, 'u')
     .replace(/\s+/g, ' ');
+}
+
+/**
+ * Tijden met een herkenbare tegenhanger in de andere wijs, voor dezelfde
+ * persoon. Zo kan `habla` worden herkend als de indicatief van `hable`.
+ */
+const MOOD_COUNTERPARTS: Record<string, string[]> = {
+  subjuntivo_presente: ['indicativo_presente'],
+  indicativo_presente: ['subjuntivo_presente'],
+  subjuntivo_preterito_imperfecto_ra: ['indicativo_preterito_imperfecto'],
+  subjuntivo_preterito_imperfecto_se: ['indicativo_preterito_imperfecto'],
+  indicativo_preterito_imperfecto: [
+    'subjuntivo_preterito_imperfecto_ra',
+    'subjuntivo_preterito_imperfecto_se',
+  ],
+  subjuntivo_presente_perfecto: ['indicativo_preterito_perfecto'],
+  indicativo_preterito_perfecto: ['subjuntivo_presente_perfecto'],
+  'subjuntivo_preterito_pluscuamperfecto_(-ra)': ['indicativo_preterito_pluscuamperfecto'],
+  'subjuntivo_preterito_pluscuamperfecto_(-se)': ['indicativo_preterito_pluscuamperfecto'],
+  indicativo_preterito_pluscuamperfecto: [
+    'subjuntivo_preterito_pluscuamperfecto_(-ra)',
+    'subjuntivo_preterito_pluscuamperfecto_(-se)',
+  ],
+};
+
+const conjugationEngine = new ConjugationEngine();
+
+/**
+ * Detecteer een antwoord in de juiste tijd maar de verkeerde wijs. Zo krijgt
+ * `habla` waar `hable` verwacht wordt "Verkeerde wijs" in plaats van "Bijna!".
+ */
+export function isWrongMood(card: Card, typed: string): boolean {
+  const counterparts = MOOD_COUNTERPARTS[tenseKey(card.tense.mood, card.tense.name_es)];
+  if (!counterparts) return false;
+  return counterparts.some((key) => {
+    const form = conjugationEngine.conjugate(card.verb, key, card.person)?.form;
+    return form !== undefined && normalize(form) === typed;
+  });
 }
 
 /** Levenshtein-afstand voor "bijna goed"-feedback. */
@@ -57,14 +101,19 @@ export function submitTyped(): void {
     state.typingFeedback = 'correct';
     state.revealed = true;
     renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
-    announceResult(true, false, state.typedAnswer, state.current.form);
+    announceResult('correct', state.typedAnswer, state.current.form);
     return;
   }
   const dist = levenshtein(got, want);
-  state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
+  const feedback: AnswerFeedback = isWrongMood(state.current, got)
+    ? 'wrongMood'
+    : dist <= 2
+      ? 'close'
+      : 'wrong';
+  state.typingFeedback = feedback;
   state.revealed = true; // toon correcte vorm + gradatie-knoppen
   renderPracticeCardSafe();
-  announceResult(false, dist <= 2, state.typedAnswer, state.current.form);
+  announceResult(feedback, state.typedAnswer, state.current.form);
 }
 
 export function submitCloze(): void {
@@ -81,12 +130,17 @@ export function submitCloze(): void {
     state.typingFeedback = 'correct';
     state.revealed = true;
     renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
-    announceResult(true, false, state.typedAnswer, wantAnswer);
+    announceResult('correct', state.typedAnswer, wantAnswer);
     return;
   }
   const dist = levenshtein(got, want);
-  state.typingFeedback = dist <= 2 ? 'close' : 'wrong';
+  const feedback: AnswerFeedback = isWrongMood(state.current, got)
+    ? 'wrongMood'
+    : dist <= 2
+      ? 'close'
+      : 'wrong';
+  state.typingFeedback = feedback;
   state.revealed = true;
   renderPracticeCardSafe();
-  announceResult(false, dist <= 2, state.typedAnswer, wantAnswer);
+  announceResult(feedback, state.typedAnswer, wantAnswer);
 }

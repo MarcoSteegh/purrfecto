@@ -1421,7 +1421,8 @@ const EXPLANATIONS: Record<string, string> = {
   ser: 'ser is volledig onregelmatig — leer de vormen uit je hoofd.',
   estar: 'estar is volledig onregelmatig — leer de vormen uit je hoofd.',
   ir: 'ir is volledig onregelmatig — leer de vormen uit je hoofd.',
-  haber: 'haber is volledig onregelmatig (hulpwerkwoord voor perfecto-tijden).',
+  haber:
+    'haber is volledig onregelmatig (hulpwerkwoord voor perfecto-tijden). De onpersoonlijke 3e persoon hay betekent "er is/er zijn" (Hay libros); hay que + infinitief betekent "men moet …" (Hay que estudiar).',
   hacer: 'hacer is volledig onregelmatig (hago, hice, hecho).',
   decir: 'decir is volledig onregelmatig (digo, dije, dicho).',
   poder: 'poder is volledig onregelmatig (puedo, pude, podido).',

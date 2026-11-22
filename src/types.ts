@@ -71,6 +71,9 @@ export enum Grade {
 
 export type Theme = 'light' | 'dark' | 'system';
 
+/** Feedback op een getypt antwoord; `wrongMood` = juiste vorm in de verkeerde wijs. */
+export type TypingFeedback = 'none' | 'correct' | 'close' | 'wrong' | 'wrongMood';
+
 /** Naam van de app — gebruikt in de topbar, document-titel en metadata. */
 export const APP_NAME = 'Purrfecto';
 

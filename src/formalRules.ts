@@ -1,5 +1,11 @@
 /** Formele grammaticale regels per tijd en per stamverandering type. */
 
+/** Signalen die in het Spaans de aanvoegende wijs (subjuntivo) uitlokken. */
+const SUBJUNTIVO_TRIGGERS_PRESENTE =
+  ' Veelgebruikte triggers: espero que, quiero que, dudo que, para que, antes de que, ojalá (Espero que hables; Para que lo sepas).';
+const SUBJUNTIVO_TRIGGERS_IMPERFECTO =
+  ' Veelgebruikte triggers: si bij irreële voorwaarden (Si hablara…) en ojalá bij een onwaarschijnlijke wens.';
+
 export const TENSE_RULES: Record<string, string> = {
   indicativo_presente:
     'Regelmatige vervoeging: stam + uitgangen (o, as, a, amos, áis, an voor -ar; o, es, e, emos, éis, en voor -er; o, es, e, imos, ís, en voor -ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
@@ -12,9 +18,11 @@ export const TENSE_RULES: Record<string, string> = {
   indicativo_condicional_simple:
     'Regelmatige vervoeging: infinitief + uitgangen (ía, ías, ía, íamos, íais, ían). Dezelfde onregelmatige stammen als het futuro (tendr-, pondr-, enz.).',
   subjuntivo_presente:
-    'Regelmatige vervoeging: stam + uitgangen (e, es, e, emos, éis, en voor -ar; a, as, a, amos, áis, an voor -er/-ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.',
+    'Regelmatige vervoeging: stam + uitgangen (e, es, e, emos, éis, en voor -ar; a, as, a, amos, áis, an voor -er/-ir). Stamveranderingen (e→ie, o→ue, enz.) gelden in alle personen behalve nosotros en vosotros.' +
+    SUBJUNTIVO_TRIGGERS_PRESENTE,
   subjuntivo_preterito_imperfecto_ra:
-    'Regelmatige vervoeging: stam + uitgangen (ara, aras, ara, áramos, arais, aran voor -ar; iera, ieras, iera, iéramos, ierais, ieran voor -er/-ir). Wordt gevormd vanuit de 3p vorm van het indefinido (minus -ron + -ra).',
+    'Regelmatige vervoeging: stam + uitgangen (ara, aras, ara, áramos, arais, aran voor -ar; iera, ieras, iera, iéramos, ierais, ieran voor -er/-ir). Wordt gevormd vanuit de 3p vorm van het indefinido (minus -ron + -ra).' +
+    SUBJUNTIVO_TRIGGERS_IMPERFECTO,
   imperativo_afirmativo:
     'Regelmatige vervoeging: stam + uitgangen (a, e, emos, ad, en voor -ar; e, a, amos, id, an voor -er/-ir). Geen 1e persoon (yo). Onregelmatige vormen: ir (ve, vaya, vamos, id, vayan), ser (sé, sea, seamos, sed, sean), enz.',
   subjuntivo_futuro:
@@ -29,11 +37,13 @@ export const TENSE_RULES: Record<string, string> = {
   indicativo_condicional_perfecto:
     'Samengestelde tijd: haber (condicional) + participio. Zelfde participio-regels als het perfecto.',
   subjuntivo_presente_perfecto:
-    'Samengestelde tijd: haber (subjuntivo presente) + participio. Zelfde participio-regels als het perfecto.',
+    'Samengestelde tijd: haber (subjuntivo presente) + participio. Zelfde participio-regels als het perfecto.' +
+    SUBJUNTIVO_TRIGGERS_PRESENTE,
   'subjuntivo_preterito_pluscuamperfecto_(-ra)':
     'Samengestelde tijd: haber (subjuntivo imperfecto -ra) + participio. Zelfde participio-regels als het perfecto.',
   subjuntivo_preterito_imperfecto_se:
-    'Regelmatige vervoeging: stam + uitgangen (ase, ases, ase, ásemos, aseis, asen voor -ar; iese, ieses, iese, iésemos, ieseis, iesen voor -er/-ir). Alternatieve vorm van het subjuntivo imperfecto (-ra).',
+    'Regelmatige vervoeging: stam + uitgangen (ase, ases, ase, ásemos, aseis, asen voor -ar; iese, ieses, iese, iésemos, ieseis, iesen voor -er/-ir). Alternatieve vorm van het subjuntivo imperfecto (-ra).' +
+    SUBJUNTIVO_TRIGGERS_IMPERFECTO,
   'subjuntivo_preterito_pluscuamperfecto_(-se)':
     'Samengestelde tijd: haber (subjuntivo imperfecto -se) + participio. Zelfde participio-regels als het perfecto.',
   imperativo_negativo:

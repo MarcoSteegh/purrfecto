@@ -1,6 +1,7 @@
 import { localDateKey } from './insights';
 import { reportStorageError, reportStorageErrorOnce } from './storageErrors';
 import { dailyGoalTarget, state, type SessionStats } from './state';
+import type { TypingFeedback } from './types';
 
 // Oefenstaat (wachtrij, tellers, huidige kaart) is locale UI-state. We sturen
 // daar geen broadcast voor uit: een andere tab mag door het openen of bladeren
@@ -15,8 +16,7 @@ import { dailyGoalTarget, state, type SessionStats } from './state';
 const SESSION_KEY = 'conjugato.sessionState';
 const SESSION_VERSION = 1;
 
-type TypingFeedback = 'none' | 'correct' | 'wrong' | 'close';
-const FEEDBACK_STATES: TypingFeedback[] = ['none', 'correct', 'wrong', 'close'];
+const FEEDBACK_STATES: TypingFeedback[] = ['none', 'correct', 'close', 'wrong', 'wrongMood'];
 
 interface PersistedSession {
   version: number;

@@ -45,7 +45,6 @@ console.log(`Cachelimiet: ${mb(LOCAL_CACHE_LIMIT_BYTES)} MB`);
 console.log(`Graad-write-budget: ${GRADE_WRITE_BUDGET_MS} ms\n`);
 
 const sample = toSrEntry({
-  key: representativeSrEntry().key,
   verb: {
     id: 637,
     infinitive: 'hablar',

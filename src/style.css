@@ -288,6 +288,15 @@ main {
   gap: 0.5rem;
   margin-bottom: 0.75rem;
 }
+/* Acties onderaan Instellingen: ook bij afbreken altijd verticale afstand. */
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.settings-actions button {
+  margin-right: 0;
+}
 .tense-actions button {
   font-size: 0.85rem;
   padding: 0.35rem 0.7rem;
@@ -346,10 +355,16 @@ main {
 .stat b {
   font-size: 1.75rem;
   display: block;
+  overflow-wrap: anywhere;
 }
 .stat span {
   color: var(--muted);
   font-size: 0.85rem;
+}
+/* Tekstwaarden (zoals "laatste sessie") zijn geen getallen: kleiner en wrapbaar. */
+.stat-text b {
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 /* Stats tables */

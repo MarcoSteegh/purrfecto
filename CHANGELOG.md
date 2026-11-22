@@ -12,6 +12,10 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - De werkwoordzoeker gebruikt het ARIA-comboboxpatroon (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`) met niet-focusbare `role="option"`-resultaten. Zoeken met pijltjestoetsen en Enter blijft ongewijzigd, maar levert geen tien extra tabstops meer op.
 - Gemengde taal is verwijderd: `Wachtrijfilter`, `Dagelijks doel`, `Weergave` en `Alle kaarten (alles herhalen)`.
 - E2e-asserties toegevoegd voor de topbar op 480 px, het contrast in beide thema's en de combobox-semantiek (WCAG 1.4.3, 1.4.10 en 4.1.2).
+- De werkwoordzoeker toont geen alfabetische lijst meer bij een lege zoekterm. Er verschijnen pas suggesties nadat je een infinitief of vertaling hebt getypt; tot dan is alleen de typ-hint zichtbaar.
+- De knoppen onderaan Instellingen (export, import, reset, ongedaan maken) staan in een flex-groep met 0,5 rem afstand. Ook bij smalle viewports, waar ze afbreken, plakt Reset voortgang niet meer tegen Exporteer voortgang aan.
+- De tekstwaarde van "laatste sessie" onder Lokale inzichten gebruikt geen getallettertype meer: hij past met een kleinere, wrapbare tekst binnen het kaartje.
+- De navigatieknop **Tabellen** heeft een eigen tabelicoon in plaats van het staafdiagram dat ook bij **Statistieken** staat.
 
 ### Opgelost
 
@@ -22,6 +26,14 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Quota- en andere opslagfouten in de lokale inzichten en de oefenstaat worden gemeld via de centrale handler (gedempt tot één melding per minuut per schrijfweg). De geruststelling "Je voortgang staat veilig in IndexedDB" verschijnt alleen als IndexedDB echt de primaire opslag is; anders volgt een export-actie.
 - Klikken in een verouderd tabblad toont opnieuw de melding met **Opnieuw laden**. Acties zwijgen niet meer nadat de oorspronkelijke toast is verdwenen.
 - Het juistheidspercentage in de sessiesamenvatting kan niet meer boven de 100% uitkomen: het rekent nu over alle beoordelingen (`correct + again`) in plaats van alleen over het aantal kaarten voor het dagdoel. Het eerste getal heet nu "voor je doel".
+- Een render tijdens de feedback-animatie laat geen bevroren kaart meer achter: in de oefenview gaat de app direct door naar de volgende kaart. Buiten de oefenview (bijvoorbeeld na navigeren naar Instellingen) blijft annuleren van de timer het bedoelde gedrag.
+
+### Toegevoegd
+
+- `tsconfig.json` type-checkt nu ook `scripts/`, `tests/` en de Vite-/Playwright-configs. Daarbij zijn latente typefouten opgelost (een onbekende Playwright-optie, een dubbel `key`-veld in de storage-audit, een ongebruikte variabele en het grade-type van de e2e-helper).
+- De uitleg bij `haber` noemt nu `hay` ("er is/er zijn") en `hay que + infinitief` ("men moet …"); de formele regels voor het subjuntivo noemen triggers als `espero que`, `para que`, `ojalá` en `si`.
+- Een antwoord in de verkeerde wijs (bijvoorbeeld `habla` waar `hable` verwacht wordt) krijgt "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". De melding gaat ook via de live region en overleeft een herladen.
+- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (165 unit-tests totaal).
 
 ## [0.3.0] - 2026-11-21
 

@@ -5,7 +5,8 @@ import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formal
 import { Person, Grade, APP_NAME, APP_VERSION, Verb } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
-import { cancelGradeTransition } from './transition';
+import { nextCard } from './queue';
+import { cancelGradeTransition, restoreCancelledGradeTransition } from './transition';
 import { flushInsights, getDailyActivity, getInsights } from './insights';
 import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { ACCENT_KEYS } from './accents';
@@ -40,6 +41,8 @@ const icons = {
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   stats:
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+  tables:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>',
   audio:
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
   correct:
@@ -122,7 +125,7 @@ const mascots = {
 
 const viewIcons: Record<View, string> = {
   practice: icons.practice,
-  tables: icons.stats,
+  tables: icons.tables,
   settings: icons.settings,
   stats: icons.stats,
   about: icons.star,
@@ -246,7 +249,7 @@ export function showErrorBoundary(
 export function renderSafe(): void {
   // Elke render betekent dat de zichtbare state verandert: een nog lopende
   // grade-animatie mag daarna niet alsnog een oude kaart doorschakelen.
-  cancelGradeTransition();
+  const wasPending = cancelGradeTransition();
   try {
     render();
   } catch (err) {
@@ -258,7 +261,9 @@ export function renderSafe(): void {
       'De app kon niet correct worden weergegeven.',
       message
     );
+    return;
   }
+  restoreCancelledGradeTransition(wasPending, nextCard);
 }
 
 /**
@@ -278,7 +283,7 @@ export function renderPracticeCardSafe(): void {
     renderSafe();
     return;
   }
-  cancelGradeTransition();
+  const wasPending = cancelGradeTransition();
   try {
     main.innerHTML = renderPractice();
     // De nav blijft staan; alleen de actieve markering moet mee met de view.
@@ -298,7 +303,9 @@ export function renderPracticeCardSafe(): void {
       'De kaart kon niet correct worden weergegeven.',
       message
     );
+    return;
   }
+  restoreCancelledGradeTransition(wasPending, nextCard);
 }
 
 /** Accentknoppen met zichtbare sneltoets (Altgr-combinaties worden vermeden). */
@@ -377,11 +384,13 @@ function renderPractice(): string {
     const fb =
       state.typingFeedback === 'wrong'
         ? `<div class="feedback wrong">${mascots.sad} ✗ Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
-        : state.typingFeedback === 'close'
-          ? `<div class="feedback close">${mascots.sad} ≈ Bijna! Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
-          : state.typingFeedback === 'correct'
-            ? `<div class="feedback correct">${mascots.happy} ✓ Correct!</div>`
-            : '';
+        : state.typingFeedback === 'wrongMood'
+          ? `<div class="feedback wrong">${mascots.sad} ✗ Verkeerde wijs! Jij typte: “${escapeHtml(state.typedAnswer)}”. Juist is: “${escapeHtml(c.form)}”.</div>`
+          : state.typingFeedback === 'close'
+            ? `<div class="feedback close">${mascots.sad} ≈ Bijna! Jij typte: “${escapeHtml(state.typedAnswer)}”</div>`
+            : state.typingFeedback === 'correct'
+              ? `<div class="feedback correct">${mascots.happy} ✓ Correct!</div>`
+              : '';
     answerHtml = `${fb}
       <div class="answer ok">${escapeHtml(c.form)}</div>
       <div class="explanation">${escapeHtml(c.explanation)}</div>
@@ -570,11 +579,13 @@ function renderSettings(): string {
     </select>
 
     <div class="spacer"></div>
-    <button id="btn-export">${icons.export} Exporteer voortgang (JSON)</button>
-    <button id="btn-import">${icons.import} Importeer voortgang (JSON)</button>
-    <input type="file" id="btn-import-input" accept="application/json,.json" hidden />
-    <button id="btn-reset" class="danger">${icons.reset} Reset voortgang</button>
-    ${undoButton()}
+    <div class="settings-actions" role="group" aria-label="Voortgang beheren">
+      <button id="btn-export">${icons.export} Exporteer voortgang (JSON)</button>
+      <button id="btn-import">${icons.import} Importeer voortgang (JSON)</button>
+      <input type="file" id="btn-import-input" accept="application/json,.json" hidden />
+      <button id="btn-reset" class="danger">${icons.reset} Reset voortgang</button>
+      ${undoButton()}
+    </div>
   </div>`;
 }
 
@@ -812,7 +823,7 @@ function renderStats(): string {
       <div class="stat"><b>${timeToFirstCard}</b><span>tijd tot eerste kaart</span></div>
       <div class="stat"><b>${insights.sessionsStarted}</b><span>sessies gestart</span></div>
       <div class="stat"><b>${insights.sessionsEnded}</b><span>sessies beëindigd</span></div>
-      <div class="stat"><b>${escapeHtml(lastSession)}</b><span>laatste sessie</span></div>
+      <div class="stat stat-text"><b>${escapeHtml(lastSession)}</b><span>laatste sessie</span></div>
     </div>
     <table class="stats-table">
       <thead><tr><th>Weergave</th><th>Bezoeken</th></tr></thead>

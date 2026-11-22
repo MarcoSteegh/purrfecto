@@ -1,4 +1,4 @@
-import { Card, QueueFilter, Verb, DEFAULT_SETTINGS } from './types';
+import { Card, QueueFilter, Verb, DEFAULT_SETTINGS, TypingFeedback } from './types';
 import { ExampleSentence } from './data';
 import * as storage from './storage';
 
@@ -71,7 +71,7 @@ export const state = {
   current: null as Card | null,
   revealed: false,
   typedAnswer: '',
-  typingFeedback: 'none' as 'none' | 'correct' | 'wrong' | 'close',
+  typingFeedback: 'none' as TypingFeedback,
   view: 'practice' as View,
   session: null as SessionStats | null,
   showSummaryView: false,

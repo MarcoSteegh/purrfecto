@@ -26,15 +26,11 @@ export function normalizeLookup(value: string): string {
 /**
  * Zoek werkwoorden op infinitief of Nederlandse vertaling. Exacte en
  * begin-vormen gaan vóór losse treffers; binnen dezelfde groep bepaalt de
- * frequentie-rank de volgorde.
+ * frequentie-rank de volgorde. Zonder zoekterm zijn er geen suggesties.
  */
 export function searchVerbs(query: string, verbs: Verb[], limit = LOOKUP_RESULT_LIMIT): Verb[] {
   const q = normalizeLookup(query);
-  if (!q) {
-    return [...verbs]
-      .sort((a, b) => a.infinitive.localeCompare(b.infinitive, 'es'))
-      .slice(0, limit);
-  }
+  if (!q) return [];
 
   const matches: { verb: Verb; score: number }[] = [];
   for (const verb of verbs) {

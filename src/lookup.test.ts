@@ -45,8 +45,13 @@ describe('searchVerbs', () => {
     expect(searchVerbs('HEBBEN', verbs).map((v) => v.infinitive)).toEqual(['haber', 'necesitar']);
   });
 
-  it('geeft een lege zoekterm een alfabetisch overzicht en respecteert de limiet', () => {
-    expect(searchVerbs('', verbs, 2).map((v) => v.infinitive)).toEqual(['caminar', 'haber']);
+  it('geeft geen suggesties bij een lege of alleen uit spaties bestaande zoekterm', () => {
+    expect(searchVerbs('', verbs)).toEqual([]);
+    expect(searchVerbs('   ', verbs)).toEqual([]);
+  });
+
+  it('respecteert de limiet bij een zoekterm met meerdere treffers', () => {
+    expect(searchVerbs('hab', verbs, 1).map((v) => v.infinitive)).toEqual(['hablar']);
   });
 });
 

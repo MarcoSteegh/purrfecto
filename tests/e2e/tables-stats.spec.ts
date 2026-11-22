@@ -7,6 +7,13 @@ test.describe('Tabellen- en stats-view', () => {
     await waitForPracticeReady(page);
   });
 
+  test('Tabellen en Statistieken hebben een verschillend icoon', async ({ page }) => {
+    const tablesIcon = await page.locator('[data-view="tables"] svg').innerHTML();
+    const statsIcon = await page.locator('[data-view="stats"] svg').innerHTML();
+    expect(tablesIcon).not.toBe(statsIcon);
+    expect(await page.locator('[data-view="tables"] svg rect').count()).toBeGreaterThan(0);
+  });
+
   test('tables-view schakelt tussen tabs en vouwt accordions uit/in', async ({ page }) => {
     await page.click('[data-view="tables"]');
     await page.waitForTimeout(300);
@@ -52,6 +59,12 @@ test.describe('Tabellen- en stats-view', () => {
   test('werkwoordzoeker is een combobox met een actieve optie', async ({ page }) => {
     await page.click('[data-view="tables"]');
     const search = page.locator('#verb-search');
+
+    // Zonder zoekterm geen lijst met A-werkwoorden, alleen de typ-hint.
+    await expect(page.locator('#verb-search-results [role="option"]')).toHaveCount(0);
+    await expect(page.locator('.lookup-hint')).toContainText('Typ een infinitief');
+    await expect(search).toHaveAttribute('aria-expanded', 'false');
+
     await search.fill('spreken');
 
     await expect(search).toHaveAttribute('role', 'combobox');
@@ -96,6 +109,42 @@ test.describe('Tabellen- en stats-view', () => {
     await page.locator('[data-practice-card]').first().click();
     await expect(page.locator('[data-view="practice"]')).toHaveClass(/active/);
     await expect(page.locator('#reveal, #type-input, [data-grade]').first()).toBeVisible();
+  });
+
+  test('laatste-sessie-kaart past lange tekst binnen het kader', async ({ page }) => {
+    await page.addInitScript(() => {
+      const raw = localStorage.getItem('conjugato.insights');
+      const insights = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(
+        'conjugato.insights',
+        JSON.stringify({
+          ...insights,
+          lastSessionEndedIn: 'settings',
+          lastSessionAnswered: 10,
+        })
+      );
+    });
+    await page.reload();
+    await waitForPracticeReady(page);
+    await goToView(page, 'stats');
+
+    const value = page.locator('.stat-text b');
+    await expect(value).toHaveText('Instellingen na 10 antwoorden');
+
+    const fontSize = await value.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(fontSize).toBeLessThanOrEqual(16);
+
+    const width = await value.evaluate((el) => ({
+      scroll: el.scrollWidth,
+      client: el.clientWidth,
+    }));
+    expect(width.scroll).toBeLessThanOrEqual(width.client + 1);
+
+    const card = (await page.locator('.stat-text').boundingBox())!;
+    const text = (await value.boundingBox())!;
+    expect(text.x).toBeGreaterThanOrEqual(card.x);
+    expect(text.x + text.width).toBeLessThanOrEqual(card.x + card.width + 1);
+    expect(text.y + text.height).toBeLessThanOrEqual(card.y + card.height + 1);
   });
 
   test('beste streak komt uit de opgeslagen oefenstreak', async ({ page }) => {
