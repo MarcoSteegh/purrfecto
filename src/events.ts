@@ -317,8 +317,8 @@ function bindDelegatedEvents(): void {
       return;
     }
 
-    // Exporteer voortgang
-    if (target.closest('#btn-export')) {
+    // Exporteer voortgang (instellingen of de fallback-waarschuwing)
+    if (target.closest('#btn-export, #btn-storage-export')) {
       storage.downloadBackup(state.cards, state.settings);
       return;
     }

@@ -432,7 +432,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `STORAGE_VERSION` in `types.ts` (momenteel 2)
 - v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update; de v1-detectie kijkt naar het eerste geldige object, zodat één defect element de migratie niet blokkeert
 - v2 → IndexedDB-primair: `loadCardsWithFallback()` leest localStorage én de oude IDB-backup, voegt ze met `mergeCardMaps()` samen op basis van voortgang en schrijft kaarten, settings en `meta.primaryMigrationDone` in één transactie (`writeFullSnapshot()`)
-- Alleen als IndexedDB onbereikbaar is, blijft de app op de localStorage-cache terugvallen (`mode: 'localstorage'` in de diagnose)
+- Alleen als IndexedDB onbereikbaar is, blijft de app op de localStorage-cache terugvallen (`mode: 'localstorage'` in de diagnose). `isFallbackStorage()` is het product-veilige signaal daarvoor: het is pas waar ná een echte controle, zodat er tijdens het laden geen valse waarschuwing verschijnt
 - `migrateSettings()` converteert oude settings naar de huidige versie; `persistSettings()` schrijft ze direct naar localStorage en serieel naar IndexedDB, zodat een oudere snapshot een nieuwere nooit kan overschrijven
 - `loadSettingsWithFallback()` gebruikt IndexedDB ook bij corrupte localStorage-JSON (bijv. ongeldige `enabledTenseIds`) en schrijft het herstelde resultaat terug naar localStorage
 - `settingsUpdate.ts` is het enige updatepad voor instellingen vanuit de UI: snelle wijzigingen worden gecoalesceerd tot één settings-write en, voor tijden/PRO/reflexief, één kaartopbouw. Zolang er werk loopt toont Instellingen `Kaarten worden bijgewerkt…` met `aria-busy`
@@ -445,6 +445,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Worst-case: 667 × 33 × 6 = 132.066 kaarten ≈ 22,7 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
 - `scripts/audit-storage.ts` bewaakt de 4 MB-drempel; `npm run audit:storage` rapporteert de worst-case
 - Dev-only: `window.__purrfectoStorage()` geeft `{ mode, migrated, cards, localStorageBytes, cacheBytes, lastGradeWriteMs, cacheLimitBytes }`
+- Productief signaal: bij een mislukte IDB-controle of -write toont `render()` de permanente `.storage-banner` met een **Exporteer voortgang**-knop (`#btn-storage-export`, zelfde downloadpad als de exportknop in Instellingen). De banner blijft staan bij kaartwissels en is geen live region: de eenmalige fout-toast kondigt de oorzaak al aan
 
 ### Export/Import
 
@@ -488,7 +489,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - Alle opslagfouten lopen via `reportStorageError(context, err, kind)` in `src/storageErrors.ts` met `kind` = `localstorage`, `indexeddb` of `unknown`. `storage.ts` exporteert dezelfde functies voor bestaande callers.
 - Voor veelvuldige schrijfpaden (inzichten, oefenstaat) gebruikt `reportStorageErrorOnce()` een demping van één minuut per context, zodat een volle schijf niet elke kaart een toast oplevert
-- `main.ts` registreert een handler die logt en een `role="status"`-toast toont (`showStatus()`); bij IDB-fouten — en bij lokale fouten zónder werkende IDB-fallback — bevat de toast een knop **Exporteer voortgang** als herstelactie. `storageErrorMessage(primarySafe)` bepaalt de tekst: "veilig in IndexedDB" wordt alleen gezegd als `getStorageDiagnostics().mode === 'indexeddb'`.
+- `main.ts` registreert een handler die logt en een `role="status"`-toast toont (`showStatus()`); bij IDB-fouten — en bij lokale fouten zónder werkende IDB-fallback — bevat de toast een knop **Exporteer voortgang** als herstelactie. `storageErrorMessage(primarySafe)` bepaalt de tekst: "veilig in IndexedDB" wordt alleen gezegd als `isPrimaryStorageSafe()` waar is (IndexedDB is gecontroleerd én beschikbaar).
 - Bij import/reset/undo komen fouten extra als expliciete statusmelding terug: een mislukt herstelpunt blokkeert de destructieve actie, een mislukte herstelpersist houdt het herstelpunt beschikbaar
 - `showErrorBoundary()` in `src/renderer.ts` deelt de fout-UI voor init- en renderfouten; de reload-knop gebruikt een event listener in plaats van inline `onclick` (CSP-vriendelijk)
 
@@ -505,7 +506,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia; zoekbalk voor naslag per werkwoord met detailweergave van alle tijden/personen via `lookup.ts`
 - `renderAbout()` — Over-pagina (versie, auteur, licentie, credits, technologie)
 - `renderSafe()` — wrapper rond `render()` met try/catch en fallback UI via `showErrorBoundary()`
-- `renderPracticeCardSafe()` — vervangt bij kaartwissel/reveal alléén `#main-content`; nav, offline-banner en listeners blijven staan. Bij de eerste render (statische `index.html` zonder navknoppen) valt het terug op `renderSafe()`.
+- `renderPracticeCardSafe()` — vervangt bij kaartwissel/reveal alléén `#main-content`; nav, offline-banner, opslagbanner en listeners blijven staan. Bij de eerste render (statische `index.html` zonder navknoppen) valt het terug op `renderSafe()`.
 
 ### Events (`src/events.ts`)
 
@@ -541,6 +542,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `prefers-reduced-motion` schakelt alle animaties en transities uit — WCAG 2.3.3
 - Contrast van minimaal 4,5:1 in beide thema's: `--accent: #b4481f` met witte tekst in het lichte thema, `#e87448` met donkere tekst in het donkere thema; geen `opacity` op de wachtrijtekst — WCAG 1.4.3
 - Offline-indicatie met `aria-live="assertive"` — WCAG 4.1.3
+- Zichtbare, permanente opslagwaarschuwing in fallback-modus met een exportknop met zichtbare tekst; geen `aria-live` om herhaalde aankondigingen bij re-renders te voorkomen (WCAG 4.1.3)
 - Responsive breakpoints (640px, 480px); de topbar wrap en de vijf navknoppen staan op smalle schermen in twee kolommen, zonder horizontaal scrollen — WCAG 1.4.10
 - Werkwoordzoeker als combobox: `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` en `aria-activedescendant` op het zoekveld; de resultaten zijn niet-focusbare `role="option"`-elementen in de gekoppelde listbox (WCAG 4.1.2)
 - Uitsluitend Nederlandstalige UI-labels (`Wachtrijfilter`, `Dagelijks doel`, `Weergave`)
@@ -551,12 +553,13 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 174 tests
+### Vitest (unit tests) — 176 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
 - `src/dataSafety.failure.test.ts` — 7 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, ontbrekende/corrupte metadata, wis-fout)
 - `src/storage.test.ts` — 30 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
+- `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
@@ -590,7 +593,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 52 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 53 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

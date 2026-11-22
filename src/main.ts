@@ -2,7 +2,12 @@ import { loadVerbs, loadSentences, buildCards } from './cards';
 import { nextCard } from './queue';
 import { initState, state } from './state';
 import { renderSafe, showErrorBoundary, showStatus } from './renderer';
-import { downloadBackup, getStorageDiagnostics, setStorageErrorHandler } from './storage';
+import {
+  downloadBackup,
+  getStorageDiagnostics,
+  isPrimaryStorageSafe,
+  setStorageErrorHandler,
+} from './storage';
 import { storageErrorMessage } from './storageErrors';
 import { registerSW } from 'virtual:pwa-register';
 import { preloadEspeak } from './audio';
@@ -36,7 +41,7 @@ setStorageErrorHandler((context, err, kind) => {
   if (kind === 'localstorage') {
     // Alleen geruststellen als de primaire opslag echt beschikbaar is. In de
     // fallback-modus is localStorage wél de opslag van de voortgang.
-    const primarySafe = getStorageDiagnostics().mode === 'indexeddb';
+    const primarySafe = isPrimaryStorageSafe();
     showStatus(
       storageErrorMessage(primarySafe),
       primarySafe ? 6000 : 15_000,

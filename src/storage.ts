@@ -59,9 +59,34 @@ interface StorageMeta {
 type StorageMode = 'indexeddb' | 'localstorage';
 
 let storageMode: StorageMode = 'localstorage';
+/** Pas ná een echte controle weten we of de primaire opslag bruikbaar is. */
+let primaryStorageChecked = false;
 let migrationDone = false;
 let lastKnownCardCount = 0;
 let lastGradeWriteMs: number | null = null;
+
+function markPrimaryStorageAvailable(): void {
+  storageMode = 'indexeddb';
+  primaryStorageChecked = true;
+}
+
+function markFallbackStorage(): void {
+  storageMode = 'localstorage';
+  primaryStorageChecked = true;
+}
+
+/** Waar als IndexedDB is gecontroleerd én beschikbaar (ook voor foutmeldingen). */
+export function isPrimaryStorageSafe(): boolean {
+  return primaryStorageChecked && storageMode === 'indexeddb';
+}
+
+/**
+ * Product-veilig gezondheidssignaal voor de UI. Vóór de eerste controle is dit
+ * false, zodat de app tijdens het laden niet ten onrechte waarschuwt.
+ */
+export function isFallbackStorage(): boolean {
+  return primaryStorageChecked && storageMode === 'localstorage';
+}
 
 /**
  * Alle IndexedDB-schrijfopdrachten lopen serieel. Een oude kaart- of settings-
@@ -382,8 +407,9 @@ export function saveSettingsToIDB(settings: UserSettings): Promise<void> {
     try {
       db = await openIDB();
       await writeSettingsToIDB(db, snapshot);
-      storageMode = 'indexeddb';
+      markPrimaryStorageAvailable();
     } catch (err) {
+      markFallbackStorage();
       reportStorageError('Instellingen in IndexedDB opslaan mislukt', err, 'indexeddb');
     } finally {
       db?.close();
@@ -594,8 +620,8 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
   try {
     db = await openIDB();
   } catch (err) {
+    markFallbackStorage();
     reportStorageError('IndexedDB openen mislukt', err, 'indexeddb');
-    storageMode = 'localstorage';
     return loadCards();
   }
 
@@ -613,7 +639,7 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
         const cards = currentMeta?.primaryMigrationDone ? await readAllCards(db) : merged;
         await writeFullSnapshot(db, cards, settings);
         writeCache(cards, settings.autoBackupEnabled);
-        storageMode = 'indexeddb';
+        markPrimaryStorageAvailable();
         migrationDone = true;
         lastKnownCardCount = cards.size;
         markLocalWrite('snapshot');
@@ -623,7 +649,7 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
     }
 
     const cards = await readAllCards(db);
-    storageMode = 'indexeddb';
+    markPrimaryStorageAvailable();
     migrationDone = true;
     lastKnownCardCount = cards.size;
 
@@ -643,8 +669,8 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
     }
     return cards;
   } catch (err) {
+    markFallbackStorage();
     reportStorageError('Voortgang laden uit IndexedDB mislukt', err, 'indexeddb');
-    storageMode = 'localstorage';
     return loadCards();
   } finally {
     db.close();
@@ -669,10 +695,11 @@ export async function saveCard(card: Card, settings: UserSettings): Promise<void
       tx.objectStore(IDB_STORE_CARDS).put(toSrEntry(cardSnapshot));
       await txDone(tx);
       lastGradeWriteMs = nowMs() - started;
-      storageMode = 'indexeddb';
+      markPrimaryStorageAvailable();
       updateCache(cardSnapshot, settingsSnapshot.autoBackupEnabled);
       markLocalWrite('cards');
     } catch (err) {
+      markFallbackStorage();
       reportStorageError('Kaart opslaan in IndexedDB mislukt', err, 'indexeddb');
     } finally {
       db?.close();
@@ -710,10 +737,11 @@ export async function saveCardsWithBackup(
     try {
       db = await openIDB();
       await writeFullSnapshot(db, cardSnapshot, settingsSnapshot);
-      storageMode = 'indexeddb';
+      markPrimaryStorageAvailable();
       migrationDone = true;
       persisted = true;
     } catch (err) {
+      markFallbackStorage();
       reportStorageError('Voortgang opslaan in IndexedDB mislukt', err, 'indexeddb');
       if (strict) throw err;
     } finally {
@@ -746,10 +774,11 @@ export async function restoreFromIDB(): Promise<{
     const settings = await readSettingsFromIDB(db);
     const cards = await readAllCards(db);
     if (!settings) return null;
-    storageMode = 'indexeddb';
+    markPrimaryStorageAvailable();
     lastKnownCardCount = cards.size;
     return { settings, cards };
   } catch (err) {
+    markFallbackStorage();
     reportStorageError('IndexedDB restore mislukt', err, 'indexeddb');
     return null;
   } finally {

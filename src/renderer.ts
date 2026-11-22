@@ -11,6 +11,7 @@ import { flushInsights, getDailyActivity, getInsights } from './insights';
 import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
 import { ACCENT_KEYS } from './accents';
 import { getUndoMeta } from './dataSafety';
+import { isFallbackStorage } from './storage';
 
 export function personEs(p: Person): string {
   return {
@@ -177,7 +178,18 @@ export function render(): void {
     Je bent offline — de app werkt nog, maar nieuwe zinnen worden niet geladen.
   </div>`;
 
-  state.app.innerHTML = `${offlineBanner}${nav}<main id="main-content" tabindex="-1">${body}</main>`;
+  // Blijft staan bij kaartwissels en view-wissels: in fallback-modus is
+  // localStorage de enige plek waar voortgang staat, en die kan worden gewist.
+  // Geen aria-live: de eenmalige foutmelding kondigt de oorzaak al aan, en een
+  // live region die bij elke render opnieuw wordt ingevoegd geeft herhaalgeluid.
+  const storageBanner = isFallbackStorage()
+    ? `<div class="storage-banner" id="storage-banner">
+        <span>Je voortgang staat nu alleen in deze browser (localStorage), omdat IndexedDB niet beschikbaar is. Exporteer een backup om niets te verliezen.</span>
+        <button type="button" id="btn-storage-export">Exporteer voortgang</button>
+      </div>`
+    : '';
+
+  state.app.innerHTML = `${offlineBanner}${storageBanner}${nav}<main id="main-content" tabindex="-1">${body}</main>`;
   try {
     bindEvents();
   } catch (err) {

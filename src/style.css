@@ -924,6 +924,42 @@ main {
   color: #1f1f1f;
 }
 
+/* Opslaggezondheid: permanente waarschuwing bij fallback naar localStorage */
+.storage-banner {
+  background: #fff4d6;
+  color: #4a3510;
+  border-bottom: 1px solid #a86a12;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  text-align: center;
+}
+.storage-banner button {
+  padding: 0.25rem 0.6rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.storage-banner button:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+[data-theme="dark"] .storage-banner {
+  background: #4a3510;
+  color: #ffe4a3;
+  border-bottom-color: #d99a2b;
+}
+[data-theme="dark"] .storage-banner button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
 /* Update banner (PWA) */
 .update-banner {
   background: var(--accent);

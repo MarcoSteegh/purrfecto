@@ -46,6 +46,8 @@ test.describe('Storage-acceptatiecriteria (CTO fase 0/1)', () => {
 
     await goToView(page, 'practice');
     await waitForPracticeReady(page);
+    // Zolang IndexedDB werkt is er geen reden de gebruiker te waarschuwen.
+    await expect(page.locator('.storage-banner')).toHaveCount(0);
 
     const timings: number[] = [];
     for (let i = 0; i < 3; i += 1) {
@@ -92,5 +94,35 @@ test.describe('Storage-acceptatiecriteria (CTO fase 0/1)', () => {
         page.evaluate(() => JSON.parse(localStorage.getItem('conjugato.settings')!).dailyGoal)
       )
       .toBe(37);
+  });
+
+  test('fallback-modus toont een permanente waarschuwing met exportactie', async ({ page }) => {
+    // Forceer een onbereikbare primaire opslag vóór de app initialiseert.
+    await page.addInitScript(() => {
+      Object.defineProperty(indexedDB, 'open', {
+        configurable: true,
+        value: () => {
+          throw new Error('IndexedDB geblokkeerd voor deze test');
+        },
+      });
+    });
+    await page.goto('/');
+    await waitForPracticeReady(page);
+
+    const banner = page.locator('.storage-banner');
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('IndexedDB');
+
+    const download = page.waitForEvent('download');
+    await banner.locator('#btn-storage-export').click();
+    expect((await download).suggestedFilename()).toBe('conjugato-backup.json');
+
+    // De waarschuwing blijft staan bij kaartwissels én volledige re-renders.
+    await expect(banner).toBeVisible();
+    await goToView(page, 'settings');
+    await expect(banner).toBeVisible();
+    await goToView(page, 'practice');
+    await gradeCard(page, 3);
+    await expect(banner).toBeVisible();
   });
 });

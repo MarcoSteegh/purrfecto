@@ -182,7 +182,7 @@ Grading: Again (0), Hard (1), Good (2), Easy (3).
 - **Cache**: `localStorage` key `conjugato.cards` is alleen een begrensde cache (2 MB). Bij een te grote dataset wordt hij automatisch verwijderd; de schakelaar in Instellingen bepaalt of hij wordt bijgehouden
 - **Migratie**: bij de eerste start na deze versie worden bestaande v2-gegevens uit localStorage en een eventuele oude IDB-backup samengevoegd (`mergeCardMaps`) en naar IndexedDB geschreven. Daarna markeert een `meta`-record de migratie als klaar
 - **Grade-write**: `saveCard()` schrijft alléén de gewijzigde kaart (O(1)); de hele Map wordt alleen bij kaartopbouw/import/reset weggeschreven
-- **Herstel**: bij een opslagfout toont de app een toast met een directe "Exporteer voortgang"-actie
+- **Herstel**: bij een opslagfout toont de app een toast met een directe "Exporteer voortgang"-actie. Als IndexedDB onbereikbaar is, blijft er daarnaast een permanente waarschuwing met exportknop bovenaan de app staan
 - **Export/Import**: JSON backup via instellingen (versie 2, inclusief volledige kaarten)
 
 Worst-case: 667 werkwoorden × 33 tijden × 6 personen = 132.066 kaarten ≈ 22,7 MB SR-state (gemeten door `npm run audit:storage`). Dat past niet in localStorage (5–10 MB), vandaar IndexedDB als primaire opslag. `npm run audit:storage` bewaakt de 4 MB-drempel voor de localStorage-footprint; de dev-diagnose (`window.__purrfectoStorage()`) toont kaartaantal, localStorage-grootte en de laatste schrijftijd.
