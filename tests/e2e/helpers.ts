@@ -85,7 +85,9 @@ export async function gradeCard(page: Page, grade: 0 | 1 | 2 | 3): Promise<void>
   // volgende aanroep op een oude kaart klikken, die door nextCard() wordt vervangen
   // waardoor de grade-knoppen verdwijnen en de test timeout krijgt.
   await expect(gradeBtn).toBeHidden({ timeout: 15_000 });
-  await expect(revealBtn).toBeVisible({ timeout: 15_000 });
+  // Na het laatste cijfer van het dagdoel verschijnt de samenvatting in plaats
+  // van een nieuwe kaart; beide zijn geldige uitkomsten van een beoordeling.
+  await expect(revealBtn.or(page.locator('.summary'))).toBeVisible({ timeout: 15_000 });
 }
 
 /** Typ een antwoord in het typing-veld en dien het in. */

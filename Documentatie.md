@@ -115,7 +115,7 @@ Buiten `src/`:
 test-engine.ts        # Standalone conjugatie-test (447 cases)
 scripts/audit.ts      # Consistentie-audit van data, tijden en formele regels
 scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria
-tests/e2e/            # Playwright end-to-end tests
+tests/e2e/            # Playwright end-to-end tests (o.a. outcomes.spec.ts)
 ```
 
 ### Module-verantwoordelijkheden
@@ -585,6 +585,8 @@ De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 3
 
 Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de round-robin bij het vullen van de buffer eerder terugkomen op een werkwoord dan alle vormen daarvan zijn aangeboden; de echte woordenschat (667 werkwoorden) en gerichte focus-sessies (die alle geselecteerde kaarten in één keer bevatten) hebben daar geen last van.
 
+`tests/e2e/outcomes.spec.ts` (3 tests) kijkt naar de zichtbare uitkomst in plaats van naar interne state: de juiste vorm, uitleg en live-region-melding na een fout en het terugkeren van de Again-kaart; de voortgang en de samenvatting na een correct getypt antwoord; en het behoud van tijdkeuze en voortgang na herladen. De verwachte vorm komt uit dezelfde CSV en engine als de app, op basis van de tijd en persoon die op de kaart staan. De suite zet `prefers-reduced-motion: reduce` aan, omdat de feedbackanimaties (`fadeIn`, `flashOk`) de grade-knoppen anders tijdelijk instabiel maken voor Playwright. Wachten op het verdwijnen van `#settings-status` voorkomt dat een asynchrone kaartopbouw na een tijdenselectie de kaart midden in een test vervangt. `gradeCard()` accepteert na het laatste cijfer zowel een nieuwe kaart als de samenvatting.
+
 ### Standalone test scripts
 - `test-engine.ts` — 447 conjugatie-tests (`npm run test:engine`)
 - `scripts/audit.ts` — 26 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
@@ -602,7 +604,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 55 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 58 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

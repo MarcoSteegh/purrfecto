@@ -42,6 +42,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (182 unit-tests totaal).
 - Regressietests voor ontbrekende/corrupte undo-metadata, backups zonder objectvorm of met ongeldige `exportedAt`, een corrupte of gemengde kaartencache, de dagdoelaankondiging (unit + e2e), het fallback-signaal met een geblokkeerde IndexedDB (unit + e2e) en de wachtrijmix van tijd/persoon (unit + e2e).
 - Stress-tests voor een zware sessie: 300 wissels over 1800 kaarten zonder duplicaten, 320 antwoorden met exacte tellers en een lineair groeiend doel bij 25× "Verder oefenen", een compacte en volledig herstelbare oefenstaat met 300 kaarten, en een e2e-run van 205 antwoorden bij een doel van 300 (dus voorbij de buffer van 200).
+- Uitkomstgerichte e2e-tests in `tests/e2e/outcomes.spec.ts`: een verkeerd antwoord toont juiste vorm, uitleg en live-region-melding en de Again-kaart komt binnen vier kaarten terug zonder voor het dagdoel te tellen; een correct getypt antwoord telt pas bij het cijfer mee en de samenvatting toont 5/5 en 100%; een gekozen tijd en de voortgang blijven na herladen behouden. De gedeelde e2e-helper accepteert na het laatste cijfer nu ook de samenvatting als uitkomst.
 
 ## [0.3.0] - 2026-11-21
 
