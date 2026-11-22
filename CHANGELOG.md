@@ -21,6 +21,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - "Verder oefenen" verhoogt het dagdoel met een vaste top-up van 10 in plaats van het te vermenigvuldigen: bij een doel van 300 wordt het 310, 320, 330 — niet 600, 900, 1200.
 - Quota- en andere opslagfouten in de lokale inzichten en de oefenstaat worden gemeld via de centrale handler (gedempt tot één melding per minuut per schrijfweg). De geruststelling "Je voortgang staat veilig in IndexedDB" verschijnt alleen als IndexedDB echt de primaire opslag is; anders volgt een export-actie.
 - Klikken in een verouderd tabblad toont opnieuw de melding met **Opnieuw laden**. Acties zwijgen niet meer nadat de oorspronkelijke toast is verdwenen.
+- Het juistheidspercentage in de sessiesamenvatting kan niet meer boven de 100% uitkomen: het rekent nu over alle beoordelingen (`correct + again`) in plaats van alleen over het aantal kaarten voor het dagdoel. Het eerste getal heet nu "voor je doel".
 
 ## [0.3.0] - 2026-11-21
 

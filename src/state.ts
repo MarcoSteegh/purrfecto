@@ -36,6 +36,19 @@ export function dailyGoalTarget(): number {
   return base + extensions * GOAL_EXTENSION_SIZE;
 }
 
+/**
+ * Juistheidspercentage voor de sessiesamenvatting.
+ *
+ * `answered` telt alléén antwoorden die voor het dagdoel meetellen, terwijl
+ * `correct` ook geslaagde herhalingen uit de later-bucket bevat. Delen door
+ * `answered` kan daardoor boven de 100% uitkomen. De noemer is hier het totaal
+ * aantal beoordelingen: `correct + again` (Hard/Good/Easy tegenover Again).
+ */
+export function sessionAccuracyPercent(correct: number, again: number): number {
+  const total = correct + again;
+  return total > 0 ? Math.round((correct / total) * 100) : 0;
+}
+
 export const state = {
   app: document.getElementById('app')!,
   settings: { ...DEFAULT_SETTINGS },

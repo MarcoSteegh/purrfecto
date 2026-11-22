@@ -333,6 +333,13 @@ is SM-2 q=3 en dus een slagingsgrade (q ≥ 3). De strengere "vlot juist"-maat
 tellers en de per-kaart `streakCorrect`. De "beste streak" in de UI en export
 komt uit `settings.longestStreak` (oefendagen op rij), niet uit een kaart.
 
+In de sessiesamenvatting rekent `sessionAccuracyPercent(correct, again)` het
+percentage juist over **alle beoordelingen** (`correct + again`). De teller
+`answered` telt daarentegen alleen antwoorden die voor het dagdoel meetellen;
+het bijbehorende label is daarom "voor je doel". Het delen van `correct` door
+`answered` gaf bij geslaagde herhalingen uit de later-bucket een percentage
+boven de 100%.
+
 `refillQueue()` vult een vaste werkbuffer van 200 kaarten (`QUEUE_REFILL_SIZE`,
 onafhankelijk van het dagdoel) en selecteert round-robin één kaart per werkwoord.
 Dat geldt inmiddels ook voor `hard`/`hardest`: binnen een werkwoord blijft de
@@ -542,7 +549,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 146 tests
+### Vitest (unit tests) — 148 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 12 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging)
 - `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
@@ -551,7 +558,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
-- `src/session.test.ts` — 9 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up bij verder oefenen)
+- `src/session.test.ts` — 11 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, juistheidspercentage zonder waarde boven 100%)
 - `src/sessionState.test.ts` — 11 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie en quota-melding)
 - `src/queue.test.ts` — 10 tests (wachtrijrotatie, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)

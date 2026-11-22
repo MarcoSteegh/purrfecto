@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // Renderen is in deze unit-tests niet nodig; voorkom DOM-afhankelijkheid via renderer/events.
 vi.mock('./renderer', () => ({ renderSafe: vi.fn(), renderPracticeCardSafe: vi.fn() }));
 
-import { dailyGoalTarget, state } from './state';
+import { dailyGoalTarget, sessionAccuracyPercent, state } from './state';
 import { continueSession, recordGrade, startSession } from './session';
 import { gradeCurrent } from './queue';
 import { cancelGradeTransition, GRADE_ANIMATION_MS } from './transition';
@@ -278,5 +278,20 @@ describe('gradeCurrent', () => {
     expect(JSON.parse(localStorage.getItem('conjugato.sessionState')!).currentKey).toBeNull();
     expect(state.transition).toBe('idle');
     expect(state.gradeTimer).toBeNull();
+  });
+});
+
+describe('sessionAccuracyPercent', () => {
+  it('rekent over alle beoordelingen, ook geslaagde herhalingen uit de later-bucket', () => {
+    // 10 doelkaarten goed + 5 keer Again + 1 later-herhaling goed:
+    // answered = 10, correct = 11, again = 5. Vroeger: 11/10 = 110%.
+    expect(sessionAccuracyPercent(11, 5)).toBe(69);
+  });
+
+  it('komt nooit boven 100% en geeft 0% bij geen antwoorden', () => {
+    expect(sessionAccuracyPercent(11, 5)).toBeLessThanOrEqual(100);
+    expect(sessionAccuracyPercent(10, 0)).toBe(100);
+    expect(sessionAccuracyPercent(0, 5)).toBe(0);
+    expect(sessionAccuracyPercent(0, 0)).toBe(0);
   });
 });

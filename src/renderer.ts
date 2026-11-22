@@ -1,4 +1,4 @@
-import { dailyGoalTarget, state, type View } from './state';
+import { dailyGoalTarget, sessionAccuracyPercent, state, type View } from './state';
 import { errorCategory, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
@@ -318,8 +318,9 @@ function renderPractice(): string {
   // Sessie-samenvatting
   if (state.showSummaryView && state.session) {
     const s = state.session;
-    // `correct` telt alles behalve Again (ook Hard), net als kaarten en trends.
-    const pct = s.answered ? Math.round((s.correct / s.answered) * 100) : 0;
+    // `correct` telt alles behalve Again (ook Hard én geslaagde later-kaarten).
+    // De noemer is het totaal aantal beoordelingen, niet alleen het dagdoel.
+    const pct = sessionAccuracyPercent(s.correct, s.again);
     const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
     const stars = pct >= 90 ? '🌟🌟🌟' : pct >= 70 ? '🌟🌟' : pct >= 50 ? '🌟' : '💪';
     return `<div class="card summary">
@@ -327,7 +328,7 @@ function renderPractice(): string {
       <h2>Sessie klaar! ${stars}</h2>
       <p class="muted">Je dagdoel van ${dailyGoalTarget()} kaarten is gehaald.</p>
       <div class="statgrid">
-        <div class="stat"><b>${s.answered}</b><span>geoefend</span></div>
+        <div class="stat"><b>${s.answered}</b><span>voor je doel</span></div>
         <div class="stat"><b>${pct}%</b><span>juist</span></div>
         <div class="stat"><b>${mins}</b><span>minuten</span></div>
         <div class="stat"><b>${s.again}</b><span>× opnieuw</span></div>
