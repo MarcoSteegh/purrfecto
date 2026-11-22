@@ -85,6 +85,31 @@ describe('refillQueue', () => {
     expect(storage.persistSettings).not.toHaveBeenCalled();
   });
 
+  it('blijft bij meer dan 200 kaarten en 300 wissels zonder duplicaten doorlopen', () => {
+    state.cards = new Map();
+    // Realistische grote set: 300 werkwoorden × 6 personen = 1800 kaarten.
+    for (let v = 0; v < 300; v++) {
+      for (let p = 1; p <= 6; p++) {
+        const card = makeCard(v, p);
+        state.cards.set(card.key, card);
+      }
+    }
+    expect(state.cards.size).toBe(1800);
+
+    const served = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      if (state.queue.length === 0) refillQueue();
+      expect(state.queue.length).toBeLessThanOrEqual(QUEUE_REFILL_SIZE);
+      const card = state.queue.shift()!;
+      expect(new Set(state.queue.map((c) => c.key)).has(card.key)).toBe(false);
+      expect(served.has(card.key)).toBe(false);
+      served.add(card.key);
+    }
+
+    expect(served.size).toBe(300);
+    expect(Number.isFinite(state.settings.queueRotation)).toBe(true);
+  });
+
   it('varieert tijd en persoon in de eerste passage van nieuwe kaarten', () => {
     state.cards = new Map();
     const persons = [Person.Yo, Person.Tu, Person.El];

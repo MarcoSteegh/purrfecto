@@ -80,6 +80,31 @@ describe('recordGrade', () => {
       sessions: 1,
     });
   });
+
+  it('telt 300+ antwoorden exact zonder het doel ongemerkt te verhogen', () => {
+    state.settings.dailyGoal = 300;
+    state.showSummaryView = false;
+
+    for (let i = 0; i < 320; i++) recordGrade(Grade.Good);
+    // Herhalingen uit de later-bucket tellen niet voor het dagdoel, maar wel
+    // voor de totale activiteit en de again-teller.
+    for (let i = 0; i < 40; i++) recordGrade(Grade.Again, false);
+
+    expect(state.session).toMatchObject({
+      answered: 320,
+      correct: 320,
+      good: 320,
+      again: 40,
+      goalExtensions: 0,
+    });
+    expect(getInsights().dailyActivity[localDateKey()]).toMatchObject({
+      answered: 360,
+      correct: 320,
+      again: 40,
+    });
+    expect(dailyGoalTarget()).toBe(300);
+    expect(state.showSummaryView).toBe(false);
+  });
 });
 
 describe('showSummary', () => {
@@ -160,6 +185,27 @@ describe('continueSession', () => {
 
     expect(state.session.goalExtensions).toBe(3);
     expect(dailyGoalTarget()).toBe(330); // geen 300 × 4 = 1200
+  });
+
+  it('groeit het doel lineair bij tientallen keren Verder oefenen', () => {
+    state.settings.dailyGoal = 300;
+    state.session = {
+      answered: 300,
+      correct: 300,
+      again: 0,
+      hard: 0,
+      good: 300,
+      easy: 0,
+      startedAt: Date.now(),
+      goalExtensions: 0,
+    };
+
+    for (let i = 0; i < 25; i++) continueSession();
+
+    expect(state.session!.goalExtensions).toBe(25);
+    expect(dailyGoalTarget()).toBe(550); // 300 + 25 × 10, geen vermenigvuldiging
+    expect(state.session!.answered).toBe(300); // tellers blijven behouden
+    expect(state.showSummaryView).toBe(false);
   });
 
   it('start alsnog een sessie als er geen tellers zijn', () => {

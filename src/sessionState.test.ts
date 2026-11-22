@@ -6,6 +6,7 @@ import {
   resetStorageErrorReports,
   setStorageErrorHandler,
 } from './storageErrors';
+import { QUEUE_REFILL_SIZE } from './queue';
 import { clearSessionState, restoreSessionState, saveSessionState } from './sessionState';
 import { state } from './state';
 import { TENSES } from './data';
@@ -309,6 +310,53 @@ describe('herstelbare oefenstaat', () => {
 
     expect(state.current).toBeNull();
     expect(state.queue.map((c) => c.key)).toEqual(['2:1:2']);
+  });
+
+  it('blijft compact en volledig herstelbaar bij 300 kaarten en 320 antwoorden', () => {
+    state.cards = new Map();
+    for (let v = 0; v < 50; v++) {
+      for (let p = 1; p <= 6; p++) {
+        const card = makeCard(v, p);
+        state.cards.set(card.key, card);
+      }
+    }
+    const keys = [...state.cards.keys()];
+    state.queue = keys.slice(0, QUEUE_REFILL_SIZE).map((key) => state.cards.get(key)!);
+    state.laterQueue = keys.slice(200, 230).map((key) => state.cards.get(key)!);
+    state.focusCardKeys = new Set(keys);
+    state.session = {
+      answered: 320,
+      correct: 310,
+      again: 10,
+      hard: 20,
+      good: 280,
+      easy: 10,
+      startedAt: Date.now(),
+      goalExtensions: 2,
+    };
+
+    saveSessionState();
+
+    const raw = localStorage.getItem(SESSION_KEY)!;
+    // Alleen sleutels, geen kaartdata: ook een grote sessie past ruim in localStorage.
+    expect(raw.length).toBeLessThan(100_000);
+    expect(snapshot()).toMatchObject({
+      queue: keys.slice(0, QUEUE_REFILL_SIZE),
+      laterQueue: keys.slice(200, 230),
+      focusCardKeys: keys,
+      session: state.session,
+    });
+
+    state.queue = [];
+    state.laterQueue = [];
+    state.focusCardKeys = new Set<string>();
+    state.session = null;
+
+    restoreSessionState();
+    expect(state.queue).toHaveLength(QUEUE_REFILL_SIZE);
+    expect(state.laterQueue).toHaveLength(30);
+    expect(state.focusCardKeys?.size).toBe(300);
+    expect(state.session).toMatchObject({ answered: 320, goalExtensions: 2 });
   });
 
   it('clearSessionState verwijdert de opgeslagen oefenstaat', () => {

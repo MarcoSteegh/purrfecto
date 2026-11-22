@@ -558,7 +558,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 178 tests
+### Vitest (unit tests) — 182 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
@@ -568,11 +568,11 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
-- `src/session.test.ts` — 12 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%)
-- `src/sessionState.test.ts` — 12 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding en wrongMood-feedback)
+- `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
+- `src/sessionState.test.ts` — 13 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding, wrongMood-feedback en stress-herstel van 300 kaarten/320 antwoorden)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
 - `src/formalRules.test.ts` — 3 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto)
-- `src/queue.test.ts` — 12 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid)
+- `src/queue.test.ts` — 13 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid, stress met 1800 kaarten/300 wissels)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
@@ -580,6 +580,10 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/idbQueue.test.ts` — 2 tests (geserialiseerde IndexedDB-writes, ook na een fout)
 - `src/importLimits.test.ts` — 6 tests (bestandsgrootte, kaart-/sleutel-/tijdlimieten, normalisatie)
 - `src/tabSync.test.ts` — 7 tests (markering bij vreemde write, eigen writes, geblokkeerde actie melden, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
+
+De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 300 kaarten uit een set van 1800 (300 werkwoorden × 6 personen) en controleert dat de buffer van 200 nooit wordt overschreden en dat geen kaart binnen die 300 wissels twee keer voorkomt. `session.test.ts` doet 320 antwoorden plus 40 later-herhalingen en controleert exacte tellers, dagactiviteit en een doel dat niet ongemerkt meegroeit; daarnaast 25 keer "Verder oefenen" (300 → 550, lineair). `sessionState.test.ts` slaat een sessie met 300 kaarten en 320 antwoorden op en herstelt die volledig uit een snapshot van minder dan 100 kB. De e2e-stress legt 205 antwoorden af bij een doel van 300, dus voorbij de wachtrijbuffer, met directe kaartovergangen zodat de test snel blijft.
+
+Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de round-robin bij het vullen van de buffer eerder terugkomen op een werkwoord dan alle vormen daarvan zijn aangeboden; de echte woordenschat (667 werkwoorden) en gerichte focus-sessies (die alle geselecteerde kaarten in één keer bevatten) hebben daar geen last van.
 
 ### Standalone test scripts
 - `test-engine.ts` — 447 conjugatie-tests (`npm run test:engine`)
@@ -598,7 +602,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 54 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 55 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

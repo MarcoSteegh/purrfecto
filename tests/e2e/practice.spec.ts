@@ -147,3 +147,47 @@ test.describe('Toetsenbordsneltoetsen', () => {
     expect(persons.size).toBeGreaterThan(1);
   });
 });
+
+test.describe('Stress bij hoge doelen', () => {
+  test('205 antwoorden met een doel van 300 blijven door de 200-kaartbuffer lopen', async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await resetApp(page);
+    await openSettings(page);
+    await page.locator('#set-typing').uncheck();
+    await page.locator('#set-goal').fill('300');
+    await page.locator('#set-goal').press('Enter');
+    await page.locator('#set-speed').selectOption('0'); // directe overgang: 205 kaarten zijn anders traag
+    await closeSettingsAndReturn(page);
+
+    const graded = await page.evaluate(async (target) => {
+      const waitFor = async (selector: string): Promise<HTMLElement> => {
+        for (let i = 0; i < 300; i++) {
+          const el = document.querySelector<HTMLElement>(selector);
+          if (el) return el;
+          await new Promise<void>((resolve) => setTimeout(resolve, 10));
+        }
+        throw new Error(`Timeout bij ${selector}`);
+      };
+
+      for (let i = 0; i < target; i++) {
+        document.querySelector<HTMLElement>('#reveal')?.click();
+        const grade = await waitFor('[data-grade="3"]');
+        grade.click();
+        // Wacht op de volgende kaart (of de samenvatting als het doel toch is bereikt).
+        await waitFor('#reveal, .summary');
+        if (document.querySelector('.summary')) return i + 1;
+      }
+      return target;
+    }, 205);
+
+    expect(graded).toBe(205);
+    await expect(page.locator('.progress-label')).toContainText('205 / 300 kaarten');
+    await expect(page.locator('#reveal')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
