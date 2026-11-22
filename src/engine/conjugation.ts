@@ -536,6 +536,18 @@ function withReflexive(verb: Verb, tenseKey: string, person: Person, form: strin
   return `${reflexivePronounFor(person)} ${form}`;
 }
 
+/**
+ * Infinitief met enclitisch reflexief pronomen (lavarse → lavarme, lavaos).
+ * Bij `os` vervalt de eind-r van de infinitief; het hulpwerkwoord `ir` blijft
+ * `iros`.
+ */
+function infinitiveWithReflexiveEnclitic(verb: Verb, person: Person): string {
+  const bare = bareInfinitive(verb);
+  const pronoun = reflexivePronounFor(person);
+  if (person === Person.Vosotros && bare !== 'ir') return `${bare.slice(0, -1)}${pronoun}`;
+  return `${bare}${pronoun}`;
+}
+
 /** Hulpwerkwoord-object voor tijden waarvoor geen irregulariteitstabel bestaat
  *  (bijv. haber in het subjuntivo futuro van het futuro perfecto). */
 const HABER_VERB: Verb = {
@@ -759,6 +771,20 @@ export class ConjugationEngine {
       return {
         form,
         explanation: `Samengestelde progressieve tijd (-se): "${haberForm}" + "estado" + gerundio "${gerundio}".`,
+        formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
+      };
+    }
+
+    // 0d. Futuro próximo: ir (presente) + a + infinitief.
+    if (tenseKey === 'indicativo_futuro_proximo') {
+      const auxiliary = lookupIrregular('ir', 'indicativo_presente', person)?.form;
+      if (!auxiliary) return null;
+      const infinitive = isReflexive(verb)
+        ? infinitiveWithReflexiveEnclitic(verb, person)
+        : bareInfinitive(verb);
+      return {
+        form: `${auxiliary} a ${infinitive}`,
+        explanation: `Futuro próximo: "${auxiliary}" + "a" + infinitief "${infinitive}".`,
         formalExplanation: `${TENSE_RULES[tenseKey] ?? ''}`,
       };
     }

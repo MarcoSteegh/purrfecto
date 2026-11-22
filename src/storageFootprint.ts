@@ -32,7 +32,7 @@ export const IDB_BUDGET_BYTES = 100 * 1024 * 1024;
 export const GRADE_WRITE_BUDGET_MS = 50;
 
 /**
- * Importlimieten. De huidige worst-case is ~132.000 kaarten; 300.000 laat ruimte
+ * Importlimieten. De huidige worst-case is ~136.000 kaarten; 300.000 laat ruimte
  * voor groei en voorkomt dat een kwaadaardige of corrupte backup het tabblad
  * laat vastlopen. 128 MiB past ook op oude, uitgebreide backups met volledige
  * kaartobjecten; nieuwe exports zijn compact (SR-state only).

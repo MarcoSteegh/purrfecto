@@ -9,6 +9,7 @@ const KI = tenseKey('indicativo', 'Pretérito indefinido');
 const KP = tenseKey('indicativo', 'Pretérito perfecto');
 const KPPC = tenseKey('indicativo', 'Pretérito pluscuamperfecto');
 const KFP = tenseKey('indicativo', 'Futuro perfecto');
+const KFPROX = tenseKey('indicativo', 'Futuro próximo');
 const KCP = tenseKey('indicativo', 'Condicional perfecto');
 const KSPP = tenseKey('subjuntivo', 'Presente perfecto');
 const KSMP = tenseKey('subjuntivo', 'Pretérito pluscuamperfecto (-ra)');
@@ -267,6 +268,17 @@ const cases: [string, string | undefined, string][] = [
   ['hablar futuro nosotros', g('hablar', 4, tenseKey('indicativo', 'Futuro simple')), 'hablaremos'],
   ['comer futuro yo', g('comer', 1, tenseKey('indicativo', 'Futuro simple')), 'comeré'],
   ['vivir futuro yo', g('vivir', 1, tenseKey('indicativo', 'Futuro simple')), 'viviré'],
+  // Futuro próximo: ir (presente) + a + infinitief, ook bij reflexieve werkwoorden.
+  ['hablar futuro próximo yo', g('hablar', 1, KFPROX), 'voy a hablar'],
+  ['hablar futuro próximo tú', g('hablar', 2, KFPROX), 'vas a hablar'],
+  ['hablar futuro próximo él', g('hablar', 3, KFPROX), 'va a hablar'],
+  ['comer futuro próximo nosotros', g('comer', 4, KFPROX), 'vamos a comer'],
+  ['vivir futuro próximo vosotros', g('vivir', 5, KFPROX), 'vais a vivir'],
+  ['vivir futuro próximo ellos', g('vivir', 6, KFPROX), 'van a vivir'],
+  ['lavarse futuro próximo yo', g('lavarse', 1, KFPROX), 'voy a lavarme'],
+  ['lavarse futuro próximo tú', g('lavarse', 2, KFPROX), 'vas a lavarte'],
+  ['lavarse futuro próximo vosotros', g('lavarse', 5, KFPROX), 'vais a lavaos'],
+  ['ir futuro próximo yo', g('ir', 1, KFPROX), 'voy a ir'],
   [
     'hablar condicional yo',
     g('hablar', 1, tenseKey('indicativo', 'Condicional simple')),

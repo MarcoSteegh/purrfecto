@@ -953,6 +953,7 @@ function renderTables(): string {
       'Pretérito indefinido (indicativo)',
       'Pretérito imperfecto (indicativo)',
       'Futuro simple (indicativo)',
+      'Futuro próximo (indicativo)',
       'Condicional simple (indicativo)',
     ],
     subjuntivo: [

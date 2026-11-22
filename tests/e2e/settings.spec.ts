@@ -74,7 +74,7 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     test.setTimeout(60_000);
     await openSettings(page);
 
-    // Startpositie = aanbevolen (de 8 basis-tijden, geen PRO-tijden).
+    // Startpositie = aanbevolen (de 9 basis-tijden, geen PRO-tijden).
     await expect(page.locator('#set-tense-1')).toBeChecked();
     await expect(page.locator('#set-tense-2')).toBeChecked();
     await expect(page.locator('#set-tense-3')).toBeChecked();
@@ -83,28 +83,30 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await expect(page.locator('#set-tense-6')).toBeChecked();
     await expect(page.locator('#set-tense-8')).toBeChecked();
     await expect(page.locator('#set-tense-9')).toBeChecked();
+    await expect(page.locator('#set-tense-34')).toBeChecked();
 
     await page.getByRole('button', { name: 'Alles uit' }).click();
     await expect(page.locator('[data-tense]:checked')).toHaveCount(0, { timeout: 30_000 });
 
     await page.getByRole('button', { name: 'Alles aan' }).click();
-    // 33 tijden, waarvan 15 PRO-only en dus disabled zolang PRO uit staat.
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(18, { timeout: 30_000 });
+    // 34 tijden, waarvan 15 PRO-only en dus disabled zolang PRO uit staat.
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(19, { timeout: 30_000 });
     await expect(page.locator('#set-tense-3')).toBeChecked();
     await expect(page.locator('#set-tense-7')).toBeDisabled();
     await expect(page.locator('#set-tense-7')).not.toBeChecked();
 
     await page.getByRole('button', { name: 'Aanbevolen' }).click();
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(8, { timeout: 30_000 });
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(9, { timeout: 30_000 });
     await expect(page.locator('#set-tense-1')).toBeChecked();
     await expect(page.locator('#set-tense-2')).toBeChecked();
     await expect(page.locator('#set-tense-3')).toBeChecked();
+    await expect(page.locator('#set-tense-34')).toBeChecked();
     await expect(page.locator('#set-tense-10')).not.toBeChecked();
 
     await closeSettingsAndReturn(page);
     await page.reload();
     await openSettings(page);
-    await expect(page.locator('[data-tense]:checked')).toHaveCount(8, { timeout: 30_000 });
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(9, { timeout: 30_000 });
     await closeSettingsAndReturn(page);
   });
 

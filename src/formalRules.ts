@@ -15,6 +15,8 @@ export const TENSE_RULES: Record<string, string> = {
     'Regelmatige vervoeging: stam + uitgangen (aba, abas, aba, ábamos, abais, aban voor -ar; ía, ías, ía, íamos, íais, ían voor -er/-ir). Volledig onregelmatig: ser (era, eras, ...), ir (iba, ibas, ...).',
   indicativo_futuro_simple:
     'Regelmatige vervoeging: infinitief + uitgangen (é, ás, á, emos, éis, án). Onregelmatige stammen: tener→tendr-, poner→pondr-, salir→saldr-, hacer→har-, poder→podr-, saber→sabr-, querer→querr-, venir→vendr-, decir→dir-, haber→habr-.',
+  indicativo_futuro_proximo:
+    'Perifrastische tijd: het hulpwerkwoord ir in het presente (voy, vas, va, vamos, vais, van) + "a" + de onveranderde infinitief (voy a hablar). Bij reflexieve werkwoorden komt het pronomen achter de infinitief: voy a lavarme, vais a lavaos. Betekent "gaan … doen" en wordt in spreektaal vaak gebruikt in plaats van het futuro simple.',
   indicativo_condicional_simple:
     'Regelmatige vervoeging: infinitief + uitgangen (ía, ías, ía, íamos, íais, ían). Dezelfde onregelmatige stammen als het futuro (tendr-, pondr-, enz.).',
   subjuntivo_presente:
@@ -471,6 +473,59 @@ export const EXAMPLE_CONJUGATION_TABLES: {
         label: 'Todos (hablar/comer/vivir)',
         infinitive: 'hablar',
         forms: ['hablaré', 'hablarás', 'hablará', 'hablaremos', 'hablaréis', 'hablarán'],
+      },
+    ],
+  },
+  {
+    tense: 'Futuro próximo (indicativo)',
+    groups: [
+      {
+        label: '-ar (hablar)',
+        infinitive: 'hablar',
+        forms: [
+          'voy a hablar',
+          'vas a hablar',
+          'va a hablar',
+          'vamos a hablar',
+          'vais a hablar',
+          'van a hablar',
+        ],
+      },
+      {
+        label: '-er (comer)',
+        infinitive: 'comer',
+        forms: [
+          'voy a comer',
+          'vas a comer',
+          'va a comer',
+          'vamos a comer',
+          'vais a comer',
+          'van a comer',
+        ],
+      },
+      {
+        label: '-ir (vivir)',
+        infinitive: 'vivir',
+        forms: [
+          'voy a vivir',
+          'vas a vivir',
+          'va a vivir',
+          'vamos a vivir',
+          'vais a vivir',
+          'van a vivir',
+        ],
+      },
+      {
+        label: 'reflexief (lavarse)',
+        infinitive: 'lavarse',
+        forms: [
+          'voy a lavarme',
+          'vas a lavarte',
+          'va a lavarse',
+          'vamos a lavarnos',
+          'vais a lavaos',
+          'van a lavarse',
+        ],
       },
     ],
   },

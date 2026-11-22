@@ -149,3 +149,7 @@ verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
 6,tener,"Yo tendría más tiempo.",Ik zou meer tijd hebben.,5,true
 6,tener,"Quiero que tenga cuidado.",Ik wil dat hij voorzichtig is.,6,true
 6,tener,"He tenido mucho trabajo.",Ik heb veel werk gehad.,9,true
+1,hablar,Voy a hablar con mi hermana.,Ik ga met mijn zus praten.,34,false
+2,comer,Vamos a comer pronto.,We gaan binnenkort eten.,34,false
+3,vivir,Vas a vivir aquí.,Jij gaat hier wonen.,34,false
+402,lavarse,Va a lavarse las manos.,Hij gaat zijn handen wassen.,34,false

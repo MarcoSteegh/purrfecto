@@ -112,7 +112,7 @@ src/
 Buiten `src/`:
 
 ```
-test-engine.ts        # Standalone conjugatie-test (447 cases)
+test-engine.ts        # Standalone conjugatie-test (457 cases)
 scripts/audit.ts      # Consistentie-audit van data, tijden en formele regels
 scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria
 tests/e2e/            # Playwright end-to-end tests (o.a. outcomes.spec.ts)
@@ -237,16 +237,17 @@ export const STORAGE_VERSION = 2;
 
 ### Bestand: `src/engine/conjugation.ts`
 
-De engine genereert vervoegingen voor alle 33 tijden (ids 1–33). De flow:
+De engine genereert vervoegingen voor alle 34 tijden (ids 1–34). De flow:
 
 1. **Gerundio / progresieve tijden** → gerundio, eventueel met reflexief pronomen
-2. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
-3. **Subjuntivo futuro** → stam uit pretérito indefinido 3pl (hablaron → hablare, habláremos)
-4. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
-5. **Imperativo** → "no" + subjuntivo presente (negativo) of stam + enclitisch pronomen
-6. **Regelmatige werkwoorden** → stam + uitgangen per groep (-ar, -er, -ir)
+2. **Futuro próximo** → `ir` in het presente + `a` + infinitief (voy a hablar, vais a lavaos)
+3. **Samengestelde tijden** → `haber` + participio (he hablado, había comido)
+4. **Subjuntivo futuro** → stam uit pretérito indefinido 3pl (hablaron → hablare, habláremos)
+5. **Volledig onregelmatige werkwoorden** → lookup in `irregular.ts` tabellen
+6. **Imperativo** → "no" + subjuntivo presente (negativo) of stam + enclitisch pronomen
+7. **Regelmatige werkwoorden** → stam + uitgangen per groep (-ar, -er, -ir)
 
-Reflexieve pronomen (`me`, `te`, `se`, `nos`, `os`) worden door de engine toegevoegd; de UI toont alleen de gegenereerde vorm.
+Reflexieve pronomen (`me`, `te`, `se`, `nos`, `os`) worden door de engine toegevoegd; bij het futuro próximo staan ze enclitisch achter de infinitief (`voy a lavarme`). De UI toont alleen de gegenereerde vorm.
 
 ### Stamveranderingen
 
@@ -296,10 +297,10 @@ abierto, bendito, compuesto, contradicho, corrupto, cubierto, descompuesto, desc
 ### Formele grammaticale regels
 
 `src/formalRules.ts` bevat:
-- **`TENSE_RULES`** — formele beschrijving van 33 tijden, inclusief subjuntivo-triggers (`espero que`, `para que`, `ojalá`, `si` bij irreële voorwaarden)
+- **`TENSE_RULES`** — formele beschrijving van 34 tijden, inclusief subjuntivo-triggers (`espero que`, `para que`, `ojalá`, `si` bij irreële voorwaarden) en de perifrastische `ir + a + infinitief` van het futuro próximo
 - **`STEM_CHANGE_RULES`** — formele beschrijving van 8 stamveranderingstypes
 - **`IRREGULAR_PARTICIPLE_RULES`** — overzicht van 45 onregelmatige participia
-- **`EXAMPLE_CONJUGATION_TABLES`** — 21 statische vervoegingstabellen
+- **`EXAMPLE_CONJUGATION_TABLES`** — 22 statische vervoegingstabellen, waaronder futuro próximo met een reflexieve groep (`voy a lavarme`, `vais a lavaos`)
 
 ---
 
@@ -447,7 +448,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Alle IndexedDB-writes lopen serieel via `enqueueIdbWrite()` in `storage.ts`; ook een mislukte write houdt de keten in stand, zodat een oudere snapshot een nieuwere nooit kan overschrijven
 - `saveCard(card, settings)` schrijft bij een grade alléén de gewijzigde kaart naar IDB (O(1) per antwoord) en werkt de begrensde cache bij; als de cache ontbreekt, wordt hij niet opnieuw opgebouwd uit één grade
 - `saveCardsWithBackup()` (kaartopbouw, import, reset) schrijft de volledige Map eenmalig weg, samen met settings en metadata in één transactie; met `strict = true` laat het een IDB-fout doorslaan en raakt het localStorage niet aan, zodat een destructieve actie geen inconsistente tussenstaat achterlaat. Met de cache uit wordt die direct gewist, ook als de IDB-write nog wacht
-- Worst-case: 667 × 33 × 6 = 132.066 kaarten ≈ 22,7 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
+- Worst-case: 667 × 34 × 6 = 136.068 kaarten ≈ 23,4 MB → past niet in localStorage; de cache wordt dan automatisch verwijderd
 - `scripts/audit-storage.ts` bewaakt de 4 MB-drempel; `npm run audit:storage` rapporteert de worst-case
 - Dev-only: `window.__purrfectoStorage()` geeft `{ mode, migrated, cards, localStorageBytes, cacheBytes, lastGradeWriteMs, cacheLimitBytes }`
 - Productief signaal: bij een mislukte IDB-controle of -write toont `render()` de permanente `.storage-banner` met een **Exporteer voortgang**-knop (`#btn-storage-export`, zelfde downloadpad als de exportknop in Instellingen). De banner blijft staan bij kaartwissels en is geen live region: de eenmalige fout-toast kondigt de oorzaak al aan
@@ -558,20 +559,20 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 182 tests
+### Vitest (unit tests) — 184 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
 - `src/dataSafety.failure.test.ts` — 7 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, ontbrekende/corrupte metadata, wis-fout)
 - `src/storage.test.ts` — 30 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
-- `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
+- `src/cards.test.ts` — 6 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
 - `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
 - `src/sessionState.test.ts` — 13 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding, wrongMood-feedback en stress-herstel van 300 kaarten/320 antwoorden)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
-- `src/formalRules.test.ts` — 3 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto)
+- `src/formalRules.test.ts` — 4 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto, futuro próximo met statische tabel)
 - `src/queue.test.ts` — 13 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid, stress met 1800 kaarten/300 wissels)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 6 tests (coalescing van settings-writes, rebuilds en render-acties)
@@ -585,10 +586,10 @@ De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 3
 
 Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de round-robin bij het vullen van de buffer eerder terugkomen op een werkwoord dan alle vormen daarvan zijn aangeboden; de echte woordenschat (667 werkwoorden) en gerichte focus-sessies (die alle geselecteerde kaarten in één keer bevatten) hebben daar geen last van.
 
-`tests/e2e/outcomes.spec.ts` (3 tests) kijkt naar de zichtbare uitkomst in plaats van naar interne state: de juiste vorm, uitleg en live-region-melding na een fout en het terugkeren van de Again-kaart; de voortgang en de samenvatting na een correct getypt antwoord; en het behoud van tijdkeuze en voortgang na herladen. De verwachte vorm komt uit dezelfde CSV en engine als de app, op basis van de tijd en persoon die op de kaart staan. De suite zet `prefers-reduced-motion: reduce` aan, omdat de feedbackanimaties (`fadeIn`, `flashOk`) de grade-knoppen anders tijdelijk instabiel maken voor Playwright. Wachten op het verdwijnen van `#settings-status` voorkomt dat een asynchrone kaartopbouw na een tijdenselectie de kaart midden in een test vervangt. `gradeCard()` accepteert na het laatste cijfer zowel een nieuwe kaart als de samenvatting.
+`tests/e2e/outcomes.spec.ts` (4 tests) kijkt naar de zichtbare uitkomst in plaats van naar interne state: de juiste vorm, uitleg en live-region-melding na een fout en het terugkeren van de Again-kaart; de voortgang en de samenvatting na een correct getypt antwoord; het behoud van tijdkeuze en voortgang na herladen; en de `ir + infinitief`-vorm wanneer alleen Futuro próximo is geselecteerd. De verwachte vorm komt uit dezelfde CSV en engine als de app, op basis van de tijd en persoon die op de kaart staan. De suite zet `prefers-reduced-motion: reduce` aan, omdat de feedbackanimaties (`fadeIn`, `flashOk`) de grade-knoppen anders tijdelijk instabiel maken voor Playwright. Wachten op het verdwijnen van `#settings-status` voorkomt dat een asynchrone kaartopbouw na een tijdenselectie de kaart midden in een test vervangt. `gradeCard()` accepteert na het laatste cijfer zowel een nieuwe kaart als de samenvatting.
 
 ### Standalone test scripts
-- `test-engine.ts` — 447 conjugatie-tests (`npm run test:engine`)
+- `test-engine.ts` — 457 conjugatie-tests (`npm run test:engine`)
 - `scripts/audit.ts` — 26 consistentiechecks op data, tijden, formele regels en engine-output (`npm run audit`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo futuro, reflexieve vormen, gerundia, onregelmatige participia
@@ -604,7 +605,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 58 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 59 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 
@@ -628,10 +629,12 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
 ### Nieuwe tijd toevoegen
 
-1. Voeg de tijd toe aan `TENSES` in `src/data.ts`
-2. Voeg de tenseKey toe aan `ENDINGS_FOR` in `src/engine/conjugation.ts` (of een speciaal geval)
-3. Voeg eventueel stamveranderingen toe in `changeFor()`
-4. Draai `npm run test` en `npx tsx test-engine.ts` om te valideren
+1. Voeg de tijd toe aan `TENSES` in `src/data.ts` (achteraan, met opeenvolgend id en `sort_order`)
+2. Voeg de tenseKey toe aan `TENSE_RULES` in `src/formalRules.ts`; de audit vereist evenveel regels als tijden
+3. Voeg de uitgangen of een speciaal geval toe in `src/engine/conjugation.ts` (zie het futuro próximo voor `ir + a + infinitief`)
+4. Voeg eventueel een statische tabel toe aan `EXAMPLE_CONJUGATION_TABLES` en neem die op in de juiste categorie in `src/renderer.ts`
+5. Voeg voorbeeldzinnen toe aan `public/content/example_sentences.csv` en cases aan `test-engine.ts`; pas de tijdenaantallen in de docs aan
+6. Draai `npm run audit`, `npm test`, `npm run test:engine` en `npm run e2e -- --workers=1` om te valideren
 
 ### Nieuwe onregelmatige werkwoord toevoegen
 

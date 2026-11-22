@@ -137,4 +137,28 @@ test.describe('Uitkomsten voor de gebruiker', () => {
     await expect(page.locator('#set-tense-4')).toBeChecked();
     await expect(page.locator('[data-tense]:checked')).toHaveCount(1);
   });
+
+  test('futuro próximo toont de verwachte ir + infinitief-vorm', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openSettings(page);
+    await page.getByRole('button', { name: 'Alles uit' }).click();
+    await expect(page.locator('[data-tense]:checked')).toHaveCount(0, { timeout: 30_000 });
+    await page.locator('#set-tense-34').check();
+    // Wacht tot de asynchrone kaartopbouw klaar is voordat we de kaart lezen.
+    await expect(page.locator('#settings-status')).toBeHidden({ timeout: 30_000 });
+    await closeSettingsAndReturn(page);
+
+    await expect(page.locator('.tense')).toContainText('Futuro próximo');
+    const tenseText = (await page.locator('.tense').textContent())?.trim() ?? '';
+    const verb = (await page.locator('.prompt b').innerText()).trim();
+    const person = (await page.locator('.person').innerText()).trim();
+    const form = expectedForm(tenseText, verb, person);
+
+    await page.locator('#type-input').fill(form);
+    await page.locator('#type-input').press('Enter');
+
+    await expect(page.locator('.feedback.correct')).toContainText('Correct!');
+    await expect(page.locator('.answer.ok')).toContainText(form);
+    await expect(page.locator('.explanation')).toContainText('Futuro próximo');
+  });
 });

@@ -68,6 +68,17 @@ describe('buildCards', () => {
     }
   });
 
+  it('bouwt kaarten voor het futuro próximo met ir + infinitief', async () => {
+    state.settings.enabledTenseIds = [34];
+
+    await buildCards();
+
+    expect(state.cards.size).toBe(6);
+    expect(state.cards.get('1:34:1')?.form).toBe('voy a hablar');
+    expect(state.cards.get('1:34:5')?.form).toBe('vais a hablar');
+    expect(state.cards.get('1:34:1')?.tense.name_es).toBe('Futuro próximo');
+  });
+
   it('keeps SR state when rebuilding', async () => {
     const existing = srCard('1:1:2');
     existing.easeFactor = 2.9;

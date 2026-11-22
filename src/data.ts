@@ -396,6 +396,14 @@ export const TENSES: Tense[] = [
     sort_order: 33,
     is_pro_only: true,
   },
+  {
+    id: 34,
+    mood: 'indicativo',
+    name_es: 'Futuro próximo',
+    name_nl: 'Toekomende tijd (ir + infinitief)',
+    sort_order: 34,
+    is_pro_only: false,
+  },
 ];
 
 /** Parse example sentences CSV into a map: verb_id -> ExampleSentence[]. */

@@ -113,9 +113,10 @@ export type QueueFilter = 'due' | 'all' | 'hard' | 'hardest';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   // Presente, Pretérito indefinido/imperfecto, Futuro, Condicional,
-  // subjuntivo presente, imperativo afirmativo en pretérito perfecto.
+  // subjuntivo presente, imperativo afirmativo, pretérito perfecto en
+  // futuro próximo (ir + infinitief).
   // Dit zijn allemaal niet-PRO-tijden; bestaande gebruikers houden hun eigen keuze.
-  enabledTenseIds: [1, 2, 3, 4, 5, 6, 8, 9],
+  enabledTenseIds: [1, 2, 3, 4, 5, 6, 8, 9, 34],
   includeReflexive: true,
   proOnly: false,
   dailyGoal: 10,

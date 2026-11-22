@@ -39,10 +39,11 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - `tsconfig.json` type-checkt nu ook `scripts/`, `tests/` en de Vite-/Playwright-configs. Daarbij zijn latente typefouten opgelost (een onbekende Playwright-optie, een dubbel `key`-veld in de storage-audit, een ongebruikte variabele en het grade-type van de e2e-helper).
 - De uitleg bij `haber` noemt nu `hay` ("er is/er zijn") en `hay que + infinitief` ("men moet …"); de formele regels voor het subjuntivo noemen triggers als `espero que`, `para que`, `ojalá` en `si`.
 - Een antwoord in de verkeerde wijs (bijvoorbeeld `habla` waar `hable` verwacht wordt) krijgt "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". De melding gaat ook via de live region en overleeft een herladen.
-- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (182 unit-tests totaal).
+- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (184 unit-tests totaal).
 - Regressietests voor ontbrekende/corrupte undo-metadata, backups zonder objectvorm of met ongeldige `exportedAt`, een corrupte of gemengde kaartencache, de dagdoelaankondiging (unit + e2e), het fallback-signaal met een geblokkeerde IndexedDB (unit + e2e) en de wachtrijmix van tijd/persoon (unit + e2e).
 - Stress-tests voor een zware sessie: 300 wissels over 1800 kaarten zonder duplicaten, 320 antwoorden met exacte tellers en een lineair groeiend doel bij 25× "Verder oefenen", een compacte en volledig herstelbare oefenstaat met 300 kaarten, en een e2e-run van 205 antwoorden bij een doel van 300 (dus voorbij de buffer van 200).
 - Uitkomstgerichte e2e-tests in `tests/e2e/outcomes.spec.ts`: een verkeerd antwoord toont juiste vorm, uitleg en live-region-melding en de Again-kaart komt binnen vier kaarten terug zonder voor het dagdoel te tellen; een correct getypt antwoord telt pas bij het cijfer mee en de samenvatting toont 5/5 en 100%; een gekozen tijd en de voortgang blijven na herladen behouden. De gedeelde e2e-helper accepteert na het laatste cijfer nu ook de samenvatting als uitkomst.
+- **Futuro próximo** als 34e tijd: `ir` in het presente + `a` + infinitief (`voy a hablar`), met reflexieve vormen als `voy a lavarme` en `vais a lavaos`. De tijd is niet PRO-only en staat standaard aan bij *Aanbevolen* (nu 9 basis-tijden); bestaande gebruikers houden hun eigen selectie. Er zijn een formele regel, een statische vervoegingstabel, vier voorbeeldzinnen en engine-, unit- en e2e-regressiecases toegevoegd. Worst-case opslag: 136.068 kaarten ≈ 23,4 MB.
 
 ## [0.3.0] - 2026-11-21
 
