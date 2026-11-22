@@ -27,13 +27,17 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Klikken in een verouderd tabblad toont opnieuw de melding met **Opnieuw laden**. Acties zwijgen niet meer nadat de oorspronkelijke toast is verdwenen.
 - Het juistheidspercentage in de sessiesamenvatting kan niet meer boven de 100% uitkomen: het rekent nu over alle beoordelingen (`correct + again`) in plaats van alleen over het aantal kaarten voor het dagdoel. Het eerste getal heet nu "voor je doel".
 - Een render tijdens de feedback-animatie laat geen bevroren kaart meer achter: in de oefenview gaat de app direct door naar de volgende kaart. Buiten de oefenview (bijvoorbeeld na navigeren naar Instellingen) blijft annuleren van de timer het bedoelde gedrag.
+- `Ongedaan maken` weigert een herstelpunt waarvan de metadata ontbreken of corrupt zijn, in plaats van een ongepreviewde oude staat terug te zetten. De reden wordt via de centrale opslaghandler gemeld.
+- `previewBackup()` valideert het backupformaat vóór het uitlezen van `exportedAt`. Een backup met `exportedAt: null` of een ander ongeldig type geeft nu een nette foutmelding of "Backup zonder datum" in plaats van een TypeError.
+- Een corrupte `localStorage`-cache met kaarten wordt niet langer stilzwijgend genegeerd: lees- en formaatfouten gaan naar de centrale opslaghandler, en losse ongeldige elementen worden overgeslagen zonder de geldige kaarten te verliezen.
 
 ### Toegevoegd
 
 - `tsconfig.json` type-checkt nu ook `scripts/`, `tests/` en de Vite-/Playwright-configs. Daarbij zijn latente typefouten opgelost (een onbekende Playwright-optie, een dubbel `key`-veld in de storage-audit, een ongebruikte variabele en het grade-type van de e2e-helper).
 - De uitleg bij `haber` noemt nu `hay` ("er is/er zijn") en `hay que + infinitief` ("men moet …"); de formele regels voor het subjuntivo noemen triggers als `espero que`, `para que`, `ojalá` en `si`.
 - Een antwoord in de verkeerde wijs (bijvoorbeeld `habla` waar `hable` verwacht wordt) krijgt "Verkeerde wijs"-feedback in plaats van "≈ Bijna!". De melding gaat ook via de live region en overleeft een herladen.
-- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (165 unit-tests totaal).
+- Unit-tests voor transitieherstel, de nieuwe taaluitleg en mood-detectie (173 unit-tests totaal).
+- Regressietests voor ontbrekende/corrupte undo-metadata, backups zonder objectvorm of met ongeldige `exportedAt`, en een corrupte of gemengde kaartencache.
 
 ## [0.3.0] - 2026-11-21
 

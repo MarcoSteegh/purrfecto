@@ -459,39 +459,58 @@ function migrateCards(rawCards: Record<string, unknown>[]): Record<string, unkno
  * als fallback wanneer IndexedDB niet beschikbaar is.
  */
 export function loadCards(): Map<string, Card> {
+  let parsed: unknown;
   try {
     const raw = localStorage.getItem(CARDS_KEY);
     if (!raw) return new Map();
-    const arr = JSON.parse(raw) as Record<string, unknown>[];
-    if (arr.length === 0) return new Map();
-
-    // Detecteer formaat: v1 (volledige kaarten met verb/tense) vs v2 (SR-state only)
-    const isV1 = arr[0] && 'verb' in arr[0] && 'tense' in arr[0];
-
-    if (isV1) {
-      // Migreer v1 → v2: converteer naar SR-state only en sla op
-      const migrated = migrateCards(arr);
-      try {
-        localStorage.setItem(CARDS_KEY, JSON.stringify(migrated));
-      } catch (err) {
-        reportStorageError('Cards-migratie opslaan mislukt (quota?)', err, 'localstorage');
-      }
-      const cards = new Map<string, Card>();
-      for (const entry of migrated) {
-        cards.set(entry.key as string, makeSrCard(entry));
-      }
-      return cards;
-    }
-
-    // v2: laad SR-state entries
-    const cards = new Map<string, Card>();
-    for (const entry of arr) {
-      cards.set(entry.key as string, makeSrCard(entry));
-    }
-    return cards;
-  } catch {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    reportStorageError('LocalStorage-cache lezen mislukt', err, 'localstorage');
     return new Map();
   }
+
+  if (!Array.isArray(parsed)) {
+    reportStorageError(
+      'LocalStorage-cache bevat geen lijst met kaarten',
+      new Error('Ongeldig cards-formaat'),
+      'localstorage'
+    );
+    return new Map();
+  }
+
+  // Eén defect element mag niet de hele cache onleesbaar maken; dezelfde
+  // bescherming gebruikt parseBackup() voor geïmporteerde backups.
+  const entries = parsed.filter(
+    (entry): entry is Record<string, unknown> =>
+      entry !== null && typeof entry === 'object' && !Array.isArray(entry)
+  );
+  if (entries.length === 0) return new Map();
+
+  const cards = new Map<string, Card>();
+  const addCard = (entry: Record<string, unknown>): void => {
+    if (typeof entry.key !== 'string' || entry.key.length === 0) return;
+    const card = makeSrCard(entry);
+    cards.set(card.key, card);
+  };
+
+  // Detecteer formaat: v1 (volledige kaarten met verb/tense) vs v2 (SR-state only)
+  const isV1 = 'verb' in entries[0] && 'tense' in entries[0];
+
+  if (isV1) {
+    // Migreer v1 → v2: converteer naar SR-state only en sla op
+    const migrated = migrateCards(entries);
+    try {
+      localStorage.setItem(CARDS_KEY, JSON.stringify(migrated));
+    } catch (err) {
+      reportStorageError('Cards-migratie opslaan mislukt (quota?)', err, 'localstorage');
+    }
+    for (const entry of migrated) addCard(entry);
+    return cards;
+  }
+
+  // v2: laad SR-state entries
+  for (const entry of entries) addCard(entry);
+  return cards;
 }
 
 /** Vergelijk voortgang: meer antwoorden, dan recentere review, dan latere nextReview. */

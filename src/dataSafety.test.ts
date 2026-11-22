@@ -69,6 +69,17 @@ describe('veiligheid van import en reset', () => {
     expect(() => previewBackup('geen-json')).toThrow();
   });
 
+  it('geeft een nette fout bij een backup die geen object is', () => {
+    expect(() => previewBackup('null')).toThrow('Onbekend backupformaat.');
+    expect(() => previewBackup('[]')).toThrow('Onbekend backupformaat.');
+  });
+
+  it('behandelt een ongeldige exportedAt als een backup zonder datum', () => {
+    const basis = { version: 2, settings: { ...DEFAULT_SETTINGS }, cards: [] };
+    expect(previewBackup(JSON.stringify({ ...basis, exportedAt: null })).exportedAt).toBeNull();
+    expect(previewBackup(JSON.stringify({ ...basis, exportedAt: 123 })).exportedAt).toBeNull();
+  });
+
   it('vat de huidige voortgang samen voor de reset-preview', () => {
     state.cards.set('1:1:1', makeCard());
     expect(currentSummary()).toMatchObject({ cardCount: 1, reviewedCards: 1, answers: 3 });

@@ -425,12 +425,12 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 | IndexedDB `purrfecto-backup`, store `cards` | **Source of truth**: per kaart één SR-state entry (key, easeFactor, intervalDays, repetitions, lastReviewed, nextReview, totalCorrect, totalIncorrect, streakCorrect) |
 | IndexedDB store `settings` | `current` (spiegeling van `UserSettings`) en `meta` (`primaryMigrationDone`) |
 | `localStorage` key `conjugato.settings` | Snel leesbare settings; bij verlies hersteld uit IndexedDB |
-| `localStorage` key `conjugato.cards` | Begrensde cache (2 MB) en legacy-migratiepad; geen source of truth |
+| `localStorage` key `conjugato.cards` | Begrensde cache (2 MB) en legacy-migratiepad; geen source of truth. Ongeldige elementen worden overgeslagen, lees-/formaatfouten gemeld via de centrale handler |
 
 ### Schema-migratie
 
 - `STORAGE_VERSION` in `types.ts` (momenteel 2)
-- v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update
+- v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update; de v1-detectie kijkt naar het eerste geldige object, zodat één defect element de migratie niet blokkeert
 - v2 → IndexedDB-primair: `loadCardsWithFallback()` leest localStorage én de oude IDB-backup, voegt ze met `mergeCardMaps()` samen op basis van voortgang en schrijft kaarten, settings en `meta.primaryMigrationDone` in één transactie (`writeFullSnapshot()`)
 - Alleen als IndexedDB onbereikbaar is, blijft de app op de localStorage-cache terugvallen (`mode: 'localstorage'` in de diagnose)
 - `migrateSettings()` converteert oude settings naar de huidige versie; `persistSettings()` schrijft ze direct naar localStorage en serieel naar IndexedDB, zodat een oudere snapshot een nieuwere nooit kan overschrijven
@@ -450,11 +450,11 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `exportData()` genereert een JSON-bestand met version, `exportedAt`, settings, SR-state van kaarten en de lokale inzichten (flush van gebufferde dagactiviteit inbegrepen); nieuwe backups bevatten alléén SR-state, oudere backups met volledige kaartobjecten blijven importeerbaar
 - `downloadBackup()` wordt zowel door de export-knop als door de herstelactie bij opslagfouten gebruikt
-- Import wordt ondersteund via de instellingen (bestand selecteren → preview → importeren); aanwezige inzichten uit de backup worden mee teruggezet, oudere backups zonder dat veld blijven werken. `parseBackup()` normaliseert settings en SR-state; ongeldige velden vallen terug op veilige waarden
+- Import wordt ondersteund via de instellingen (bestand selecteren → preview → importeren); aanwezige inzichten uit de backup worden mee teruggezet, oudere backups zonder dat veld blijven werken. `parseBackup()` normaliseert settings en SR-state; ongeldige velden vallen terug op veilige waarden. `previewBackup()` valideert eerst het formaat en leest `exportedAt` pas daarna; een ongeldige datum wordt als "Backup zonder datum" getoond
 - `assertImportSize()` weigert bestanden groter dan 128 MB (`MAX_IMPORT_BYTES`) vóór `file.text()`. Daarnaast gelden limits van 300.000 kaarten, 64 tekens per sleutel en 64 tijd-ids; de preview parset JSON slechts één keer
 - Vóór import en reset toont `dialog.ts` een preview (kaarten, beoordeelde kaarten, antwoorden, tijden/dagdoel) en maakt `dataSafety.ts` een herstelpunt. De volledige snapshot staat in IndexedDB-store `undo`; alleen lichte metadata (`conjugato.undoMeta`) staat in localStorage voor de undo-knop. Bij ontbrekende IDB is er een localStorage-fallback (`conjugato.undoBackup`).
 - `saveUndoRecord()` geeft alleen succes terug als het record echt bereikbaar is; lukt de metadata of het record niet, dan wordt de vorige metadata hersteld en wordt de import/reset geannuleerd met een statusmelding
-- Met `Ongedaan maken` in Instellingen worden settings, kaarten, inzichten en oefenstaat van vóór de laatste import/reset teruggezet. Het herstelpunt wordt pas verwijderd (`finalizeUndoSnapshot()`) ná een geslaagde `buildCards()` en persist; metadata en record moeten daarbij hetzelfde `savedAt`/`reason` hebben.
+- Met `Ongedaan maken` in Instellingen worden settings, kaarten, inzichten en oefenstaat van vóór de laatste import/reset teruggezet. Het herstelpunt wordt pas verwijderd (`finalizeUndoSnapshot()`) ná een geslaagde `buildCards()` en persist; metadata en record moeten daarbij hetzelfde `savedAt`/`reason` hebben. Ontbrekende of corrupte metadata worden als inconsistentie behandeld: het herstelpunt wordt gewist en gemeld, zonder de oude staat terug te zetten.
 - `exportStats()` neemt naast de aggregaties een `insights`-object op (`collectedLocally: true` + korte privacytoelichting); dezelfde lokale inzichten zitten ook in de gewone backup. Ze gaan alléén mee via door de gebruiker gestarte exports en worden nooit verstuurd.
 - De stats-export bevat een `definities`-object dat `correct` (alles behalve Again, dus ook Hard) en `streak` (oefendagen uit de instellingen) verduidelijkt; de `summary.correct` gebruikt dezelfde maat als de kaarttotalen en `dailyActivity.correct`
 
@@ -551,12 +551,12 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 165 tests
+### Vitest (unit tests) — 173 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 19 tests (normalisatie, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
-- `src/dataSafety.test.ts` — 5 tests (preview, herstelpunt, undo, corrupte metadata)
-- `src/dataSafety.failure.test.ts` — 5 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, wis-fout)
-- `src/storage.test.ts` — 26 tests (opslag, IDB-fallback, corrupte settings, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
+- `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
+- `src/dataSafety.failure.test.ts` — 7 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, ontbrekende/corrupte metadata, wis-fout)
+- `src/storage.test.ts` — 30 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
 - `src/cards.test.ts` — 5 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden)
 - `src/data.test.ts` — 6 tests (foutcategorieën, orthografie-tags en data-dekking)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)

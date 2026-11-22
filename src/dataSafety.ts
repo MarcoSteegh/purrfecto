@@ -93,10 +93,12 @@ export function previewBackup(json: string): ImportPreview {
   } catch {
     throw new Error('Het bestand bevat geen geldige JSON.');
   }
+  // Eén parse voor preview én import; geen tweede JSON-parse van een grote backup.
+  // Eerst valideren: pas daarna weten we dat `parsed` een object is en mogen we
+  // de optionele datum uitlezen (bij `null` gaf die lees direct een TypeError).
+  const imported = storage.parseBackup(parsed);
   const raw = parsed as { exportedAt?: unknown };
   const exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : null;
-  // Eén parse voor preview én import; geen tweede JSON-parse van een grote backup.
-  const imported = storage.parseBackup(parsed);
   return {
     imported,
     summary: summarize([...imported.cards.values()], imported.settings),
@@ -203,11 +205,14 @@ export async function restoreUndoSnapshot(): Promise<DataSummary | null> {
     clearUndoMeta();
     return null;
   }
-  // Metadata en record horen bij hetzelfde moment; anders is de preview in de
-  // bevestigingsdialoog niet te vertrouwen.
-  if (meta && (meta.savedAt !== record.savedAt || meta.reason !== record.reason)) {
+  // Metadata en record horen altijd bij hetzelfde moment. Ook ontbrekende of
+  // corrupte metadata is een inconsistentie: zonder betrouwbare preview mag de
+  // oude staat niet stilzwijgend worden teruggezet.
+  if (!meta || meta.savedAt !== record.savedAt || meta.reason !== record.reason) {
     storage.reportStorageError(
-      'Herstelmetadata komt niet overeen met het opgeslagen herstelpunt',
+      meta
+        ? 'Herstelmetadata komt niet overeen met het opgeslagen herstelpunt'
+        : 'Herstelpunt zonder geldige metadata',
       new Error('Ongeldige undo-metadata'),
       'unknown'
     );

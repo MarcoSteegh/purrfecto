@@ -255,6 +255,66 @@ describe('storage migration', () => {
   });
 });
 
+describe('loadCards met corrupte cache', () => {
+  let handler = vi.fn();
+
+  beforeEach(() => {
+    localStorage.clear();
+    handler = vi.fn();
+    setStorageErrorHandler(handler);
+  });
+
+  afterEach(() => {
+    resetStorageErrorHandler();
+    localStorage.clear();
+  });
+
+  it('meldt een parseerfout in plaats van die stil te verzwijgen', () => {
+    localStorage.setItem('conjugato.cards', 'not-json');
+
+    expect(loadCards().size).toBe(0);
+    expect(handler).toHaveBeenCalledWith(
+      'LocalStorage-cache lezen mislukt',
+      expect.any(Error),
+      'localstorage'
+    );
+  });
+
+  it('meldt een cache die geen lijst is', () => {
+    localStorage.setItem('conjugato.cards', '{"key":"1:1:1"}');
+
+    expect(loadCards().size).toBe(0);
+    expect(handler).toHaveBeenCalledWith(
+      'LocalStorage-cache bevat geen lijst met kaarten',
+      expect.any(Error),
+      'localstorage'
+    );
+  });
+
+  it('laat geldige kaarten staan tussen ongeldige elementen', () => {
+    const card = makeCard({ totalCorrect: 7 });
+    localStorage.setItem('conjugato.cards', JSON.stringify([null, 42, [], { key: '' }, card]));
+
+    const cards = loadCards();
+
+    expect(cards.size).toBe(1);
+    expect(cards.get(card.key)?.totalCorrect).toBe(7);
+  });
+
+  it('herkent een v1-migratie ook als het eerste element ongeldig is', () => {
+    const card = makeCard({ totalCorrect: 5 });
+    localStorage.setItem('conjugato.cards', JSON.stringify([null, card]));
+
+    const cards = loadCards();
+
+    expect(cards.size).toBe(1);
+    expect(cards.get(card.key)?.totalCorrect).toBe(5);
+    expect(cards.get(card.key)?.verb.infinitive).toBe('');
+    const migrated = JSON.parse(localStorage.getItem('conjugato.cards')!) as unknown[];
+    expect(migrated[0]).not.toHaveProperty('verb');
+  });
+});
+
 describe('storage error reporting', () => {
   afterEach(() => {
     vi.restoreAllMocks();

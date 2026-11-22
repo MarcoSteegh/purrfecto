@@ -135,6 +135,33 @@ describe('foutinjectie bij herstelpunten', () => {
     expect(localStorage.getItem(META_KEY)).toBeNull();
   });
 
+  it('verwerpt een herstelpunt zonder metadata', async () => {
+    const handler = vi.fn();
+    storage.setStorageErrorHandler(handler);
+    const card = makeCard();
+    localStorage.setItem(FALLBACK_KEY, JSON.stringify(fallbackRecord(card)));
+
+    expect(await restoreUndoSnapshot()).toBeNull();
+    expect(storage.clearUndoRecord).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith(
+      'Herstelpunt zonder geldige metadata',
+      expect.any(Error),
+      'unknown'
+    );
+    expect(state.cards.size).toBe(0);
+  });
+
+  it('verwerpt een herstelpunt met corrupte metadata', async () => {
+    const card = makeCard();
+    localStorage.setItem(FALLBACK_KEY, JSON.stringify(fallbackRecord(card)));
+    localStorage.setItem(META_KEY, '{geen-json');
+
+    expect(await restoreUndoSnapshot()).toBeNull();
+    expect(storage.clearUndoRecord).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(META_KEY)).toBeNull();
+    expect(state.cards.size).toBe(0);
+  });
+
   it('houdt de undo-knop als het herstelpunt niet kan worden gewist', async () => {
     const meta = JSON.stringify({ savedAt: 123, reason: 'reset', cardCount: 1 });
     localStorage.setItem(META_KEY, meta);
