@@ -153,3 +153,66 @@ verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
 2,comer,Vamos a comer pronto.,We gaan binnenkort eten.,34,false
 3,vivir,Vas a vivir aquí.,Jij gaat hier wonen.,34,false
 402,lavarse,Va a lavarse las manos.,Hij gaat zijn handen wassen.,34,false
+20,conocer,Conozco a María desde 2010.,Ik ken María sinds 2010.,1,false
+20,conocer,¿Conoces esta ciudad?,Ken jij deze stad?,1,true
+20,conocer,No conozco esa palabra.,Ik ken dat woord niet.,1,false
+25,abrir,Abro la ventana cada mañana.,Ik open elke ochtend het raam.,1,false
+25,abrir,¿Abres la puerta?,Open jij de deur?,1,true
+25,abrir,El museo abre a las diez.,Het museum opent om tien uur.,1,false
+25,abrir,Ayer abrí el paquete.,Gisteren opende ik het pakje.,2,true
+27,aburrirse,Me aburro en las reuniones largas.,Ik verveel me in lange vergaderingen.,1,false
+27,aburrirse,¿Te aburres conmigo?,Verveel jij je met mij?,1,true
+29,acabar,Acabo el informe hoy.,Ik maak het rapport vandaag af.,1,false
+29,acabar,¿Acabas pronto?,Ben jij snel klaar?,1,true
+29,acabar,Acabo de comer.,Ik heb net gegeten.,1,false
+31,aceptar,Acepto tu disculpa.,Ik accepteer je excuses.,1,false
+31,aceptar,¿Aceptas tarjeta?,Accepteer jij een kaart?,1,true
+38,acordarse,Me acuerdo de tu cumpleaños.,Ik herinner me je verjaardag.,1,false
+38,acordarse,¿Te acuerdas de mí?,Herinner je je mij?,1,true
+41,acostarse,Me acuesto a las once.,Ik ga om elf uur naar bed.,1,false
+41,acostarse,¿A qué hora te acuestas?,Om wat voor tijd ga jij naar bed?,1,true
+52,afeitarse,Me afeito cada mañana.,Ik scheer me elke ochtend.,1,false
+52,afeitarse,¿Te afeitas con máquina?,Scheer je je met een apparaat?,1,true
+63,alegrarse,Me alegro de verte.,Ik ben blij je te zien.,1,false
+63,alegrarse,¿Te alegras del resultado?,Ben je blij met het resultaat?,1,true
+66,almorzar,Almuerzo a las dos.,Ik lunch om twee uur.,1,false
+66,almorzar,¿Almuerzas en casa?,Lunch je thuis?,1,true
+67,alquilar,Alquilo un piso en el centro.,Ik huur een appartement in het centrum.,1,false
+67,alquilar,¿Alquilas coche?,Huur jij een auto?,1,true
+69,amar,Amo a mi familia.,Ik hou van mijn familie.,1,false
+69,amar,¿Amas tu trabajo?,Hou jij van je werk?,1,true
+81,aprender,Aprendo español en casa.,Ik leer Spaans thuis.,1,false
+81,aprender,¿Aprendes rápido?,Leer jij snel?,1,true
+81,aprender,Aprendí a nadar de niño.,Ik heb als kind leren zwemmen.,2,true
+79,apoyar,Apoyo tu decisión.,Ik steun jouw beslissing.,1,false
+79,apoyar,¿Me apoyas en esto?,Steun jij mij hierin?,1,true
+87,asistir,Asisto a clase tres veces por semana.,Ik woon drie keer per week les bij.,1,false
+87,asistir,¿Asistes a la reunión?,Woon jij de vergadering bij?,1,true
+102,añadir,Añado un poco de sal.,Ik voeg een beetje zout toe.,1,false
+102,añadir,¿Añades azúcar al café?,Doe jij suiker in de koffie?,1,true
+50,advertir,Advierto a mis alumnos del examen.,Ik waarschuw mijn studenten voor het examen.,1,false
+50,advertir,¿Adviertes del peligro?,Waarschuw jij voor gevaar?,1,true
+71,andar,Ando por el parque cada tarde.,Ik loop elke middag door het park.,1,false
+71,andar,¿Andas rápido?,Loop jij snel?,1,true
+71,andar,Ayer anduve diez kilómetros.,Gisteren liep ik tien kilometer.,2,true
+75,aparecer,Aparezco en la foto.,Ik kom op de foto.,1,false
+75,aparecer,¿Apareces en el programa?,Kom jij in het programma?,1,true
+74,apagar,Apago la luz antes de dormir.,Ik doe het licht uit voor ik ga slapen.,1,false
+74,apagar,¿Apagas el móvil por la noche?,Zet jij de telefoon 's nachts uit?,1,true
+57,agradecer,Agradezco tu ayuda.,Ik ben dankbaar voor je hulp.,1,false
+57,agradecer,¿Agradece siempre?,Bedankt hij altijd?,1,true
+96,atreverse,No me atrevo a hablar en público.,Ik durf niet in het openbaar te spreken.,1,false
+96,atreverse,¿Te atreves a preguntar?,Durf jij het te vragen?,1,true
+93,atender,Atiendo clientes todo el día.,Ik help de hele dag klanten.,1,false
+93,atender,¿Atiendes bien a los clientes?,Help jij de klanten goed?,1,true
+95,atravesar,Atravieso la ciudad en bici.,Ik doorkruis de stad op de fiets.,1,false
+95,atravesar,¿Atraviesas el puente?,Steek jij de brug over?,1,true
+98,avanzar,Avanzo poco a poco.,Ik ga stap voor stap vooruit.,1,false
+98,avanzar,¿Avanzamos con el plan?,Ga ik met het plan verder?,1,true
+25,abrir,He abierto la tienda.,Ik heb de winkel geopend.,9,true
+81,aprender,He aprendido mucho.,Ik heb veel geleerd.,9,true
+29,acabar,He acabado el proyecto.,Ik heb het project afgerond.,9,true
+41,acostarse,Me he acostado tarde.,Ik heb laat naar bed gegaan.,9,true
+20,conocer,Voy a conocer a mi vecina.,Ik ga mijn buurvrouw leren kennen.,34,true
+25,abrir,Voy a abrir la ventana.,Ik ga het raam openen.,34,true
+81,aprender,Vas a aprender mucho aquí.,Jij gaat hier veel leren.,34,true

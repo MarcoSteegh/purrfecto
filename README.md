@@ -29,7 +29,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
 - 🔎 **Gesorteerde zoekresultaten** — de werkwoordzoeker splitst treffers in **Exact** en **Zoals …** (losse vertaal-substrings)
-- 📖 **Voorbeeldzinnen** — 150 context-zinnen; in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
+- 📖 **Voorbeeldzinnen** — 217 context-zinnen (46 werkwoorden, vooral de meest frequente); in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
 - 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
 - 🛡️ **Error boundaries** — nette foutmelding bij onverwachte fouten
 - 📶 **Offline-indicatie** — banner wanneer je offline bent
@@ -96,7 +96,7 @@ conjugato-web/
 ├── public/
 │   ├── content/
 │   │   ├── verbs_new.csv              # 667 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
-│   │   ├── example_sentences.csv      # 154 voorbeeldzinnen (waarvan cloze-varianten)
+│   │   ├── example_sentences.csv      # 217 voorbeeldzinnen (waarvan cloze-varianten)
 │   │   └── verbs_new.csv.bak          # backup van werkwoorden
 │   └── Vrolijke Spaanse Kat met Waaier.ico  # app-icoon (kat)
 ├── src/
