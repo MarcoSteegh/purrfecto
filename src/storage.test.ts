@@ -105,6 +105,20 @@ describe('storage migration', () => {
       expect(loadSettings().queueFilter).toBe('due');
     });
 
+    it('vult een ontbrekende autoSpeakOnReveal aan met de standaardwaarde', () => {
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({ ...DEFAULT_SETTINGS, autoSpeakOnReveal: undefined })
+      );
+      expect(loadSettings().autoSpeakOnReveal).toBe(true);
+
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({ ...DEFAULT_SETTINGS, autoSpeakOnReveal: 'nonsense' })
+      );
+      expect(loadSettings().autoSpeakOnReveal).toBe(true);
+    });
+
     it('keeps settings that already have storageVersion', () => {
       const settings = {
         ...DEFAULT_SETTINGS,

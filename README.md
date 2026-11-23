@@ -67,7 +67,7 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (207 tests) |
+| `npm run test` | Draai Vitest unit tests (216 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (467 cases) |
 | `npm run audit` | Controleer consistentie van data, tijden, formele regels en de handmatige golden answer key (28 checks) |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
@@ -82,11 +82,11 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (207 tests)
+npm run test              # Vitest unit tests (216 tests)
 npm run test:engine       # Conjugatie-engine tests (467 cases)
 npm run audit             # Consistentie-audit van data/tijden/regels + golden key (28 checks)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
-npm run e2e               # Playwright end-to-end tests (59 tests)
+npm run e2e               # Playwright end-to-end tests (61 tests)
 ```
 
 ## Projectstructuur
@@ -114,14 +114,16 @@ conjugato-web/
 │   ├── insights.ts                     # Lokale inzichten: sessies, dagactiviteit, actieve oefentijd
 │   ├── sessionState.ts                 # Herstelbare oefenstaat (wachtrij, tellers, actieve tijd)
 │   ├── typing.ts                      # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
+│   ├── revealSpeech.ts                # Gedeelde uitspraak van de correcte vorm bij onthullen
 │   ├── renderer.ts                    # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
 │   ├── events.ts                      # Event delegation, keyboard handlers, import/export, offline-status
 │   ├── main.ts                        # Init: loadVerbs → loadSentences → buildCards → nextCard
 │   ├── style.css                      # Styling (thema, responsive, toegankelijkheid, animaties)
 │   ├── setupTests.ts                  # DOM + localStorage mock voor Vitest
-│   ├── typing.test.ts                 # Unit tests (24: normalisatie, Levenshtein, accent-sneltoetsen, feedback bij verkeerde wijs)
+│   ├── typing.test.ts                 # Unit tests (28: normalisatie, Levenshtein, accent-sneltoetsen, feedback bij verkeerde wijs, uitspraak bij onthullen)
+│   ├── revealSpeech.test.ts           # Unit tests (4: uitspraaktekst en de twee schakelaars)
 │   ├── lookup.test.ts                 # Unit tests (13: zoekvolgorde, Exact/Zoals…-split, vervoegingsnaslag)
-│   ├── storage.test.ts                # Unit tests (30: opslag, migratie, IDB-fallback, import, herstelpunt)
+│   ├── storage.test.ts                # Unit tests (31: opslag, migratie, IDB-fallback, import, herstelpunt)
 │   ├── cards.test.ts                  # Unit tests (6: kaartopbouw, person-herstel, SR-state, futuro próximo)
 │   ├── session.test.ts                # Unit tests (14: grading, Again-requeue, transitie, stress)
 │   └── engine/

@@ -592,6 +592,14 @@ main {
   margin-top: 0.75rem;
 }
 
+/* ARIA-groep binnen de listbox: opties van één kwaliteitsklasse bij elkaar. */
+.lookup-group-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-basis: 100%;
+}
+
 /* Groepskop binnen de resultatenlijst: "Exact" vs. "Zoals …" (fuzzy treffers). */
 .lookup-group {
   flex-basis: 100%;

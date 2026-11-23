@@ -1,18 +1,11 @@
 import { state } from './state';
-import { renderPracticeCardSafe, personEs } from './renderer';
-import { speakEs } from './audio';
+import { renderPracticeCardSafe } from './renderer';
+import { speakRevealedAnswer } from './revealSpeech';
 import { announce } from './liveRegion';
 import { ConjugationEngine, tenseKey } from './engine/conjugation';
 import type { Card, TypingFeedback } from './types';
 
 type AnswerFeedback = Exclude<TypingFeedback, 'none'>;
-
-/** Spreek de correcte vorm uit na onthulling (instelling: autoSpeakOnReveal). */
-function autoSpeakRevealed(): void {
-  if (!state.settings.audioEnabled || !state.settings.autoSpeakOnReveal) return;
-  if (!state.current) return;
-  speakEs(`${personEs(state.current.person)} ${state.current.form}`);
-}
 
 /** Kondig het resultaat aan via de permanente live region buiten #app. */
 function announceResult(feedback: AnswerFeedback, typed: string, answer: string): void {
@@ -114,7 +107,7 @@ export function submitTyped(): void {
     state.revealed = true;
     renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     announceResult('correct', state.typedAnswer, state.current.form);
-    autoSpeakRevealed();
+    speakRevealedAnswer();
     return;
   }
   const dist = levenshtein(got, want);
@@ -127,7 +120,7 @@ export function submitTyped(): void {
   state.revealed = true; // toon correcte vorm + gradatie-knoppen
   renderPracticeCardSafe();
   announceResult(feedback, state.typedAnswer, state.current.form);
-  autoSpeakRevealed();
+  speakRevealedAnswer();
 }
 
 export function submitCloze(): void {
@@ -145,6 +138,7 @@ export function submitCloze(): void {
     state.revealed = true;
     renderPracticeCardSafe(); // toon de "✓ Correct!"-feedback + uitleg; gebruiker beoordeelt zelf
     announceResult('correct', state.typedAnswer, wantAnswer);
+    speakRevealedAnswer();
     return;
   }
   const dist = levenshtein(got, want);
@@ -157,5 +151,5 @@ export function submitCloze(): void {
   state.revealed = true;
   renderPracticeCardSafe();
   announceResult(feedback, state.typedAnswer, wantAnswer);
-  autoSpeakRevealed();
+  speakRevealedAnswer();
 }

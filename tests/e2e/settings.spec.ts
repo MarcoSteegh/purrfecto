@@ -181,6 +181,20 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await expect(page.locator('#type-input')).toBeVisible();
   });
 
+  test('automatische uitspraak bij onthullen blijft behouden na herladen', async ({ page }) => {
+    await openSettings(page);
+    await expect(page.locator('#set-autospeak')).toBeChecked();
+
+    await page.locator('#set-autospeak').uncheck();
+    await closeSettingsAndReturn(page);
+
+    await page.reload();
+    await openSettings(page);
+    await expect(page.locator('#set-autospeak')).not.toBeChecked();
+
+    await closeSettingsAndReturn(page);
+  });
+
   test('acties onderaan Instellingen houden afstand bij smal scherm', async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 900 });
     await openSettings(page);

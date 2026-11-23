@@ -19,6 +19,18 @@ export const ALL_PERSONS: Person[] = [
   Person.Ellos,
 ];
 
+/** Korte Nederlandse persoonsnaam, ook gebruikt in de uitspraaktekst. */
+export function personEs(p: Person): string {
+  return {
+    [Person.Yo]: 'yo',
+    [Person.Tu]: 'tú',
+    [Person.El]: 'él/ella',
+    [Person.Nosotros]: 'nosotros',
+    [Person.Vosotros]: 'vosotros',
+    [Person.Ellos]: 'ellos/ellas',
+  }[p];
+}
+
 /** 1=-ar, 2=-er, 3=-ir, 4=irregular/reflexive */
 export interface Verb {
   id: number;

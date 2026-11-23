@@ -2,7 +2,7 @@ import { dailyGoalTarget, sessionAccuracyPercent, state, type View } from './sta
 import { errorCategory, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
-import { Person, Grade, APP_NAME, APP_VERSION, Verb } from './types';
+import { Grade, APP_NAME, APP_VERSION, Verb, personEs } from './types';
 import { isDue } from './engine/spacedRepetition';
 import { bindEvents } from './events';
 import { nextCard } from './queue';
@@ -14,16 +14,9 @@ import { getUndoMeta } from './dataSafety';
 import { isFallbackStorage } from './storage';
 import { formatActiveTime } from './activeTime';
 
-export function personEs(p: Person): string {
-  return {
-    [Person.Yo]: 'yo',
-    [Person.Tu]: 'tú',
-    [Person.El]: 'él/ella',
-    [Person.Nosotros]: 'nosotros',
-    [Person.Vosotros]: 'vosotros',
-    [Person.Ellos]: 'ellos/ellas',
-  }[p];
-}
+// Bestaande importen blijven werken; de definitie staat nu in types.ts zodat
+// ook audio-gerelateerde modules de persoonsnaam kunnen gebruiken.
+export { personEs };
 
 const PERSON_LABELS = ['yo', 'tú', 'él/ella', 'nosotros', 'vosotros', 'ellos/ellas'];
 
@@ -883,18 +876,22 @@ function renderVerbSearch(): string {
         ${verb.is_pro ? '<span class="pro-badge">PRO</span>' : ''}
       </div>`;
   };
+  // Een listbox mag alléén opties en ARIA-groepen bevatten. De zichtbare
+  // groepskop is aria-hidden; het label van de groep wordt door aria-label
+  // aangeboden, zodat de kop niet dubbel wordt voorgelezen.
+  const group = (label: string, items: (typeof results)[number][], offset: number): string =>
+    `<div class="lookup-group-section" role="group" aria-label="${escapeHtml(label)}">
+        <div class="lookup-group" aria-hidden="true">${escapeHtml(label)}</div>
+        ${items.map((v, i) => option(v, offset + i)).join('')}
+      </div>`;
   let optionsHtml = '';
   if (exact.length > 0 && partial.length > 0) {
-    optionsHtml =
-      '<div class="lookup-group" role="presentation">Exact</div>' +
-      exact.map((v, i) => option(v, i)).join('') +
-      '<div class="lookup-group" role="presentation">Zoals …</div>' +
-      partial.map((v, i) => option(v, exact.length + i)).join('');
+    optionsHtml = group('Exact', exact, 0) + group('Zoals …', partial, exact.length);
   } else {
     optionsHtml = results.map((v, i) => option(v, i)).join('');
   }
 
-  // De hint staat buiten de listbox: die mag alléén opties bevatten.
+  // De hint staat buiten de listbox: die mag alléén opties en groepen bevatten.
   const hint =
     state.tableQuery.trim() === ''
       ? '<p class="muted lookup-hint">Typ een infinitief of Nederlandse vertaling, bijvoorbeeld <b>hablar</b> of <b>spreken</b>.</p>'

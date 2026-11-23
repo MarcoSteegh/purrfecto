@@ -80,12 +80,14 @@ src/
 ├── dialog.ts          # Toegankelijke bevestigingsdialog met preview (native <dialog>)
 ├── dataSafety.ts      # Herstelpunt, preview en undo voor import/reset
 ├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
+├── revealSpeech.ts    # Gedeelde uitspraak van de correcte vorm bij onthullen
 ├── renderer.ts        # HTML-generatie: render, renderPractice(CardSafe), renderSettings, renderStats, renderTables, renderAbout
 ├── events.ts          # Event delegation, keyboard handlers, offline-status
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → restoreSessionState → render/nextCard
 ├── style.css          # Styling (thema, responsive, toegankelijkheid, animaties)
 ├── setupTests.ts      # DOM + localStorage mock voor Vitest
-├── typing.test.ts     # Unit tests (typing, normalisatie, feedback, mood, accent-sneltoetsen)
+├── typing.test.ts     # Unit tests (typing, normalisatie, feedback, mood, accent-sneltoetsen, uitspraak bij onthullen)
+├── revealSpeech.test.ts # Unit tests (uitspraaktekst en de twee schakelaars)
 ├── transition.test.ts # Unit tests (annuleren en herstel van de kaartwissel)
 ├── formalRules.test.ts # Unit tests (haber/hay en subjuntivo-triggers in de uitleg)
 ├── dataSafety.test.ts # Unit tests (preview, herstelpunt, undo)
@@ -150,7 +152,8 @@ tests/e2e/            # Playwright end-to-end tests (o.a. outcomes.spec.ts)
 | `accents.ts` | Sneltoets-tabel (Alt+letter), `aria-keyshortcuts` en invoegen op de caret | — |
 | `dialog.ts` | Native `<dialog>` met preview, Escape/Annuleren en bevestigen | — |
 | `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
-| `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `liveRegion.ts` |
+| `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `revealSpeech.ts`, `liveRegion.ts` |
+| `revealSpeech.ts` | Één gedeelde uitspraak van persoon + correcte vorm bij onthullen, met de twee audioshakelaars | `types.ts`, `state.ts`, `audio.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderPracticeCardSafe, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
 | `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `settingsUpdate.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts`, `tabSync.ts` |
 | `main.ts` | Init-orchestration, herstel van oefenstaat, reload-melding bij stale tabblad | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts`, `tabSync.ts` |
@@ -541,9 +544,9 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindDirectEvents()` — directe bindings (submit, input) bij elke render
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
-- Auto-uitspraak: bij elke onthulling (reveal-knop, Spatie, Escape, of het indienen van een getypt/cloze-antwoord) spreekt `autoSpeakRevealed()` de correcte vorm uit als `audioEnabled` én `autoSpeakOnReveal` aan staan (helper bestaat in `events.ts` en `typing.ts`)
+- Auto-uitspraak: bij elke onthulling (reveal-knop, Spatie, Escape, of het indienen van een getypt/cloze-antwoord — ook bij een correct cloze-antwoord) spreekt de gedeelde helper `speakRevealedAnswer()` in `src/revealSpeech.ts` persoon + correcte vorm uit als `audioEnabled` én `autoSpeakOnReveal` aan staan. `personEs()` staat in `types.ts` (en wordt door `renderer.ts` opnieuw geëxporteerd), zodat audio- en rendercode dezelfde persoonsnamen gebruiken. Standaard staat de schakelaar aan; screenreader-gebruikers horen de vorm daardoor mogelijk twee keer en kunnen hem in Instellingen → Audio uitzetten.
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
-- Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst. Meerdere werkwoorden mogen dezelfde Nederlandse vertaling hebben (synoniemen); ze worden dan op unieke `frequency_rank` gesorteerd en bij gelijke score alfabetisch op infinitief. Resultaten zijn gesplitst in **Exact** (naam- en vertaaltreffers, inclusief prefix en betekenisvolle infinitief-substrings) en **Zoals …** (losse vertaal-substrings); bij alleen één groep vervallen de koppen. `searchVerbsDetailed()` levert de gesplitste lijst, `searchVerbs()` de vlakke lijst.
+- Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst. Meerdere werkwoorden mogen dezelfde Nederlandse vertaling hebben (synoniemen); ze worden dan op unieke `frequency_rank` gesorteerd en bij gelijke score alfabetisch op infinitief. Resultaten zijn gesplitst in **Exact** (naam- en vertaaltreffers, inclusief prefix en betekenisvolle infinitief-substrings) en **Zoals …** (losse vertaal-substrings); bij alleen één groep vervallen de koppen. `searchVerbsDetailed()` levert de gesplitste lijst, `searchVerbs()` de vlakke lijst. In de listbox zijn de groepen echte `role="group"`-elementen met `aria-label`; de zichtbare koppen zijn `aria-hidden` zodat ze niet dubbel worden voorgelezen.
 - Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de volledige selectie (zwakste eerst, geen 200-cap) en houdt hem actief tot alle kaarten zijn beoordeeld. De selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
@@ -580,12 +583,13 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 207 tests
+### Vitest (unit tests) — 216 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
-- `src/typing.test.ts` — 24 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs)
+- `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
+- `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
 - `src/dataSafety.test.ts` — 7 tests (preview, herstelpunt, undo, corrupte metadata, backup zonder objectvorm/ongeldige datum)
 - `src/dataSafety.failure.test.ts` — 7 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, ontbrekende/corrupte metadata, wis-fout)
-- `src/storage.test.ts` — 30 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, import, herstelpunt, foutmeldingen)
+- `src/storage.test.ts` — 31 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, autoSpeakOnReveal, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
 - `src/cards.test.ts` — 6 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo)
 - `src/data.test.ts` — 7 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`)
@@ -637,7 +641,7 @@ GitHub Actions draait bij elke push/PR:
 7. Conjugatie-engine tests (`npm run test:engine`)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 59 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 61 tests)
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

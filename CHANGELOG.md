@@ -11,8 +11,10 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 
 - **Automatische uitspraak bij onthullen** (nieuwe instelling `autoSpeakOnReveal`, standaard aan): de correcte vorm wordt automatisch uitgesproken zodra een antwoord wordt onthuld — via de knop "Weet ik niet", Escape, Spatie, of na het indienen van een getypt (cloze-)antwoord, correct of fout. De uitspraak volgt de bestaande master-schakelaar "Uitspraak inschakelen"; in Instellingen → Audio staat nu de losse schakelaar "Correcte vorm automatisch uitspreken bij onthullen". Oudere backups zonder deze instelling krijgen de standaardwaarde via `migrateSettings()`.
 - De werkwoordzoeker splitst resultaten in twee groepen met koppen **Exact** en **Zoals …**: naam- en vertaaltreffers (exact, prefix of betekenisvolle substring in de infinitief) bovenaan, losse vertaal-substrings — de fuzzy ruis — apart eronder. `searchVerbsDetailed()` levert de gesplitste lijst; de bestaande `searchVerbs()` blijft beschikbaar als vlakke lijst. De limiet geldt over beide groepen samen.
-- De Over-pagina verklaart nu onder **"Welke variant van Spaans?"** dat Purrfecto peninsulair Spaans oefent (met vosotros, zonder vos/ustedes) en dat niet-geggen vormen bewust niet zijn opgenomen.
+- De Over-pagina verklaart nu onder **"Welke variant van Spaans?"** dat Purrfecto peninsulair Spaans oefent (met vosotros, zonder vos/ustedes) en dat niet-genoemde vormen bewust niet zijn opgenomen.
 - Een korte uitleg in Instellingen → Audio dat de espeak-ng-fallback een benadering is, geen echte castellano-stem.
+- Eén gedeelde uitspraakhelper `speakRevealedAnswer()` in `src/revealSpeech.ts` voor de reveal-knop, sneltoetsen en alle vier antwoordpaden (getypt/cloze, correct/fout). `personEs()` staat nu in `types.ts` en wordt door `renderer.ts` opnieuw geëxporteerd, zodat audio- en rendercode dezelfde persoonsnamen gebruiken.
+- Regressietests voor de uitspraakhelper (4), de vier antwoordpaden in `typing.test.ts` (4), de migratie van `autoSpeakOnReveal` (1) en de persistente schakelaar en ARIA-groepen in e2e (2). README en Documentatie zijn bijgewerkt naar 216 unit-tests en 61 e2e-tests.
 
 ### Veranderd
 
@@ -27,9 +29,11 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - De navigatieknop **Tabellen** heeft een eigen tabelicoon in plaats van het staafdiagram dat ook bij **Statistieken** staat.
 - De uitleg en formele regels zijn aangepast aan de gecorrigeerde vormen: het futuro próximo behoudt de eind-`r` van de infinitief (`vais a lavaros`), en het subjuntivo presente noemt de sterke `-ir`-stam bij `nosotros`/`vosotros` (`pidamos`, `durmamos`, `mintamos`) naast de zwakke stam bij `-ar`/`-er`.
 - De sessiesamenvatting toont niet langer de kloktijd sinds sessiestart ("minuten", inclusief inactiviteit) maar **actief geoefend**: alleen de tijd waarin je recent actief bent in de oefenview. Een heartbeat van 5 s schrijft de deltas weg; na 45 s zonder interactie stopt de telling en een enkele delta is begrensd tot 30 s (tegen wake-ups en achterstallige ticks). De meting pauzeert bij de samenvatting, bij navigatie weg van Oefen, bij een verborgen tab en bij het verlaten van de pagina; opgebouwde tijd overleeft een herladen via de opgeslagen oefenstaat.
+- De koppen **Exact** en **Zoals …** in de werkwoordzoeker zijn echte `role="group"`-elementen met een `aria-label` binnen de listbox; de zichtbare kop is `aria-hidden`, zodat screenreaders de groepsnaam niet dubbel voorlezen.
 
 ### Opgelost
 
+- Een correct cloze-antwoord liet de automatische uitspraak nog weg: `submitCloze()` riep de helper alleen in het foutpad aan. Nu gebruiken alle vier onthullingspaden (getypt/cloze, correct/fout) dezelfde helper, met regressietests.
 - Herhalingen uit de later-bucket ("Opnieuw") worden niet meer uitgesteld tot de volledige buffer van 200 kaarten leeg is: ze komen gemiddeld elke vijfde kaart terug. De interleave-teller staat in de lokale oefenstaat en overleeft een herladen.
 - Gerichte oefensessies vanuit Statistieken worden niet meer afgekapt tot 200 kaarten en blijven actief na herladen. De selectie eindigt pas als alle geselecteerde kaarten zijn beoordeeld.
 - De `hard`- en `hardest`-filters roteren nu ook over werkwoorden (één kaart per werkwoord per passage, zwakste eerst), zodat niet steeds dezelfde top-200 zwakke kaarten terugkomen.

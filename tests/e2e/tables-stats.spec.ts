@@ -89,6 +89,24 @@ test.describe('Tabellen- en stats-view', () => {
     }
   });
 
+  test('zoekresultaten groeperen Exact en Zoals … in ARIA-groepen', async ({ page }) => {
+    await page.click('[data-view="tables"]');
+    await page.locator('#verb-search').fill('spreken');
+
+    const groups = page.locator('#verb-search-results [role="group"]');
+    await expect(groups).toHaveCount(2);
+    await expect(groups.nth(0)).toHaveAttribute('aria-label', 'Exact');
+    await expect(groups.nth(1)).toHaveAttribute('aria-label', 'Zoals …');
+
+    await expect(groups.nth(0).locator('[role="option"]').first()).toContainText('hablar');
+    await expect(groups.nth(1).locator('[role="option"]').first()).toContainText('abordar');
+
+    // De zichtbare koppen mogen niet dubbel worden voorgelezen.
+    await expect(
+      page.locator('#verb-search-results .lookup-group[aria-hidden="true"]')
+    ).toHaveCount(2);
+  });
+
   test('stats-view toont trends en oefenacties zonder fouten', async ({ page }) => {
     // "Opnieuw" maakt een zwakke kaart (data-grade is de enum-waarde 0).
     await page.click('#reveal');

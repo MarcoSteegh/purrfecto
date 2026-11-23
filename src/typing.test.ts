@@ -5,10 +5,13 @@ import { state } from './state';
 import { TENSES } from './data';
 import { Card, Person, Verb } from './types';
 
-const { announceMock } = vi.hoisted(() => ({ announceMock: vi.fn() }));
-vi.mock('./renderer', () => ({ renderPracticeCardSafe: vi.fn(), personEs: (p: string) => p }));
+const { announceMock, speakRevealedAnswerMock } = vi.hoisted(() => ({
+  announceMock: vi.fn(),
+  speakRevealedAnswerMock: vi.fn(),
+}));
+vi.mock('./renderer', () => ({ renderPracticeCardSafe: vi.fn() }));
 vi.mock('./liveRegion', () => ({ announce: announceMock }));
-vi.mock('./audio', () => ({ speakEs: vi.fn() }));
+vi.mock('./revealSpeech', () => ({ speakRevealedAnswer: speakRevealedAnswerMock }));
 
 function keyEvent(
   key: string,
@@ -251,5 +254,58 @@ describe('feedback bij verkeerde wijs', () => {
     submitTyped();
 
     expect(state.typingFeedback).toBe('close');
+  });
+});
+
+describe('automatische uitspraak bij onthullen', () => {
+  let typedInput: string;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    typedInput = '';
+    state.app = {
+      querySelector: () => ({ value: typedInput }),
+      querySelectorAll: () => [],
+    } as unknown as HTMLElement;
+    state.current = null;
+    state.typedAnswer = '';
+    state.typingFeedback = 'none';
+    state.revealed = false;
+  });
+
+  it('spreekt uit na een correct getypt antwoord', () => {
+    state.current = cardOf('indicativo', 'Presente', 'habla');
+    typedInput = 'habla';
+
+    submitTyped();
+
+    expect(speakRevealedAnswerMock).toHaveBeenCalledOnce();
+  });
+
+  it('spreekt uit na een fout getypt antwoord', () => {
+    state.current = cardOf('indicativo', 'Presente', 'habla');
+    typedInput = 'hablo';
+
+    submitTyped();
+
+    expect(speakRevealedAnswerMock).toHaveBeenCalledOnce();
+  });
+
+  it('spreekt ook uit na een correct cloze-antwoord', () => {
+    state.current = cardOf('indicativo', 'Presente', 'habla');
+    typedInput = 'habla';
+
+    submitCloze();
+
+    expect(speakRevealedAnswerMock).toHaveBeenCalledOnce();
+  });
+
+  it('spreekt uit na een fout cloze-antwoord', () => {
+    state.current = cardOf('indicativo', 'Presente', 'habla');
+    typedInput = 'hablo';
+
+    submitCloze();
+
+    expect(speakRevealedAnswerMock).toHaveBeenCalledOnce();
   });
 });

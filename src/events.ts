@@ -19,6 +19,7 @@ import { confirmAction } from './dialog';
 import { assertImportSize } from './storageFootprint';
 import { isBlockedByRemoteChange } from './tabSync';
 import { syncActiveTracking } from './activeTime';
+import { speakRevealedAnswer } from './revealSpeech';
 import {
   createUndoSnapshot,
   currentSummary,
@@ -26,16 +27,6 @@ import {
   previewBackup,
   restoreUndoSnapshot,
 } from './dataSafety';
-
-/**
- * Spreek de correcte vorm automatisch uit bij het onthullen van een antwoord
- * (instelling: autoSpeakOnReveal; alleen als audio überhaupt aan staat).
- */
-function autoSpeakRevealed(): void {
-  if (!state.settings.audioEnabled || !state.settings.autoSpeakOnReveal) return;
-  if (!state.current) return;
-  speakEs(`${personEs(state.current.person)} ${state.current.form}`);
-}
 
 // De zoekbalk van de werkwoord-naslag krijgt de focus terug na een re-render,
 // zodat zoeken en met pijltjes/Enter selecteren ononderbroken kan.
@@ -259,7 +250,7 @@ function bindDelegatedEvents(): void {
       state.revealed = true;
       state.typingFeedback = 'none';
       renderPracticeCardSafe();
-      autoSpeakRevealed();
+      speakRevealedAnswer();
       return;
     }
 
@@ -827,7 +818,7 @@ document.addEventListener('keydown', (e) => {
       state.revealed = true;
       state.typingFeedback = 'none';
       renderPracticeCardSafe();
-      autoSpeakRevealed();
+      speakRevealedAnswer();
     }
     return;
   }
@@ -847,7 +838,7 @@ document.addEventListener('keydown', (e) => {
       state.revealed = true;
       state.typingFeedback = 'none';
       renderPracticeCardSafe();
-      autoSpeakRevealed();
+      speakRevealedAnswer();
     }
     return;
   }
