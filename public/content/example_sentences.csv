@@ -216,3 +216,150 @@ verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze
 20,conocer,Voy a conocer a mi vecina.,Ik ga mijn buurvrouw leren kennen.,34,true
 25,abrir,Voy a abrir la ventana.,Ik ga het raam openen.,34,true
 81,aprender,Vas a aprender mucho aquí.,Jij gaat hier veel leren.,34,true
+21,abandonar,Abandono el proyecto.,Ik geef het project op.,1,true
+21,abandonar,¿Abandonas la carrera?,Geef jij de studie op?,1,true
+21,abandonar,Abandonamos la playa al atardecer.,We verlaten het strand bij zonsondergang.,1,false
+22,abordar,Abordamos el tren en Sevilla.,We stappen in Sevilla in de trein.,1,false
+22,abordar,¿Abordas el barco en Cádiz?,Stap jij in Cádiz op de boot?,1,true
+22,abordar,El profesor aborda el tema con calma.,De docent benadert het onderwerp rustig.,1,false
+23,abortar,El plan aborta por la lluvia.,Het plan wordt afgebroken door de regen.,1,false
+23,abortar,¿Abortas la misión?,Breek jij de missie af?,1,true
+24,abrazar,Abrazo a mi madre al llegar.,Ik omarm mijn moeder bij aankomst.,1,false
+24,abrazar,¿Me abrazas?,Omarm jij me?,1,true
+24,abrazar,Abrazan a los niños cada mañana.,Ze omarmen de kinderen elke ochtend.,1,false
+26,aburrir,Estas películas me aburren.,Deze films vervelen me.,1,false
+26,aburrir,¿Te aburre la clase?,Verveelt de les jou?,1,true
+28,abusar,"Abusas de la confianza.",Je maakt misbruik van het vertrouwen.,1,true
+28,abusar,Abusas de tu posición.,Je maakt misbruik van je positie.,1,false
+30,acampar,Acampo en la montaña cada verano.,Ik kampeer elke zomer in de bergen.,1,false
+30,acampar,¿Acampas junto al río?,Kampeer jij aan de rivier?,1,true
+30,acampar,Acampamos bajo las estrellas.,We kamperen onder de sterren.,1,false
+32,acercar,Acerco la silla a la mesa.,Ik schuif de stoel dichter bij de tafel.,1,false
+32,acercar,¿Acerca el plato?,Schuif jij het bord dichterbij?,1,true
+33,acercarse,Me acerco a la ventana.,Ik nader het raam.,1,false
+33,acercarse,¿Te acercas al grupo?,Sluit jij je bij de groep aan?,1,true
+33,acercarse,El tren se acerca a la estación.,De trein nadert het station.,1,false
+34,acompañar,Acompaño a mi abuela al médico.,Ik begeleid mijn oma naar de dokter.,1,false
+34,acompañar,¿Me acompañas al cine?,Ga jij met me mee naar de film?,1,true
+34,acompañar,Acompañamos a los invitados a la puerta.,We begeleiden de gasten naar de deur.,1,false
+35,aconsejar,Aconsejo paciencia.,Ik raad geduld aan.,1,false
+35,aconsejar,¿Qué me aconsejas?,Wat raad jij me aan?,1,true
+35,aconsejar,Aconsejan leer mucho.,Ze raden aan veel te lezen.,1,false
+36,acontecer,Acontece algo extraño.,Er gebeurt iets vreemds.,1,false
+36,acontecer,¿Qué acontece aquí?,Wat gebeurt hier?,1,true
+37,acordar,Acordamos la fecha de la reunión.,We komen de datum van de vergadering overeen.,1,false
+37,acordar,¿Acuerdan el precio?,Kommen zij de prijs overeen?,1,true
+37,acordar,El comité acuerda esperar.,Het comité besluit te wachten.,1,false
+39,acortar,Acorto el texto.,Ik verkort de tekst.,1,false
+39,acortar,¿Acortas el camino?,Verkort jij de route?,1,true
+40,acostar,Acuesto a los niños a las nueve.,Ik leg de kinderen om negen uur in bed.,1,false
+40,acostar,¿Acuestas al bebé ahora?,Leg je de baby nu in bed?,1,true
+42,acostumbrar,Acostumbro desayunar temprano.,Ik ben gewend vroeg te ontbijten.,1,false
+42,acostumbrar,¿Acostumbras leer de noche?,Ben jij gewend 's nachts te lezen?,1,true
+43,acostumbrarse,Me acostumbro al clima.,Ik wen aan het klimaat.,1,false
+43,acostumbrarse,¿Te acostumbras pronto?,Rak je snel gewend?,1,true
+43,acostumbrarse,Nos acostumbramos al ruido.,We zijn gewend geraakt aan het geluid.,1,false
+44,actuar,Actúo con calma.,Ik handel rustig.,1,false
+44,actuar,¿Actúas en el teatro?,Speel jij in het theater?,1,true
+44,actuar,Actúan según las reglas.,Ze handelen volgens de regels.,1,false
+45,adivinar,Adivino el final de la película.,Ik raad het einde van de film.,1,false
+45,adivinar,¿Adivinas mi edad?,Raad jij mijn leeftijd?,1,true
+45,adivinar,Adivinan la contraseña.,Ze raden het wachtwoord.,1,false
+46,admirar,Admiro tu valentía.,Ik bewonder je moed.,1,false
+46,admirar,¿Admiras a alguien?,Bewonder jij iemand?,1,true
+46,admirar,Admiran el trabajo del equipo.,Ze bewonderen het werk van het team.,1,false
+47,admitir,Admito mi error.,Ik geef mijn fout toe.,1,false
+47,admitir,¿Admites animales?,Laat jij dieren toe?,1,true
+47,admitir,El museo no admite fotos.,Het museum laat geen foto's toe.,1,false
+48,adorar,Adoro el chocolate.,Ik ben dol op chocolade.,1,false
+48,adorar,¿Adoras la música flamenca?,Ben jij dol op flamencomuziek?,1,true
+48,adorar,Adoran a sus abuelos.,Ze aanbidden hun grootouders.,1,false
+49,adornar,Adorno la sala con flores.,Ik versier de kamer met bloemen.,1,false
+49,adornar,¿Adornas el árbol en diciembre?,Versier jij in december de boom?,1,true
+51,afeitar,El barbero afeita al cliente.,De kapper scheert de klant.,1,false
+51,afeitar,¿Afeitas a tu hermano?,Scheer je je broertje?,1,true
+53,afirmar,Afirmo que es verdad.,Ik stel dat het waar is.,1,false
+53,afirmar,¿Afirmas lo que dijiste?,Bevestig jij wat je zei?,1,true
+53,afirmar,El testigo afirma ver todo.,De getuige stelt alles te hebben gezien.,1,false
+54,afligir,Las noticias me afligen.,Het nieuws bedroeft me.,1,false
+54,afligir,¿Te aflige la situación?,Bedroeft de situatie jou?,1,true
+55,agorar,No agoro nada bueno.,Ik voorspel niets goeds.,1,false
+55,agorar,¿Agora el cielo tormenta?,Kondigt de lucht een storm aan?,1,true
+56,agradar,Me agrada tu visita.,Je bezoek behaagt me.,1,false
+56,agradar,¿Te agrada el pueblo?,Behaagt het dorp je?,1,true
+58,aguantar,Aguanto el dolor en silencio.,Ik verdraag de pijn in stilte.,1,false
+58,aguantar,¿Aguantas el calor?,Hou jij de hitte vol?,1,true
+58,aguantar,Aguantamos la espera dos horas.,We hielden de wachttijd twee uur vol.,1,false
+59,ahorcar,El vaquero ahorca al bandido en la película.,De cowboy hangt de bandiet op in de film.,1,false
+59,ahorcar,¿Ahorcan al héroe?,Hangen ze de held op?,1,true
+60,ahorrar,Ahorro dinero cada mes.,Ik spaar elke maand geld.,1,false
+60,ahorrar,¿Ahorras para las vacaciones?,Spaar jij voor de vakantie?,1,true
+60,ahorrar,Ahorráis tiempo con el atajo.,Jullie besparen tijd met de shortcut.,1,false
+61,alcanzar,Alcanzo la meta.,Ik bereik het doel.,1,false
+61,alcanzar,¿Alcanzas el estante alto?,Haal jij het hoge rek?,1,true
+61,alcanzar,Alcanzamos el último tren.,We halen de laatste trein.,1,false
+62,alegrar,Alegró mi día con una llamada.,Je maakt mijn dag blij met een telefoontje.,1,false
+62,alegrar,¿Alegras a los pacientes?,Maak jij de patiënten blij?,1,true
+64,alentar,Aliento a mis alumnos.,Ik moedig mijn studenten aan.,1,false
+64,alentar,¿Alientas al equipo?,Moedig jij het team aan?,1,true
+64,alentar,El entrenador alienta desde la banda.,De trainer moedigt vanaf de zijlijn aan.,1,false
+65,aliviar,Alivio el dolor con una pastilla.,Ik verlicht de pijn met een pil.,1,false
+65,aliviar,¿Alivia el té la tos?,Verlicht thee de hoest?,1,true
+65,aliviar,La música alivia el estrés.,Muziek verlicht stress.,1,false
+68,amanecer,Amanece a las siete.,Het dagt om zeven uur.,1,false
+68,amanecer,¿Amanece tarde en invierno?,Dagt het 's winters laat?,1,true
+72,anhelar,Anhelo unas vacaciones.,Ik verlang naar vakantie.,1,false
+72,anhelar,¿Anhelas volver?,Verlang jij terug te keren?,1,true
+73,anunciar,Anuncio la noticia en clase.,Ik kondig het nieuws in de les aan.,1,false
+73,anunciar,¿Anuncias el resultado?,Kondig jij het resultaat aan?,1,true
+73,anunciar,Anuncian dos días de fiesta.,Ze kondigen twee feestdagen aan.,1,false
+76,aplaudir,"Aplaudiría al final, pero aplaudiré ahora: aplaudo el espectáculo.",Ik applaudisseer de voorstelling.,1,false
+77,aplicar,Aplico la teoría en la práctica.,Ik pas de theorie in de praktijk toe.,1,false
+77,aplicar,¿Aplicas la crema dos veces al día?,Smeer jij de crème twee keer per dag?,1,true
+77,aplicar,Aplican las reglas con rigor.,Ze passen de regels strikt toe.,1,false
+78,apostar,Apuesto cinco euros.,Ik zet vijf euro in.,1,false
+78,apostar,¿Apuestas al ganador?,Zet jij in op de winnaar?,1,true
+78,apostar,Apostamos a que llega tarde.,We wedden dat hij te laat komt.,1,false
+80,apreciar,Aprecio tu honestidad.,Ik waardeer je eerlijkheid.,1,false
+80,apreciar,¿Aprecias el arte moderno?,Waardeer jij moderne kunst?,1,true
+80,apreciar,Aprecian el silencio.,Ze waarderen de stilte.,1,false
+82,apretar,"Aprietas el botón dos veces.",Je drukt twee keer op de knop.,1,true
+82,apretar,¿Aprietas fuerte la manija?,Druk jij het handvat stevig aan?,1,true
+83,aprobar,Apruebo el examen.,Ik slaag voor het examen.,1,false
+83,aprobar,¿Aprueba el jefe el plan?,Keurt de baas het plan goed?,1,true
+83,aprobar,Aprueban la ley por mayoría.,Ze keuren de wet met meerderheid goed.,1,false
+84,arreglar,Arreglo la bici el sábado.,Ik repareer de zaterdag de fiets.,1,false
+84,arreglar,¿Arreglas la impresora?,Maak jij de printer?,1,true
+84,arreglar,Arreglamos el conflicto hablando.,We lossen het conflict op door te praten.,1,false
+85,arrepentirse,Me arrepiento de mis palabras.,Ik betreur mijn woorden.,1,false
+85,arrepentirse,¿Te arrepientes de la decisión?,Betreur jij de beslissing?,1,true
+86,arrojar,Arrojo la basura al contenedor.,Ik gooi het afval in de container.,1,false
+86,arrojar,¿Arrojas la pelota al agua?,Gooi jij de bal in het water?,1,true
+86,arrojar,El volcán arroja ceniza.,De vulkaan spuwt as uit.,1,false
+88,asociar,Asocio esa canción con el verano.,Ik associeer dat liedje met de zomer.,1,false
+88,asociar,¿Asocias el olor con la infancia?,Associeer jij de geur met je kindertijd?,1,true
+89,aspirar,Aspiro a un puesto mejor.,Ik streef naar een betere functie.,1,false
+89,aspirar,¿Aspiras al título?,Streef jij naar de titel?,1,true
+89,aspirar,Aspiran el polvo del sofá.,Ze zuigen het stof van de bank op.,1,false
+90,asustar,Los truenos asustan al perro.,De donder maakt de hond bang.,1,false
+90,asustar,¿Asustas a tu hermana?,Maak jij je zusje bang?,1,true
+91,asustarse,Me asusto con facilidad.,Ik schrik makkelijk.,1,false
+91,asustarse,¿Te asustas en el cine?,Schrik jij in de film?,1,true
+92,atacar,Ataco el problema por partes.,Ik pak het probleem stukje bij beetje aan.,1,false
+92,atacar,El virus ataca el sistema.,Het virus valt het systeem aan.,1,false
+94,atraer,Atraigo turistas con música.,Ik trek toeristen aan met muziek.,1,false
+94,atraer,¿Te atrae la propuesta?,Spreekt het voorstel je aan?,1,true
+94,atraer,El cartel atrae mucha gente.,De poster trekt veel mensen.,1,false
+97,aumentar,Aumento la velocidad poco a poco.,Ik verhoog de snelheid stap voor stap.,1,false
+97,aumentar,¿Aumentan los precios?,Stijgen de prijzen?,1,true
+97,aumentar,Aumentamos el sueldo del equipo.,We verhogen het salaris van het team.,1,false
+99,averiguar,Averiguo la hora del tren.,Ik achterhaal de treintijd.,1,false
+99,averiguar,¿Averiguas la dirección?,Achterhaal jij het adres?,1,true
+99,averiguar,Averiguamos quién llamó.,We achterhalen wie belde.,1,false
+70,amenazar,Amenazan con subir los precios.,Ze dreigen de prijzen te verhogen.,1,false
+70,amenazar,¿Me amenazas?,Dreig jij mij?,1,true
+70,amenazar,La tormenta amenaza la cosecha.,De storm dreigt de oogst.,1,false
+76,aplaudir,Aplaudo el espectáculo.,Ik applaudisseer de voorstelling.,1,false
+76,aplaudir,¿Aplaude el público al final?,Applaudisseert het publiek aan het eind?,1,true
+76,aplaudir,Aplaudimos a los músicos.,We applaudisseren de muzikanten.,1,false
+92,atacar,¿Atacas al rival?,Val jij de tegenstander aan?,1,true
