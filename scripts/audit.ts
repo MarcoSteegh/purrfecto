@@ -2,8 +2,10 @@
  * Consistentie-audit voor data, tijden en formele regels.
  * Draai met: npx tsx scripts/audit.ts  (of npm run audit)
  */
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
+import { clozeSentence } from '../src/cloze';
 import { IRREGULARITY_TYPES, parseCsv, parseSentences, parseVerbs, TENSES } from '../src/data';
+import { personsForTense, TENSE_PLANS } from '../src/sentenceFrames';
 import { ConjugationEngine, tenseKey } from '../src/engine/conjugation';
 import {
   EXAMPLE_CONJUGATION_TABLES,
@@ -98,6 +100,7 @@ check(
 // ── Voorbeeldzinnen ──
 const verbIdsSet = new Set(verbIds);
 const tenseIdsSet = new Set(ids);
+const verbById = new Map(verbs.map((v) => [v.id, v]));
 const csvSentences = parseCsv(sentencesText);
 check(
   csvSentences[0]?.join(',') === 'verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze',
@@ -122,6 +125,116 @@ check(
   'Sentences: is_cloze is true/false'
 );
 
+// ── Gegenereerde zinnen (frame-gebaseerd) ──
+const GENERATED_HEADER =
+  'verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze,person_id,origin,family';
+const GENERATED_PATH = 'public/content/example_sentences.generated.csv';
+const generatedText = existsSync(GENERATED_PATH) ? readFileSync(GENERATED_PATH, 'utf-8') : '';
+const generatedRows = parseCsv(generatedText);
+const generatedBody = generatedRows.slice(1);
+check(generatedRows[0]?.join(',') === GENERATED_HEADER, 'Generated: header is correct');
+check(
+  generatedBody.length > 0 && generatedBody.every((r) => r.length === 9),
+  `Generated: elke rij heeft 9 velden (${generatedBody.length} rijen)`
+);
+
+const generatedSentences = parseSentences(generatedText);
+const generatedCount = [...generatedSentences.values()].reduce((n, list) => n + list.length, 0);
+const generatedKeys = new Set<string>();
+const badGeneratedMeta: string[] = [];
+const badGeneratedPlaceholders: string[] = [];
+const badGeneratedFamily: string[] = [];
+
+for (const r of generatedBody) {
+  if (r.length !== 9) continue;
+  const [
+    verbRaw,
+    infinitive,
+    sentenceEs,
+    sentenceNl,
+    tenseRaw,
+    clozeRaw,
+    personRaw,
+    originRaw,
+    familyRaw,
+  ] = r;
+  const verbId = Number(verbRaw);
+  const tenseId = Number(tenseRaw);
+  const person = Number(personRaw);
+  const tense = TENSES.find((t) => t.id === tenseId);
+  const label = `${infinitive} / tijd ${tenseRaw} / persoon ${personRaw}`;
+
+  const key = `${verbId}:${tenseId}:${person}`;
+  if (generatedKeys.has(key)) badGeneratedMeta.push(`dubbel: ${label}`);
+  generatedKeys.add(key);
+
+  if (
+    !verbIdsSet.has(verbId) ||
+    !tense ||
+    !Number.isInteger(person) ||
+    !personsForTense(tense).includes(person as Person) ||
+    clozeRaw !== 'true' ||
+    originRaw !== 'generated'
+  ) {
+    badGeneratedMeta.push(label);
+  }
+  if (!infinitive.trim() || !sentenceEs.trim() || !sentenceNl.trim()) {
+    badGeneratedPlaceholders.push(label);
+  }
+  // Placeholders mogen nooit in de output terechtkomen; het gat zelf wordt
+  // pas runtime door clozeSentence() gezet en staat dus niet in de CSV.
+  if (/\{[^}]*\}|____/.test(sentenceEs) || /\{[^}]*\}|____/.test(sentenceNl)) {
+    badGeneratedPlaceholders.push(label);
+  }
+  const expected = TENSE_PLANS[tenseId];
+  if (!expected || expected.family !== familyRaw) {
+    badGeneratedFamily.push(`${label}: ${familyRaw} ≠ ${expected?.family ?? 'geen plan'}`);
+  }
+}
+check(
+  badGeneratedMeta.length === 0,
+  `Generated: geldige verwijzingen, personen en cloze-markering (${badGeneratedMeta.length} fout${
+    badGeneratedMeta.length ? `: ${badGeneratedMeta.slice(0, 3).join(' | ')}` : ''
+  })`
+);
+check(
+  badGeneratedPlaceholders.length === 0,
+  `Generated: geen lege velden of placeholders (${badGeneratedPlaceholders.length} fout${
+    badGeneratedPlaceholders.length ? `: ${badGeneratedPlaceholders.slice(0, 3).join(' | ')}` : ''
+  })`
+);
+check(
+  badGeneratedFamily.length === 0,
+  `Generated: familie komt overeen met TENSE_PLANS (${badGeneratedFamily.length} fout${
+    badGeneratedFamily.length ? `: ${badGeneratedFamily.slice(0, 3).join(' | ')}` : ''
+  })`
+);
+
+const badGeneratedVerbRef = [...generatedSentences.values()]
+  .flat()
+  .filter((s) => verbById.get(s.verb_id)?.infinitive !== s.infinitive);
+check(
+  badGeneratedVerbRef.length === 0,
+  `Generated: infinitief komt overeen met verb_id (${badGeneratedVerbRef.length} fout)`
+);
+
+const badGeneratedForms: string[] = [];
+for (const s of [...generatedSentences.values()].flat()) {
+  const v = verbById.get(s.verb_id);
+  const t = TENSES.find((x) => x.id === s.tense_id);
+  if (!v || !t || !s.person_id) continue;
+  const form = engine.conjugate(v, tenseKey(t.mood, t.name_es), s.person_id)?.form;
+  if (!form || clozeSentence(s.sentence_es, form) === s.sentence_es) {
+    badGeneratedForms.push(`${v.infinitive} / tijd ${t.id} / persoon ${s.person_id}`);
+  }
+}
+check(
+  badGeneratedForms.length === 0,
+  `Generated: cloze-vorm staat als heel woord in de zin (${badGeneratedForms.length} fout${
+    badGeneratedForms.length ? `: ${badGeneratedForms.slice(0, 3).join(' | ')}` : ''
+  })`
+);
+
 // ── Content-audit (Fase 3) ──
 const normTokens = (value: string): string[] =>
   value
@@ -136,6 +249,7 @@ const normTokens = (value: string): string[] =>
 for (const [label, text] of [
   ['Verbs', verbsText],
   ['Sentences', sentencesText],
+  ['Generated', generatedText],
 ] as const) {
   const bad = [...text].filter(
     (c) => c === '\uFFFD' || (c.charCodeAt(0) < 32 && !'\r\n\t'.includes(c))
@@ -158,7 +272,6 @@ check(
 );
 
 // Voorbeeldzinnen: infinitief hoort bij het verb_id en de vervoeging staat in de zin.
-const verbById = new Map(verbs.map((v) => [v.id, v]));
 const allSentences = [...sentences.values()].flat();
 const badVerbRef = allSentences.filter((s) => verbById.get(s.verb_id)?.infinitive !== s.infinitive);
 check(
@@ -221,8 +334,9 @@ for (const s of allSentences) {
   perTense[id] = (perTense[id] ?? 0) + 1;
 }
 console.log(
-  `ℹ Dekking: ${covered.size}/${verbs.length} werkwoorden, ${allSentences.length} zinnen, per tijd ${JSON.stringify(perTense)}`
+  `ℹ Dekking: ${covered.size}/${verbs.length} werkwoorden, ${allSentences.length} handmatige + ${generatedCount} gegenereerde zinnen, per tijd ${JSON.stringify(perTense)}`
 );
+console.log('ℹ Volledige kaartdekking (alle 34 tijden): npm run audit:coverage');
 
 // ── Formele tabellen ──
 check(

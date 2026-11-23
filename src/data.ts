@@ -1,4 +1,4 @@
-import { Verb, Tense } from './types';
+import { Person, SentenceOrigin, Verb, Tense } from './types';
 
 export interface ExampleSentence {
   verb_id: number;
@@ -7,6 +7,11 @@ export interface ExampleSentence {
   sentence_nl: string;
   tense_id?: number;
   is_cloze: boolean;
+  /** 1-6 bij gerichte zinnen; leeg betekent persoononafhankelijk (oude content). */
+  person_id?: Person;
+  origin?: SentenceOrigin;
+  /** Frame-familie die de zin produceerde, bijvoorbeeld F3a of F7. */
+  family?: string;
 }
 
 /**
@@ -413,6 +418,8 @@ export function parseSentences(text: string): Map<number, ExampleSentence[]> {
   for (const r of rows.slice(1)) {
     if (r.length < 6 || !r[0]) continue;
     const verb_id = parseInt(r[0], 10);
+    const personRaw = r[6]?.trim();
+    const personId = personRaw ? (parseInt(personRaw, 10) as Person) : undefined;
     const sentence: ExampleSentence = {
       verb_id,
       infinitive: r[1]?.trim() || '',
@@ -420,6 +427,12 @@ export function parseSentences(text: string): Map<number, ExampleSentence[]> {
       sentence_nl: r[3]?.trim() || '',
       tense_id: r[4]?.trim() ? parseInt(r[4], 10) : undefined,
       is_cloze: r[5]?.trim() === 'true',
+      person_id:
+        personId && Object.values(Person).includes(personId) && Number.isInteger(personId)
+          ? personId
+          : undefined,
+      origin: r[7]?.trim() === 'generated' ? 'generated' : 'curated',
+      family: r[8]?.trim() || undefined,
     };
     const existing = byVerb.get(verb_id) ?? [];
     existing.push(sentence);

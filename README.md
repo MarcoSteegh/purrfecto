@@ -29,7 +29,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
 - 🔎 **Gesorteerde zoekresultaten** — de werkwoordzoeker splitst treffers in **Exact** en **Zoals …** (losse vertaal-substrings)
-- 📖 **Voorbeeldzinnen** — 363 context-zinnen (101 werkwoorden: de volledige top-100 plus meer); in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
+- 📖 **Voorbeeldzinnen** — 364 handmatige context-zinnen (101 werkwoorden) plus 3.740 frame-gegenereerde cloze-zinnen voor de 20 frequentste werkwoorden (alle 34 tijden, 9 frame-families); in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
 - 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
 - 🛡️ **Error boundaries** — nette foutmelding bij onverwachte fouten
 - 📶 **Offline-indicatie** — banner wanneer je offline bent
@@ -67,10 +67,12 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (216 tests) |
+| `npm run test` | Draai Vitest unit tests (230 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (467 cases) |
-| `npm run audit` | Controleer consistentie van data, tijden, formele regels en de handmatige golden answer key (28 checks) |
+| `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (36 checks) |
+| `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd over alle 34 tijden |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
+| `npm run generate:sentences` | Genereer `example_sentences.generated.csv` uit `sentence_frames.csv` |
 | `npm run e2e` | Draai Playwright end-to-end tests |
 | `npm run lint` | ESLint op `src/`, `tests/`, `scripts/` en `test-engine.ts` |
 | `npm run lint:fix` | ESLint met auto-fix (zelfde scope) |
@@ -82,9 +84,10 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (216 tests)
+npm run test              # Vitest unit tests (230 tests)
 npm run test:engine       # Conjugatie-engine tests (467 cases)
-npm run audit             # Consistentie-audit van data/tijden/regels + golden key (28 checks)
+npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (36 checks)
+npm run audit:coverage    # Zin-/clozedekking per tijd (alle 34 tijden)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
 npm run e2e               # Playwright end-to-end tests (61 tests)
 ```
@@ -96,7 +99,9 @@ conjugato-web/
 ├── public/
 │   ├── content/
 │   │   ├── verbs_new.csv              # 667 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
-│   │   ├── example_sentences.csv      # 363 voorbeeldzinnen (waarvan cloze-varianten)
+│   │   ├── example_sentences.csv      # 364 handmatige voorbeeldzinnen (niet aangeraakt)
+│   │   ├── sentence_frames.csv        # 20 pilot-frames (Spaans complement + NL principal parts)
+│   │   ├── example_sentences.generated.csv # 3.740 gegenereerde cloze-regels
 │   │   └── verbs_new.csv.bak          # backup van werkwoorden
 │   └── Vrolijke Spaanse Kat met Waaier.ico  # app-icoon (kat)
 ├── src/
@@ -107,7 +112,8 @@ conjugato-web/
 │   ├── data.ts                        # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 │   ├── formalRules.ts                 # Formele grammaticale regels, vervoegingstabellen, onregelmatige participia
 │   ├── audio.ts                       # Hybrid audio: Web Speech API + espeak-ng (WASM)
-│   ├── cards.ts                       # Werkwoorden laden, kaarten bouwen, zinnen koppelen
+│   ├── cards.ts                       # Werkwoorden laden, kaarten bouwen, persoonsbewust zinnen koppelen
+│   ├── sentenceFrames.ts              # 9 frame-families, TENSE_PLANS, generator en frame-parser
 │   ├── queue.ts                       # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
 │   ├── session.ts                     # Sessie-statistieken
 │   ├── activeTime.ts                   # Actieve oefentijd (heartbeat, idle-drempel, cap, pauzes)
@@ -124,7 +130,8 @@ conjugato-web/
 │   ├── revealSpeech.test.ts           # Unit tests (4: uitspraaktekst en de twee schakelaars)
 │   ├── lookup.test.ts                 # Unit tests (13: zoekvolgorde, Exact/Zoals…-split, vervoegingsnaslag)
 │   ├── storage.test.ts                # Unit tests (31: opslag, migratie, IDB-fallback, import, herstelpunt)
-│   ├── cards.test.ts                  # Unit tests (6: kaartopbouw, person-herstel, SR-state, futuro próximo)
+│   ├── cards.test.ts                  # Unit tests (11: kaartopbouw, person-herstel, SR-state, futuro próximo, persoonsfiltering, CSV-merge)
+│   ├── sentenceFrames.test.ts         # Unit tests (9: frames, personenregels, generator, pilotdata)
 │   ├── session.test.ts                # Unit tests (14: grading, Again-requeue, transitie, stress)
 │   └── engine/
 │       ├── conjugation.ts             # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
@@ -133,8 +140,10 @@ conjugato-web/
 │       ├── spacedRepetition.ts        # SM-2 algoritme
 │       └── spacedRepetition.test.ts   # Unit tests (16)
 ├── scripts/
-│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en golden key (28 checks)
+│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (36 checks)
 │   ├── audit-storage.ts               # Worst-case footprint + opslagbudgetten (5 checks)
+│   ├── coverage-analysis.ts           # Zin-/clozedekking per tijd over alle 34 tijden
+│   ├── generateSentences.ts           # CSV-export van de frame-generator
 │   ├── golden_forms.csv               # Handmatige golden answer key (27 kritieke vormen)
 │   ├── goldenForms.ts                 # Loader + checker voor de golden key
 │   └── goldenForms.test.ts            # Unit tests voor de golden key (2)
@@ -158,10 +167,19 @@ loadVerbs() → loadSentences() → buildCards() → nextCard() → render() →
 ```
 
 1. **loadVerbs**: Haalt `verbs_new.csv` op en parseert naar `Verb[]`
-2. **loadSentences**: Haalt `example_sentences.csv` op en parseert naar `Map<number, ExampleSentence[]>`
+2. **loadSentences**: Haalt `example_sentences.csv` en (optioneel) `example_sentences.generated.csv` op en voegt ze samen tot `Map<number, ExampleSentence[]>`; gegenereerde zinnen zijn persoonsspecifiek
 3. **buildCards**: Genereert alle verb × tense × persoon combinaties via `ConjugationEngine`, koppelt zinnen, en slaat SR-state op in IndexedDB (met een begrensde localStorage-cache)
 4. **nextCard**: Haalt de volgende kaart die aan de beurt is uit de wachtrij (SR-gebaseerd)
 5. **render**: Genereert HTML en bindt event listeners (event delegation)
+
+### Voorbeeldzinnen: frame-families
+
+Handmatige zinnen blijven in `example_sentences.csv`; gegenereerde zinnen staan in een apart bestand. Eén frame per werkwoord bevat een Spaans complement, een Nederlands complement en vier Nederlandse principal parts (`inf`, `present`, `past`, `participle`). `src/sentenceFrames.ts` combineert dat frame met de engine-vormen voor alle 34 tijden en alle toegestane personen. Negen labels in zeven families bepalen de omgeving:
+
+- **F1** indicatief simpel/futuro próximo, **F2** perfecto, **F3a/F3b** subjuntivo met `Espero que` / `Esperaba que`, **F4a/F4b** progressief met/zonder trigger, **F5** imperatief, **F6** imperatief met pronomen, **F7** gerundium.
+- De Spaanse vorm komt altijd uit `ConjugationEngine`; de familie bepaalt alleen de trigger en waar het woord staat. Daardoor blijft cloze ook voor samengestelde vormen (`he hablado`, `estoy hablando`) kloppen.
+- `pickSentence()` filtert op `person_id`: een cloze-zin van een andere persoon wordt nooit als gat getoond. Oude zinnen zonder `person_id` blijven persoononafhankelijk werken.
+- De pilot omvat de 20 frequentste werkwoorden en levert 3.740 regels. `npm run generate:sentences` herbouwt het bestand; `npm run audit` en `npm run audit:coverage` bewaken de kwaliteit.
 
 ### Conjugatie-engine
 
@@ -263,6 +281,13 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 1. Voeg een regel toe aan `public/content/example_sentences.csv`
 2. Format: `verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze`
 3. De zin wordt automatisch gekoppeld aan kaarten via `verb_id`
+
+### Frame-gebaseerde zinnen uitbreiden
+
+1. Voeg een regel toe aan `public/content/sentence_frames.csv` (kolommen: `verb_id`, `infinitive`, `comp_es`, `comp_nl`, `nl_inf`, `nl_part`, `nl_aux_inf`, `nl_imp`, `nl_present`, `nl_past`, `nl_aux`, `nl_modal`, optioneel `notes`)
+2. De zes Nederlandse persoonsvormen staan `|`-gescheiden in vaste volgorde: yo, tú, él/ella, nosotros, vosotros, ellos/ellas
+3. Draai `npm run generate:sentences` en daarna `npm run audit`; de generator schrijft alleen `example_sentences.generated.csv`
+4. De tijd→familie→template-koppeling staat centraal in `TENSE_PLANS` in `src/sentenceFrames.ts`; wijzig die alleen als je een nieuwe tijd of familie toevoegt
 
 ### Nieuwe instelling toevoegen
 

@@ -15,11 +15,23 @@ export async function loadVerbs(): Promise<void> {
 }
 
 export async function loadSentences(): Promise<void> {
+  const load = async (path: string): Promise<string> => {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(`HTTP ${res.status} voor ${path}`);
+    return res.text();
+  };
   try {
-    const res = await fetch('/content/example_sentences.csv');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    state.sentences = parseSentences(text);
+    const curated = parseSentences(await load('/content/example_sentences.csv'));
+    let generated = new Map<number, ExampleSentence[]>();
+    try {
+      generated = parseSentences(await load('/content/example_sentences.generated.csv'));
+    } catch {
+      // Optionele content: zonder gegenereerd bestand werkt de app gewoon door.
+    }
+    for (const [verbId, sentences] of generated) {
+      curated.set(verbId, [...(curated.get(verbId) ?? []), ...sentences]);
+    }
+    state.sentences = curated;
   } catch {
     state.sentences = new Map();
   }
@@ -40,13 +52,25 @@ function pickSentence(verbId: number, tenseId: number, card?: Card): ExampleSent
   const pool = exact.length > 0 ? exact : sentences.filter((s) => s.tense_id === undefined);
   if (pool.length === 0) return undefined;
 
+  // Gegenereerde zinnen zijn persoonsspecifiek; oude content zonder person_id
+  // blijft als persoononafhankelijk werken.
+  const matching =
+    card === undefined
+      ? pool
+      : pool.filter((s) => s.person_id === undefined || s.person_id === card.person);
+
   if (state.settings.clozeMode && card) {
-    const cloze = pool.find(
-      (s) => s.is_cloze && clozeSentence(s.sentence_es, card.form) !== s.sentence_es
+    // Eerst een cloze-zin waarvan het gat ook echt om deze vorm vraagt.
+    // Als die ontbreekt, blijft een gewone voorbeeldzin zichtbaar. Geen
+    // fallback naar een cloze-zin van een ándere persoon: die laat het gat
+    // gevuld terwijl de input om een andere vorm vraagt.
+    return (
+      matching.find(
+        (s) => s.is_cloze && clozeSentence(s.sentence_es, card.form) !== s.sentence_es
+      ) ?? matching.find((s) => !s.is_cloze)
     );
-    if (cloze) return cloze;
   }
-  return pool.find((s) => !s.is_cloze) ?? pool[0];
+  return matching.find((s) => !s.is_cloze) ?? matching[0];
 }
 
 /** Koppel voorbeeldzinnen aan een kaart (wordt bij nieuwe kaarten en bij herbuild gebruikt). */

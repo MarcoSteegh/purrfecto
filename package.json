@@ -11,6 +11,8 @@
     "test:engine": "tsx test-engine.ts",
     "audit": "tsx scripts/audit.ts",
     "audit:storage": "tsx scripts/audit-storage.ts",
+    "audit:coverage": "tsx scripts/coverage-analysis.ts",
+    "generate:sentences": "tsx scripts/generateSentences.ts",
     "lint": "eslint src tests scripts test-engine.ts --ext .ts",
     "lint:fix": "eslint src tests scripts test-engine.ts --ext .ts --fix",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\" test-engine.ts",

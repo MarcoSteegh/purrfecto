@@ -1,0 +1,156 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { parseVerbs, TENSES } from './data';
+import { ConjugationEngine, tenseKey } from './engine/conjugation';
+import {
+  generateSentences,
+  parseFrames,
+  personsForTense,
+  type SentenceFrame,
+} from './sentenceFrames';
+import { Person, type Verb } from './types';
+
+const hablar: Verb = {
+  id: 1,
+  infinitive: 'hablar',
+  translation_nl: 'spreken',
+  group: 1,
+  irregularity_type: null,
+  frequency_rank: 1,
+  is_pro: false,
+};
+
+function frame(overrides: Partial<SentenceFrame> = {}): SentenceFrame {
+  return {
+    verb_id: 1,
+    infinitive: 'hablar',
+    comp_es: 'español todos los días',
+    comp_nl: 'Spaans elke dag',
+    nl_inf: 'spreken',
+    nl_part: 'gesproken',
+    nl_aux_inf: 'hebben',
+    nl_imp: 'Spreek',
+    nl_present: [
+      'spreek',
+      'spreekt',
+      'spreekt',
+      'spreken',
+      'spreken',
+      'spreken',
+    ] as SentenceFrame['nl_present'],
+    nl_past: [
+      'sprak',
+      'sprak',
+      'sprak',
+      'spraken',
+      'spraken',
+      'spraken',
+    ] as SentenceFrame['nl_past'],
+    nl_aux: ['heb', 'heb', 'heeft', 'hebben', 'hebben', 'hebben'] as SentenceFrame['nl_aux'],
+    nl_modal: false,
+    ...overrides,
+  };
+}
+
+const frames = new Map([[hablar.id, frame()]]);
+const generated = generateSentences(frames, [hablar]);
+const at = (tenseId: number, person: Person) =>
+  generated.find((s) => s.tense_id === tenseId && s.person_id === person);
+
+const FRAME_CSV = readFileSync('public/content/sentence_frames.csv', 'utf-8');
+
+describe('parseFrames', () => {
+  it('leest de echte frame-catalogus met Nederlandse principal parts', () => {
+    const parsed = parseFrames(FRAME_CSV);
+    expect(parsed.size).toBe(20);
+    expect(parsed.get(1)?.comp_es).toBe('español todos los días');
+    expect(parsed.get(1)?.nl_present[0]).toBe('spreek');
+    expect(parsed.get(9)?.nl_modal).toBe(true);
+  });
+
+  it('faalt duidelijk bij een ontbrekende kolom of onvolledige persoonsvormen', () => {
+    expect(() => parseFrames('verb_id,infinitive\n1,hablar')).toThrow(/mist kolom/);
+    const broken = FRAME_CSV.replace(
+      'sprak|sprak|sprak|spraken|spraken|spraken',
+      'sprak|sprak|sprak|spraken|spraken'
+    );
+    expect(() => parseFrames(broken)).toThrow(/6 Nederlandse vormen/);
+  });
+});
+
+describe('personsForTense', () => {
+  const tense = (id: number) => TENSES.find((t) => t.id === id)!;
+
+  it('beperkt imperatief, pronomen en gerundium tot de juiste personen', () => {
+    expect(personsForTense(tense(1))).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(personsForTense(tense(8))).toEqual([2, 3, 4, 5, 6]);
+    expect(personsForTense(tense(27))).toEqual([Person.Yo]);
+    expect(personsForTense(tense(28))).toEqual([Person.Tu]);
+    expect(personsForTense(tense(29))).toEqual([Person.Tu]);
+  });
+});
+
+describe('generateSentences', () => {
+  it('dekt alle 34 tijden zonder dubbele verb×tijd×persoon-combinaties', () => {
+    expect(new Set(generated.map((s) => s.tense_id)).size).toBe(TENSES.length);
+    const keys = generated.map((s) => `${s.verb_id}:${s.tense_id}:${s.person_id}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(generated.every((s) => s.is_cloze && s.origin === 'generated')).toBe(true);
+  });
+
+  it('gebruikt de engine-vorm als heel woord in de Spaanse zin', () => {
+    const engine = new ConjugationEngine();
+    const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const s of generated) {
+      const t = TENSES.find((x) => x.id === s.tense_id)!;
+      const form = engine.conjugate(hablar, tenseKey(t.mood, t.name_es), s.person_id)?.form;
+      expect(form).toBeTruthy();
+      expect(s.sentence_es).toMatch(
+        new RegExp(`(^|[^\\p{L}\\d])${escape(form!)}($|[^\\p{L}\\d])`, 'iu')
+      );
+      expect(s.sentence_es + s.sentence_nl).not.toMatch(/[{}]/);
+    }
+  });
+
+  it('past de familie de juiste Spaanse trigger en Nederlandse volgorde toe', () => {
+    expect(at(1, Person.Yo)?.sentence_es).toBe('Hablo español todos los días.');
+    expect(at(1, Person.Yo)?.sentence_nl).toBe('Ik spreek Spaans elke dag.');
+    expect(at(6, Person.Yo)?.sentence_es).toBe('Espero que hable español todos los días.');
+    expect(at(6, Person.Yo)?.sentence_nl).toBe('Ik hoop dat ik Spaans elke dag spreek.');
+    expect(at(14, Person.Yo)?.sentence_nl).toBe('Ik hoopte dat ik Spaans elke dag had gesproken.');
+    expect(at(23, Person.Yo)?.sentence_nl).toBe(
+      'Ik hoop dat ik Spaans elke dag aan het spreken ben.'
+    );
+  });
+
+  it('geen imperatief voor yo, één gerundium en pronomen zonder dubbel object', () => {
+    expect(generated.filter((s) => s.tense_id === 8 && s.person_id === Person.Yo)).toEqual([]);
+    const gerund = generated.filter((s) => s.tense_id === 27);
+    expect(gerund).toHaveLength(1);
+    expect(gerund[0].sentence_es).toBe('Estoy hablando español todos los días.');
+
+    const pronoun = generated.filter((s) => s.tense_id === 28);
+    expect(pronoun).toHaveLength(1);
+    expect(pronoun[0].person_id).toBe(Person.Tu);
+    expect(pronoun[0].sentence_es).toBe('Háblame.');
+    expect(pronoun[0].sentence_nl).toBe('Spreek!');
+  });
+
+  it('genereert geen zinnen voor werkwoorden zonder frame', () => {
+    expect(generateSentences(frames, [{ ...hablar, id: 999, infinitive: 'onbekend' }])).toEqual([]);
+  });
+});
+
+describe('frame-gebaseerde pilotdata', () => {
+  it('levert de verwachte 3740 cloze-regels voor 20 werkwoorden', () => {
+    const parsed = parseFrames(FRAME_CSV);
+    const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
+    const pilotIds = new Set(parsed.keys());
+    const pilotVerbs = verbs.filter((v) => pilotIds.has(v.id));
+    const rows = generateSentences(parsed, pilotVerbs);
+
+    expect(pilotVerbs).toHaveLength(20);
+    expect(rows).toHaveLength(3740);
+    expect(new Set(rows.map((s) => s.family)).size).toBe(9);
+  });
+});

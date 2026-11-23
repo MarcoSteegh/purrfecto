@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { buildCards } from './cards';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { buildCards, loadSentences } from './cards';
 import { state } from './state';
 import { TENSES } from './data';
 import { Card, DEFAULT_SETTINGS, Person, Verb } from './types';
@@ -35,6 +35,10 @@ function srCard(key: string): Card {
 }
 
 describe('buildCards', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     localStorage.clear();
     state.settings = {
@@ -143,5 +147,138 @@ describe('buildCards', () => {
     await buildCards();
     expect(state.cards.size).toBe(6);
     expect(state.cards.get('1:7:1')?.person).toBe(Person.Yo);
+  });
+
+  it('gebruikt in cloze-modus alleen de zin van de eigen persoon', async () => {
+    state.settings.clozeMode = true;
+    state.sentences.set(1, [
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablo español todos los días.',
+        sentence_nl: 'Ik spreek Spaans elke dag.',
+        tense_id: 1,
+        is_cloze: true,
+        person_id: Person.Yo,
+        origin: 'generated',
+        family: 'F1',
+      },
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablas español todos los días.',
+        sentence_nl: 'Je spreekt Spaans elke dag.',
+        tense_id: 1,
+        is_cloze: true,
+        person_id: Person.Tu,
+        origin: 'generated',
+        family: 'F1',
+      },
+    ]);
+
+    await buildCards();
+
+    expect(state.cards.get('1:1:1')?.cloze_answer).toBe('hablo');
+    expect(state.cards.get('1:1:1')?.sentence_es).toBe('Hablo español todos los días.');
+    expect(state.cards.get('1:1:2')?.cloze_answer).toBe('hablas');
+    expect(state.cards.get('1:1:2')?.sentence_es).toBe('Hablas español todos los días.');
+    expect(state.cards.get('1:1:3')?.is_cloze).toBeUndefined();
+  });
+
+  it('valt in cloze-modus niet terug op een zin van een andere persoon', async () => {
+    state.settings.clozeMode = true;
+    state.sentences.set(1, [
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablo español todos los días.',
+        sentence_nl: 'Ik spreek Spaans elke dag.',
+        tense_id: 1,
+        is_cloze: true,
+        person_id: Person.Yo,
+        origin: 'generated',
+        family: 'F1',
+      },
+    ]);
+
+    await buildCards();
+
+    const tu = state.cards.get('1:1:2')!;
+    expect(tu.is_cloze).toBeUndefined();
+    expect(tu.sentence_es).toBeUndefined();
+    expect(tu.cloze_answer).toBeUndefined();
+  });
+
+  it('laat oude zinnen zonder person_id werken als persoononafhankelijk', async () => {
+    state.settings.clozeMode = true;
+    state.sentences.set(1, [
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablo español todos los días.',
+        sentence_nl: 'Ik spreek elke dag Spaans.',
+        tense_id: 1,
+        is_cloze: true,
+      },
+    ]);
+
+    await buildCards();
+
+    // De zin past bij yo. Bij tú valt clozeSentence() af; omdat er geen
+    // gewone voorbeeldzin is, blijft het veld leeg (net als vóór de uitbreiding).
+    expect(state.cards.get('1:1:1')?.cloze_answer).toBe('hablo');
+    expect(state.cards.get('1:1:2')?.is_cloze).toBeUndefined();
+    expect(state.cards.get('1:1:2')?.sentence_es).toBeUndefined();
+  });
+});
+
+describe('loadSentences', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const curated =
+    'verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze\n' +
+    '1,hablar,Hablo español,Ik spreek,1,false';
+  const generated =
+    'verb_id,infinitive,sentence_es,sentence_nl,tense_id,is_cloze,person_id,origin,family\n' +
+    '1,hablar,Hablas español,Je spreekt,1,true,2,generated,F1';
+
+  it('voegt gegenereerde zinnen samen met de handmatige content', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        text: async () => (url.includes('generated') ? generated : curated),
+      }))
+    );
+
+    await loadSentences();
+
+    const sentences = state.sentences.get(1)!;
+    expect(sentences).toHaveLength(2);
+    expect(sentences[0].origin).toBe('curated');
+    expect(sentences[1]).toMatchObject({
+      person_id: Person.Tu,
+      origin: 'generated',
+      family: 'F1',
+      is_cloze: true,
+    });
+  });
+
+  it('werkt gewoon door als het gegenereerde bestand ontbreekt', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('generated')
+          ? { ok: false, status: 404 }
+          : { ok: true, text: async () => curated }
+      )
+    );
+
+    await loadSentences();
+
+    expect(state.sentences.get(1)).toHaveLength(1);
+    expect(state.sentences.get(1)?.[0].sentence_es).toBe('Hablo español');
   });
 });

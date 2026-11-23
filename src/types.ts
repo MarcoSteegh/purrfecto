@@ -51,6 +51,9 @@ export interface Tense {
   is_pro_only: boolean;
 }
 
+/** Herkomst van een voorbeeldzin: handmatig of gegenereerd uit een frame. */
+export type SentenceOrigin = 'curated' | 'generated';
+
 /** A concrete verb×tense×person form with its spaced-repetition state */
 export interface Card {
   key: string; // `${verbId}:${tenseId}:${person}`
