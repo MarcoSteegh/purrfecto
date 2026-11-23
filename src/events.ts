@@ -27,6 +27,16 @@ import {
   restoreUndoSnapshot,
 } from './dataSafety';
 
+/**
+ * Spreek de correcte vorm automatisch uit bij het onthullen van een antwoord
+ * (instelling: autoSpeakOnReveal; alleen als audio überhaupt aan staat).
+ */
+function autoSpeakRevealed(): void {
+  if (!state.settings.audioEnabled || !state.settings.autoSpeakOnReveal) return;
+  if (!state.current) return;
+  speakEs(`${personEs(state.current.person)} ${state.current.form}`);
+}
+
 // De zoekbalk van de werkwoord-naslag krijgt de focus terug na een re-render,
 // zodat zoeken en met pijltjes/Enter selecteren ononderbroken kan.
 let restoreVerbSearchFocus = false;
@@ -249,6 +259,7 @@ function bindDelegatedEvents(): void {
       state.revealed = true;
       state.typingFeedback = 'none';
       renderPracticeCardSafe();
+      autoSpeakRevealed();
       return;
     }
 
@@ -627,6 +638,15 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Auto-uitspraak bij onthullen
+    if (target.id === 'set-autospeak') {
+      const cb = target as HTMLInputElement;
+      await updateSettings((settings) => {
+        settings.autoSpeakOnReveal = cb.checked;
+      });
+      return;
+    }
+
     // Voorbeeldzinnen
     if (target.id === 'set-sentences') {
       const cb = target as HTMLInputElement;
@@ -807,6 +827,7 @@ document.addEventListener('keydown', (e) => {
       state.revealed = true;
       state.typingFeedback = 'none';
       renderPracticeCardSafe();
+      autoSpeakRevealed();
     }
     return;
   }
@@ -826,6 +847,7 @@ document.addEventListener('keydown', (e) => {
       state.revealed = true;
       state.typingFeedback = 'none';
       renderPracticeCardSafe();
+      autoSpeakRevealed();
     }
     return;
   }

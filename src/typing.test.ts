@@ -6,8 +6,9 @@ import { TENSES } from './data';
 import { Card, Person, Verb } from './types';
 
 const { announceMock } = vi.hoisted(() => ({ announceMock: vi.fn() }));
-vi.mock('./renderer', () => ({ renderPracticeCardSafe: vi.fn() }));
+vi.mock('./renderer', () => ({ renderPracticeCardSafe: vi.fn(), personEs: (p: string) => p }));
 vi.mock('./liveRegion', () => ({ announce: announceMock }));
+vi.mock('./audio', () => ({ speakEs: vi.fn() }));
 
 function keyEvent(
   key: string,

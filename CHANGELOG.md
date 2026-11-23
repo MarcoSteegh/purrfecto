@@ -5,6 +5,13 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 
 ## [Unreleased]
 
+### Toegevoegd
+
+- **Automatische uitspraak bij onthullen** (nieuwe instelling `autoSpeakOnReveal`, standaard aan): de correcte vorm wordt automatisch uitgesproken zodra een antwoord wordt onthuld — via de knop "Weet ik niet", Escape, Spatie, of na het indienen van een getypt (cloze-)antwoord, correct of fout. De uitspraak volgt de bestaande master-schakelaar "Uitspraak inschakelen"; in Instellingen → Audio staat nu de losse schakelaar "Correcte vorm automatisch uitspreken bij onthullen". Oudere backups zonder deze instelling krijgen de standaardwaarde via `migrateSettings()`.
+- De werkwoordzoeker splitst resultaten in twee groepen met koppen **Exact** en **Zoals …**: naam- en vertaaltreffers (exact, prefix of betekenisvolle substring in de infinitief) bovenaan, losse vertaal-substrings — de fuzzy ruis — apart eronder. `searchVerbsDetailed()` levert de gesplitste lijst; de bestaande `searchVerbs()` blijft beschikbaar als vlakke lijst. De limiet geldt over beide groepen samen.
+- De Over-pagina verklaart nu onder **"Welke variant van Spaans?"** dat Purrfecto peninsulair Spaans oefent (met vosotros, zonder vos/ustedes) en dat niet-geggen vormen bewust niet zijn opgenomen.
+- Een korte uitleg in Instellingen → Audio dat de espeak-ng-fallback een benadering is, geen echte castellano-stem.
+
 ### Veranderd
 
 - De topbar breekt op smallere viewports om: op 480 px staat de navigatie op een eigen regel met twee knoppen per regel, zonder afkapping of horizontaal scrollen.

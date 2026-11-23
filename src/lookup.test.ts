@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { buildVerbLookup, normalizeLookup, searchVerbs } from './lookup';
+import { buildVerbLookup, normalizeLookup, searchVerbs, searchVerbsDetailed } from './lookup';
 import { TENSES } from './data';
 import { Verb } from './types';
 
@@ -66,6 +66,41 @@ describe('searchVerbs', () => {
 
   it('respecteert de limiet bij een zoekterm met meerdere treffers', () => {
     expect(searchVerbs('hab', verbs, 1).map((v) => v.infinitive)).toEqual(['hablar']);
+  });
+
+  describe('searchVerbsDetailed', () => {
+    it('splitst vertaal-substrings af als partial', () => {
+      const extended = [...verbs, makeVerb(5, 'responder', 'antwoorden; weerspreken', 5)];
+      const r = searchVerbsDetailed('spreken', extended);
+      expect(r.exact.map((v) => v.infinitive)).toEqual(['hablar']);
+      expect(r.partial.map((v) => v.infinitive)).toEqual(['responder']);
+    });
+
+    it('een vertaling die exact of als prefix matcht is exact, geen partial', () => {
+      const extended = [...verbs, makeVerb(6, 'bespreken', 'bespreken', 6)];
+      const r = searchVerbsDetailed('bespre', extended);
+      expect(r.exact.map((v) => v.infinitive)).toEqual(['bespreken']);
+      expect(r.partial).toEqual([]);
+    });
+
+    it('de limiet geldt over beide groepen samen', () => {
+      const many = [
+        makeVerb(1, 'hablar', 'spreken', 1),
+        makeVerb(2, 'hablarse', 'spreken (elkaar)', 2),
+        makeVerb(3, 'otrospeak', 'weerspreken', 3),
+      ];
+      const r = searchVerbsDetailed('spreken', many, 2);
+      expect([...r.exact, ...r.partial]).toHaveLength(2);
+      expect(r.partial).toEqual([]);
+    });
+
+    it('leidt tot dezelfde vlakke lijst via searchVerbs (exact eerst)', () => {
+      const extended = [...verbs, makeVerb(5, 'responder', 'antwoorden; weerspreken', 5)];
+      expect(searchVerbs('spreken', extended).map((v) => v.infinitive)).toEqual([
+        'hablar',
+        'responder',
+      ]);
+    });
   });
 });
 

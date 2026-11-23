@@ -5,6 +5,19 @@ import { ALL_PERSONS, Tense, Verb } from './types';
 /** Aantal zoekresultaten dat in de dropdown wordt getoond. */
 export const LOOKUP_RESULT_LIMIT = 12;
 
+/**
+ * Resultaat van zoekopdracht, gesplitst in twee kwaliteitklassen:
+ * - `exact`: de zoekterm is de infinitief of de hele vertaling, of begint ermee
+ *   (dus ook "habla" → hablar, "spre" → spreken); ook substring-treffers in de
+ *   infinitief horen hier bij zinnen als "sentar" waar de substring betekenisvol is.
+ * - `partial`: substring-treffers in de vertaling ("spreken" vindt ook "ontspreken"-achtige
+ *   vertalingen); dit is de fuzzy ruis die visueel gescheiden wordt getoond.
+ */
+export interface LookupResults {
+  exact: Verb[];
+  partial: Verb[];
+}
+
 const engine = new ConjugationEngine();
 
 const MOOD_LABELS: Record<string, string> = {
@@ -24,26 +37,36 @@ export function normalizeLookup(value: string): string {
 }
 
 /**
- * Zoek werkwoorden op infinitief of Nederlandse vertaling. Exacte en
- * begin-vormen gaan vóór losse treffers; binnen dezelfde groep bepaalt de
- * frequentie-rank de volgorde. Zonder zoekterm zijn er geen suggesties.
+ * Zoek werkwoorden op infinitief of Nederlandse vertaling. Het resultaat is
+ * gesplitst in `exact` (betekenisvolle treffers: naam-match of vertaal-match)
+ * en `partial` (losse vertaal-substrings; mogelijke ruis). Binnen elke groep
+ * bepaalt eerst de match-scherpte, daarna de frequentie-rank de volgorde.
+ * Zonder zoekterm zijn er geen suggesties.
  */
-export function searchVerbs(query: string, verbs: Verb[], limit = LOOKUP_RESULT_LIMIT): Verb[] {
+export function searchVerbsDetailed(
+  query: string,
+  verbs: Verb[],
+  limit = LOOKUP_RESULT_LIMIT
+): LookupResults {
   const q = normalizeLookup(query);
-  if (!q) return [];
+  if (!q) return { exact: [], partial: [] };
 
-  const matches: { verb: Verb; score: number }[] = [];
+  const matches: { verb: Verb; score: number; partial: boolean }[] = [];
   for (const verb of verbs) {
     const infinitive = normalizeLookup(verb.infinitive);
     const translation = normalizeLookup(verb.translation_nl);
     let score: number | null = null;
+    let partial = false;
     if (infinitive === q) score = 0;
     else if (infinitive.startsWith(q)) score = 10;
     else if (infinitive.includes(q)) score = 20;
     else if (translation === q) score = 30;
     else if (translation.startsWith(q)) score = 40;
-    else if (translation.includes(q)) score = 50;
-    if (score !== null) matches.push({ verb, score });
+    else if (translation.includes(q)) {
+      score = 50;
+      partial = true;
+    }
+    if (score !== null) matches.push({ verb, score, partial });
   }
 
   matches.sort(
@@ -52,7 +75,20 @@ export function searchVerbs(query: string, verbs: Verb[], limit = LOOKUP_RESULT_
       a.verb.frequency_rank - b.verb.frequency_rank ||
       a.verb.infinitive.localeCompare(b.verb.infinitive, 'es')
   );
-  return matches.slice(0, limit).map((m) => m.verb);
+
+  const exact: Verb[] = [];
+  const partialList: Verb[] = [];
+  for (const m of matches) {
+    if (exact.length + partialList.length >= limit) break;
+    (m.partial ? partialList : exact).push(m.verb);
+  }
+  return { exact, partial: partialList };
+}
+
+/** Vlak lijstresultaat (compatibiliteit met bestaande aanroepers). */
+export function searchVerbs(query: string, verbs: Verb[], limit = LOOKUP_RESULT_LIMIT): Verb[] {
+  const r = searchVerbsDetailed(query, verbs, limit);
+  return [...r.exact, ...r.partial];
 }
 
 export interface VerbLookupRow {

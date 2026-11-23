@@ -271,6 +271,7 @@ function migrateSettings(raw: UserSettings): UserSettings {
       : '';
   // Nieuwe/default waarden die in oudere backups ontbreken of corrupt zijn.
   if (!QUEUE_FILTERS.includes(settings.queueFilter)) settings.queueFilter = 'due';
+  if (typeof settings.autoSpeakOnReveal !== 'boolean') settings.autoSpeakOnReveal = true;
 
   if (settings.storageVersion === STORAGE_VERSION) return settings;
 

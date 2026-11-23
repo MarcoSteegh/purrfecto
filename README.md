@@ -17,20 +17,23 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, Escape voor onthullen
 - ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Aanbevolen* (9 basis-tijden), *Alles aan* en *Alles uit*; PRO-badges markeren geavanceerde tijden
+- 🔊 **Automatische uitspraak** — de correcte vorm klinkt automatisch bij het onthullen van een antwoord (instelbaar onder Instellingen → Audio)
 - ⌨️ **Typing-modus** — type het antwoord, met "bijna goed"-feedback via Levenshtein-afstand (accenten zijn optioneel, maar `ñ` en `ü` blijven aparte letters)
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
-- 🔊 **Uitspraak** — Web Speech API (es-ES) + espeak-ng (WebAssembly) als fallback (hybrid TTS)
+- 🔊 **Uitspraak** — Web Speech API (es-ES) + espeak-ng (WebAssembly) als fallback (hybrid TTS; de fallback is een benadering, geen echte castellano-stem — zie Instellingen → Audio)
 - 🌙 **Donkere modus** — systeem/vaste lichte/donkere thema
+- 🇪🇸 **Peninsulair Spaans** — met vosotros, zonder vos/ustedes; uitleg op de Over-pagina
 - 💾 **Offline-first** — voortgang in IndexedDB (met begrensde localStorage-cache), geen accounts, geen tracking, geen externe fonts
 - 📤 **Exporteren/Importeren** — JSON backup van je voortgang
 - 📊 **Statistieken** — moeilijkste kaarten, uitsplitsing per werkwoord, nauwkeurigheid, foutanalyse per categorie en lokale inzichten
 - 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
+- 🔎 **Gesorteerde zoekresultaten** — de werkwoordzoeker splitst treffers in **Exact** en **Zoals …** (losse vertaal-substrings)
 - 📖 **Voorbeeldzinnen** — 150 context-zinnen; in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
 - 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
 - 🛡️ **Error boundaries** — nette foutmelding bij onverwachte fouten
 - 📶 **Offline-indicatie** — banner wanneer je offline bent
-- ℹ️ **Over-pagina** — versie, auteur, licentie, credits
+- ℹ️ **Over-pagina** — versie, auteur, licentie, credits, plus uitleg over de gekozen taalvariant (peninsulair Spaans)
 
 ## Snelle start
 
@@ -64,7 +67,7 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (203 tests) |
+| `npm run test` | Draai Vitest unit tests (207 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (467 cases) |
 | `npm run audit` | Controleer consistentie van data, tijden, formele regels en de handmatige golden answer key (28 checks) |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
@@ -79,7 +82,7 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (203 tests)
+npm run test              # Vitest unit tests (207 tests)
 npm run test:engine       # Conjugatie-engine tests (467 cases)
 npm run audit             # Consistentie-audit van data/tijden/regels + golden key (28 checks)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
@@ -117,6 +120,7 @@ conjugato-web/
 │   ├── style.css                      # Styling (thema, responsive, toegankelijkheid, animaties)
 │   ├── setupTests.ts                  # DOM + localStorage mock voor Vitest
 │   ├── typing.test.ts                 # Unit tests (24: normalisatie, Levenshtein, accent-sneltoetsen, feedback bij verkeerde wijs)
+│   ├── lookup.test.ts                 # Unit tests (13: zoekvolgorde, Exact/Zoals…-split, vervoegingsnaslag)
 │   ├── storage.test.ts                # Unit tests (30: opslag, migratie, IDB-fallback, import, herstelpunt)
 │   ├── cards.test.ts                  # Unit tests (6: kaartopbouw, person-herstel, SR-state, futuro próximo)
 │   ├── session.test.ts                # Unit tests (14: grading, Again-requeue, transitie, stress)

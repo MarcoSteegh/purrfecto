@@ -113,6 +113,11 @@ main {
   font-weight: 400;
   font-size: 1.3rem;
 }
+.prompt-sep {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 0.35rem;
+}
 .translation {
   margin-top: 0.25rem;
   font-style: italic;
@@ -585,6 +590,18 @@ main {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+/* Groepskop binnen de resultatenlijst: "Exact" vs. "Zoals …" (fuzzy treffers). */
+.lookup-group {
+  flex-basis: 100%;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  user-select: none;
 }
 
 .lookup-result {

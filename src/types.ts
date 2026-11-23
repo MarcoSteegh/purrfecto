@@ -92,6 +92,8 @@ export interface UserSettings {
   theme: Theme;
   typingMode: boolean;
   audioEnabled: boolean;
+  /** Spreek de correcte vorm automatisch uit bij het onthullen van een antwoord. */
+  autoSpeakOnReveal: boolean;
   showSentences: boolean;
   clozeMode: boolean;
   /** Automatische backup naar IndexedDB bij wijziging (valveiligheid bij localStorage-verlies). */
@@ -123,6 +125,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   theme: 'system',
   typingMode: true,
   audioEnabled: true,
+  autoSpeakOnReveal: true,
   showSentences: true,
   clozeMode: false,
   autoBackupEnabled: true,

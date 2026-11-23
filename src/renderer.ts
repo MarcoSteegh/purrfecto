@@ -8,7 +8,7 @@ import { bindEvents } from './events';
 import { nextCard } from './queue';
 import { cancelGradeTransition, restoreCancelledGradeTransition } from './transition';
 import { flushInsights, getDailyActivity, getInsights } from './insights';
-import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbs } from './lookup';
+import { buildVerbLookup, LOOKUP_RESULT_LIMIT, searchVerbsDetailed } from './lookup';
 import { ACCENT_KEYS } from './accents';
 import { getUndoMeta } from './dataSafety';
 import { isFallbackStorage } from './storage';
@@ -444,7 +444,7 @@ function renderPractice(): string {
 
   return `${progressBar}<div class="card">
     <div class="tense">${c.tense.name_es} <span class="muted">· ${c.tense.name_nl}</span></div>
-    <div class="prompt"><span class="person">${c.tense.mood === 'gerundio' ? 'gerundio' : personEs(c.person)}</span> <b>${c.verb.infinitive}</b>
+    <div class="prompt"><span class="person">${c.tense.mood === 'gerundio' ? 'gerundio' : personEs(c.person)}</span><span class="prompt-sep" aria-hidden="true">·</span> <b>${c.verb.infinitive}</b>
       <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">${icons.audio}</button>
     </div>
     <div class="translation muted">${c.verb.translation_nl}</div>
@@ -577,6 +577,12 @@ function renderSettings(): string {
         aria-label="Uitspraak inschakelen (toets A)"/>
       Uitspraak inschakelen (toets A)
     </label>
+    <label>
+      <input type="checkbox" id="set-autospeak" ${state.settings.autoSpeakOnReveal ? 'checked' : ''}
+        aria-label="Correcte vorm automatisch uitspreken bij onthullen"/>
+      Correcte vorm automatisch uitspreken bij onthullen
+    </label>
+    <p class="muted">Als je browser geen Spaanse stem heeft, gebruikt de app een ingebouwde fallback (espeak-ng). Die uitspraak is een benadering, geen echte castellano-stem.</p>
 
     <h3>Opslag</h3>
     <label>
@@ -854,7 +860,12 @@ function renderStats(): string {
 
 /** Zoekbalk en resultatenlijst, zowel in het overzicht als in de detailweergave. */
 function renderVerbSearch(): string {
-  const results = searchVerbs(state.tableQuery, state.verbs, LOOKUP_RESULT_LIMIT);
+  const { exact, partial } = searchVerbsDetailed(
+    state.tableQuery,
+    state.verbs,
+    LOOKUP_RESULT_LIMIT
+  );
+  const results = [...exact, ...partial];
   const activeIndex = Math.min(state.lookupIndex, Math.max(0, results.length - 1));
   const activeId = results.length > 0 ? `verb-search-option-${activeIndex}` : null;
 
@@ -862,18 +873,26 @@ function renderVerbSearch(): string {
   // zijn opties in de gekoppelde listbox en aria-activedescendant markeert de
   // actieve optie. Focusbare <button role="option">-elementen waren een
   // ongeldig patroon en voegden tien tabstops toe aan de zoekresultaten.
-  const optionsHtml = results
-    .map((verb, i) => {
-      const active = i === activeIndex;
-      return `<div class="lookup-result ${active ? 'active' : ''}"
-          id="verb-search-option-${i}" role="option" aria-selected="${active}"
-          data-verb-id="${verb.id}">
-          <b>${escapeHtml(verb.infinitive)}</b>
-          <span class="muted">${escapeHtml(verb.translation_nl)}</span>
-          ${verb.is_pro ? '<span class="pro-badge">PRO</span>' : ''}
-        </div>`;
-    })
-    .join('');
+  const option = (verb: (typeof results)[number], i: number): string => {
+    const active = i === activeIndex;
+    return `<div class="lookup-result ${active ? 'active' : ''}"
+        id="verb-search-option-${i}" role="option" aria-selected="${active}"
+        data-verb-id="${verb.id}">
+        <b>${escapeHtml(verb.infinitive)}</b>
+        <span class="muted">${escapeHtml(verb.translation_nl)}</span>
+        ${verb.is_pro ? '<span class="pro-badge">PRO</span>' : ''}
+      </div>`;
+  };
+  let optionsHtml = '';
+  if (exact.length > 0 && partial.length > 0) {
+    optionsHtml =
+      '<div class="lookup-group" role="presentation">Exact</div>' +
+      exact.map((v, i) => option(v, i)).join('') +
+      '<div class="lookup-group" role="presentation">Zoals …</div>' +
+      partial.map((v, i) => option(v, exact.length + i)).join('');
+  } else {
+    optionsHtml = results.map((v, i) => option(v, i)).join('');
+  }
 
   // De hint staat buiten de listbox: die mag alléén opties bevatten.
   const hint =
@@ -1076,14 +1095,16 @@ function renderAbout(): string {
     <div class="about-logo">
       <img class="logo" src="/Vrolijke Spaanse Kat met Waaier.ico" alt="${APP_NAME} logo" width="64" height="64" />
     </div>
+    <h3>Welke variant van Spaans?</h3>
+    <p>${APP_NAME} oefent <b>peninsulair Spaans</b> — het Spaans zoals in Spanje gesproken wordt: met <b>vosotros</b> en zonder <b>vos</b> of <b>ustedes</b>. Vormen die je hier niet tegenkomt zijn dus geen ontbrekende vormen, maar bewust niet opgenomen.</p>
     <h3>Versie</h3>
     <p>${APP_VERSION}</p>
     <h3>Auteur</h3>
-    <p>mr. M.L.M.A. Steegh RB</p>
+    <p>mr. M.L.M.A. (Marco) Steegh RB</p>
     <h3>Licentie</h3>
     <p>MIT — Vrij te gebruiken voor persoonlijk leren of als basis voor je eigen projecten.</p>
     <h3>Copyright</h3>
-    <p>© ${year} mr. M.L.M.A. Steegh RB. Alle rechten voorbehouden.</p>
+    <p>© ${year} mr. M.L.M.A. (Marco) Steegh RB. Alle rechten voorbehouden.</p>
     <h3>Credits</h3>
     <p>Geïnspireerd door <a href="https://conjugato.com" target="_blank" rel="noopener noreferrer">ConjuGato</a> van Iván & Irina (QotoQot).</p>
     <p>Werkwoorddata: Wiktionary/RAE (CC-BY-SA).</p>
