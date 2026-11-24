@@ -10,7 +10,9 @@ import {
 } from './storage';
 import { storageErrorMessage } from './storageErrors';
 import { registerSW } from 'virtual:pwa-register';
-import { preloadEspeak } from './audio';
+import { onSpeechVoicesChanged, preloadEspeak } from './audio';
+import { speakCardPrompt } from './listenSpeech';
+import { initInstallPrompt } from './installPrompt';
 import { flushInsights, markAppStart, markFirstCard, recordSessionEnd } from './insights';
 import { restoreSessionState, saveSessionState } from './sessionState';
 import { stopActiveTracking, syncActiveTracking } from './activeTime';
@@ -103,6 +105,17 @@ const updateSW = registerSW({
   },
 });
 
+// De browser levert het installprompt-event asynchroon. Teken de instellingen
+// en Over opnieuw als de knop beschikbaar komt of de app is geïnstalleerd.
+initInstallPrompt(() => {
+  if (state.view === 'settings' || state.view === 'about') renderSafe();
+});
+
+// De stemlijst kan pas ná het laden beschikbaar komen (voiceschanged).
+onSpeechVoicesChanged(() => {
+  if (state.view === 'settings') renderSafe();
+});
+
 // Lokale inzichten: één sessie-einde per pagina, ook bij tab-sluiten/pagehide.
 // Daarbij ook de gebufferde dagactiviteit wegschrijven (geen write per kaart).
 function flushOnExit(): void {
@@ -134,8 +147,11 @@ async function init(): Promise<void> {
     restoreSessionState();
     // Een herstelde kaart (of samenvatting) mag niet door nextCard() worden
     // overschreven; alleen renderen als er al een zichtbare staat is.
-    if (state.current || state.showSummaryView) renderSafe();
-    else nextCard();
+    if (state.current || state.showSummaryView) {
+      renderSafe();
+      // Een herstelde luisterkaart krijgt opnieuw een uitgesproken opdracht.
+      if (state.current) speakCardPrompt();
+    } else nextCard();
     // Een herstelde oefensessie meet pas vanaf de eerste interactie; start de
     // tracking dus ook bij het laden, niet pas bij de eerste navigatie.
     syncActiveTracking();

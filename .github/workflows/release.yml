@@ -53,11 +53,8 @@ jobs:
       - name: Opslag-audit (worst-case footprint)
         run: npm run audit:storage
 
-      - name: Unit tests (Vitest)
+      - name: Unit tests (Vitest, inclusief 451 conjugatie-engine cases)
         run: npm run test
-
-      - name: Conjugatie-engine tests (standalone)
-        run: npm run test:engine
 
       - name: Production build
         run: npm run build

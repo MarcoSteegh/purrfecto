@@ -230,7 +230,7 @@ describe('gradeCurrent', () => {
       ...DEFAULT_SETTINGS,
       dailyGoal: 100,
       autoBackupEnabled: false,
-      typingMode: false,
+      practiceMode: 'reveal',
     };
     state.cards = new Map();
     state.queue = [];

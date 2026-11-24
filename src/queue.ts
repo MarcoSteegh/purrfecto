@@ -1,5 +1,5 @@
 import { isDue } from './engine/spacedRepetition';
-import { Card, Grade } from './types';
+import { Card, Grade, isListeningMode } from './types';
 import { dailyGoalTarget, state } from './state';
 import { recordGrade } from './session';
 import { showSummary } from './session';
@@ -9,6 +9,7 @@ import * as storage from './storage';
 import { saveSessionState } from './sessionState';
 import { isBlockedByRemoteChange } from './tabSync';
 import { announce } from './liveRegion';
+import { speakCardPrompt } from './listenSpeech';
 import {
   beginGradeTransition,
   cancelGradeTransition,
@@ -208,14 +209,26 @@ export function nextCard(): void {
   renderPracticeCardSafe();
   // De kaart zelf wordt volledig opnieuw opgebouwd; meld de wissel daarom in
   // een live region die buiten #app staat en dus niet verdwijnt bij een render.
+  const listening = isListeningMode(state.settings.practiceMode);
   if (state.current) {
-    announce(`Nieuwe kaart: ${state.current.verb.infinitive} — ${state.current.tense.name_es}.`);
+    // In luistermodus geen infinitive weggeven via de screenreader; de
+    // ondertitel-optie (standaard aan) toont de opdracht wel tekstueel.
+    announce(
+      listening
+        ? 'Nieuwe kaart. Luister naar de Spaanse vorm.'
+        : `Nieuwe kaart: ${state.current.verb.infinitive} — ${state.current.tense.name_es}.`
+    );
   } else {
     announce('Geen kaarten meer te doen.');
   }
-  if (state.settings.typingMode && state.current) {
+  if (
+    (state.settings.practiceMode === 'type' || state.settings.practiceMode === 'dictate') &&
+    state.current
+  ) {
     state.app.querySelector<HTMLInputElement>('#type-input')?.focus();
   }
+  // listening op een nieuwe kaart: laat de opdracht horen (geen herhaling nodig).
+  if (listening) speakCardPrompt();
 }
 
 export async function gradeCurrent(grade: Grade): Promise<void> {

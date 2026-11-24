@@ -1,11 +1,19 @@
 import { state, type View } from './state';
-import { DEFAULT_SETTINGS, Grade, QueueFilter } from './types';
+import {
+  APP_NAME,
+  DEFAULT_SETTINGS,
+  Grade,
+  QueueFilter,
+  isListeningMode,
+  normalizePracticeMode,
+  type SpeechVoiceChoice,
+} from './types';
 import * as storage from './storage';
 import { renderPracticeCardSafe, renderSafe, showStatus } from './renderer';
 import { nextCard, gradeCurrent } from './queue';
 import { continueSession, startSession } from './session';
 import { submitTyped, submitCloze } from './typing';
-import { speakEs } from './audio';
+import { getSpeechVoices, speakEs } from './audio';
 import { buildCards } from './cards';
 import { replaceSettings, saveCardsAfterSettingsChange, updateSettings } from './settingsUpdate';
 import { personEs } from './renderer';
@@ -20,6 +28,8 @@ import { assertImportSize } from './storageFootprint';
 import { isBlockedByRemoteChange } from './tabSync';
 import { syncActiveTracking } from './activeTime';
 import { speakRevealedAnswer } from './revealSpeech';
+import { isListeningPromptActive, speakCardPrompt } from './listenSpeech';
+import { promptInstall } from './installPrompt';
 import {
   createUndoSnapshot,
   currentSummary,
@@ -266,6 +276,19 @@ function bindDelegatedEvents(): void {
       return;
     }
 
+    // Herhaal de luisteropdracht. Een bewuste klik werkt ook als de globale
+    // uitspraak uit staat; `force` omzeilt alleen die schakelaar, niet de modus.
+    if (target.closest('#btn-repeat')) {
+      speakCardPrompt(true);
+      return;
+    }
+
+    // Voorbeeld van de gekozen stem (ook met Uitspraak uit: dit is een preview).
+    if (target.closest('#btn-voice-sample')) {
+      speakEs('Hola, ¿cómo estás?');
+      return;
+    }
+
     // Verder oefenen (samenvatting)
     if (target.closest('#btn-continue')) {
       continueSession();
@@ -317,6 +340,18 @@ function bindDelegatedEvents(): void {
           }
         },
         { rebuildCards: true }
+      );
+      return;
+    }
+
+    // Installeer de PWA via het door de browser uitgestelde prompt-event.
+    if (target.closest('#btn-install')) {
+      const accepted = await promptInstall();
+      showStatus(
+        accepted
+          ? `${APP_NAME} wordt geïnstalleerd.`
+          : 'Installeren geannuleerd. De knop komt later terug.',
+        5000
       );
       return;
     }
@@ -608,12 +643,15 @@ function bindDelegatedEvents(): void {
       return;
     }
 
-    // Typing-modus
-    if (target.id === 'set-typing') {
-      const cb = target as HTMLInputElement;
+    // Oefenmodus: `nextCard` tekent de kaart opnieuw en spreekt de luisteropdracht uit.
+    if (target.id === 'set-practice-mode') {
+      const select = target as HTMLSelectElement;
+      const mode = normalizePracticeMode(select.value);
       await updateSettings(
         (settings) => {
-          settings.typingMode = cb.checked;
+          settings.practiceMode = mode;
+          // Zonder audio is luisteren zinloos: schakel hem bij de keuze in.
+          if (isListeningMode(mode)) settings.audioEnabled = true;
         },
         { nextCard: true }
       );
@@ -634,6 +672,36 @@ function bindDelegatedEvents(): void {
       const cb = target as HTMLInputElement;
       await updateSettings((settings) => {
         settings.autoSpeakOnReveal = cb.checked;
+      });
+      return;
+    }
+
+    // Ondertiteling: alleen de kaart opnieuw tekenen, niet de audio herstarten.
+    if (target.id === 'set-listen-subtitles') {
+      const cb = target as HTMLInputElement;
+      await updateSettings(
+        (settings) => {
+          settings.listenSubtitles = cb.checked;
+        },
+        { render: true }
+      );
+      return;
+    }
+
+    // Spaanse stem: naam + taal opslaan, nooit een index (die verschilt per apparaat).
+    if (target.id === 'set-voice') {
+      const select = target as HTMLSelectElement;
+      let choice: SpeechVoiceChoice;
+      if (select.value === 'fallback') {
+        choice = { kind: 'fallback' };
+      } else if (select.value.startsWith('voice:')) {
+        const voice = getSpeechVoices()[Number(select.value.slice('voice:'.length))];
+        choice = voice ? { kind: 'named', name: voice.name, lang: voice.lang } : { kind: 'auto' };
+      } else {
+        choice = { kind: 'auto' };
+      }
+      await updateSettings((settings) => {
+        settings.speechVoice = choice;
       });
       return;
     }
@@ -883,6 +951,28 @@ document.addEventListener('keydown', (e) => {
         ? `${personEs(state.current.person)} ${state.current.form}`
         : state.current.verb.infinitive
     );
+  }
+});
+
+// Herhaal de luisteropdracht met L (de herhaalknop heeft dezelfde actie).
+document.addEventListener('keydown', (e) => {
+  if (state.view !== 'practice' || state.revealed || !state.current) return;
+  const target = e.target as HTMLElement | null;
+  if (
+    target &&
+    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  ) {
+    return;
+  }
+  if (
+    e.key.toLowerCase() === 'l' &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    isListeningPromptActive()
+  ) {
+    e.preventDefault();
+    speakCardPrompt(true);
   }
 });
 

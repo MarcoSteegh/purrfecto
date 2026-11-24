@@ -14,6 +14,12 @@ updates:
       npm-dependencies:
         patterns:
           - '*'
+    # @typescript-eslint 8.x ondersteunt maximaal TypeScript <6.1.0.
+    # Een major-update naar TS 7 laat npm ci falen met ERESOLVE.
+    ignore:
+      - dependency-name: typescript
+        update-types:
+          - 'version-update:semver-major'
 
   - package-ecosystem: github-actions
     directory: '/'

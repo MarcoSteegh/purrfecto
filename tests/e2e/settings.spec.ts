@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { resetApp, openSettings, closeSettingsAndReturn } from './helpers';
+import {
+  resetApp,
+  openSettings,
+  closeSettingsAndReturn,
+  waitForPracticeReady,
+  stubSpeech,
+  lastSpoken,
+} from './helpers';
 
 test.describe('Instellingen en persistatie (localStorage)', () => {
   test.beforeEach(async ({ page }) => {
@@ -165,17 +172,24 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await closeSettingsAndReturn(page);
   });
 
-  test('typing-modus schakelt tussen type-veld en reveal-modus', async ({ page }) => {
+  test('oefenmodus schakelt tussen type-veld en reveal-modus en blijft bewaard', async ({
+    page,
+  }) => {
     await openSettings(page);
 
-    await page.locator('#set-typing').uncheck();
+    await page.locator('#set-practice-mode').selectOption('reveal');
     await closeSettingsAndReturn(page);
 
     await expect(page.locator('#reveal')).toBeVisible();
     await expect(page.locator('#type-input')).toHaveCount(0);
 
+    await page.reload();
+    await waitForPracticeReady(page);
+    await expect(page.locator('#reveal')).toBeVisible();
+
     await openSettings(page);
-    await page.locator('#set-typing').check();
+    await expect(page.locator('#set-practice-mode')).toHaveValue('reveal');
+    await page.locator('#set-practice-mode').selectOption('type');
     await closeSettingsAndReturn(page);
 
     await expect(page.locator('#type-input')).toBeVisible();
@@ -192,6 +206,32 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await openSettings(page);
     await expect(page.locator('#set-autospeak')).not.toBeChecked();
 
+    await closeSettingsAndReturn(page);
+  });
+
+  test('Spaanse stem kiezen, beluisteren en bewaren na herladen', async ({ page }) => {
+    // Browsers in CI hebben vaak geen stemmen; lever een vaste lijst zodat de
+    // keuzelijst én de voice-toewijzing op de utterance testbaar zijn.
+    await stubSpeech(page);
+    await resetApp(page);
+    await openSettings(page);
+
+    const select = page.locator('#set-voice');
+    await expect(select.locator('option')).toHaveCount(4);
+    await select.selectOption({ label: 'Microsoft Elvira (es-ES)' });
+
+    await page.locator('#btn-voice-sample').click();
+    const spoken = await lastSpoken(page);
+    expect(spoken).toEqual({
+      text: 'Hola, ¿cómo estás?',
+      voice: 'Microsoft Elvira',
+      lang: 'es-ES',
+    });
+
+    await closeSettingsAndReturn(page);
+    await page.reload();
+    await openSettings(page);
+    await expect(page.locator('#set-voice option:checked')).toHaveText('Microsoft Elvira (es-ES)');
     await closeSettingsAndReturn(page);
   });
 

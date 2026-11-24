@@ -51,7 +51,7 @@ Purrfecto is een **standalone SPA** (Single Page Application) gebouwd met Vite +
 4. **Pure Rust-origin** — de TS-engine is afgeleid van een eerder Rust-prototype (gearchiveerd)
 5. **Event delegation** — één click/change listener op de container, geen per-element listeners
 6. **SR-state only opslag** — alleen SR-state velden in localStorage (v2), rest on-demand gereconstrueerd
-7. **Hybrid audio** — Web Speech API (primary) + espeak-ng (fallback) voor betrouwbare, consistente uitspraak
+7. **Hybrid audio** — kiesbaar Web Speech-stemmetje met espeak-ng als betrouwbare fallback
 8. **Peninsulair Spaans** — de app richt zich op het Spaans zoals in Spanje gesproken wordt (vosotros, es-ES uitspraak). Latijns-Amerikaanse varianten (ustedes, vos) zijn niet inbegrepen.
 
 ---
@@ -68,7 +68,8 @@ src/
 ├── insights.ts        # Lokale, niet-verzonden inzichten + dagelijkse activiteit voor trends
 ├── data.ts            # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 ├── formalRules.ts     # Formele grammaticale regels, conjugation tables, irregular participles
-├── audio.ts           # Hybrid audio: Web Speech API + espeak-ng (WASM)
+├── audio.ts           # Hybrid audio: gekozen Web Speech-stem + espeak-ng (WASM)
+├── speechVoices.ts    # Spaanse stemmen filteren/sorteren, resolutie en normalizeVoiceChoice
 ├── cards.ts           # Werkwoorden laden, kaarten bouwen, persoonsbewust zinnen koppelen
 ├── sentenceFrames.ts  # Frame-families, TENSE_PLANS, frame-parser en zingenerator
 ├── settingsUpdate.ts  # Gecentraliseerde, asynchrone instellingswijzigingen (coalescing)
@@ -82,6 +83,8 @@ src/
 ├── dataSafety.ts      # Herstelpunt, preview en undo voor import/reset
 ├── typing.ts          # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 ├── revealSpeech.ts    # Gedeelde uitspraak van de correcte vorm bij onthullen
+├── listenSpeech.ts    # Luisteropdracht (persoon + infinitief), auto-uitspraak en herhaalknop
+├── installPrompt.ts   # Uitgesteld PWA-installprompt, iOS-uitleg, cooldown na afwijzing
 ├── renderer.ts        # HTML-generatie: render, renderPractice(CardSafe), renderSettings, renderStats, renderTables, renderAbout
 ├── events.ts          # Event delegation, keyboard handlers, offline-status
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → restoreSessionState → render/nextCard
@@ -111,6 +114,8 @@ src/
 └── engine/
     ├── conjugation.ts         # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
     ├── conjugation.test.ts    # Unit tests (-ir sterke stam in subjuntivo presente + uitleg)
+    ├── conjugationCases.ts    # 451 regressiecases als data (invoer + verwachte vorm)
+    ├── conjugationCases.test.ts # Vitest it.each over alle engine-cases (451)
     ├── irregular.ts           # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
     ├── spacedRepetition.ts   # SM-2 algoritme
     └── spacedRepetition.test.ts  # Unit tests (SM-2)
@@ -119,7 +124,6 @@ src/
 Buiten `src/`:
 
 ```
-test-engine.ts        # Standalone conjugatie-test (467 cases)
 scripts/audit.ts      # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (37 checks)
 scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria (5 checks)
 scripts/coverage-analysis.ts # Zin-/clozedekking per tijd over alle 34 tijden
@@ -142,7 +146,8 @@ tests/e2e/            # Playwright end-to-end tests (o.a. outcomes.spec.ts)
 | `liveRegion.ts` | Permanente, visueel verborgen live region buiten `#app` voor typfeedback, kaartwissels en het bereikte dagdoel | — |
 | `data.ts` | CSV parsing, TENSES, ExampleSentence | `types.ts` |
 | `formalRules.ts` | Formele regels, conjugation tables, irregular participles | — |
-| `audio.ts` | Hybrid audio (Web Speech + espeak-ng) | `@spelling-creator/spellophone` |
+| `audio.ts` | Hybrid audio: resolutie van de gekozen stem, voorbeeldknop, Web Speech + espeak-ng | `@spelling-creator/spellophone`, `speechVoices.ts`, `state.ts` |
+| `speechVoices.ts` | Spaanse stemmen uniek/sorteren, keuze resolutie en validatie van opgeslagen keuzes | `types.ts` |
 | `cards.ts` | Werkwoorden laden, kaarten bouwen, persoonsbewust zinnen koppelen | `types.ts`, `engine/*`, `data.ts`, `cloze.ts`, `storage.ts`, `state.ts` |
 | `sentenceFrames.ts` | Frame-parser, tijd→familie-planning, Spaanse/Nederlandse templates en cloze-generator | `data.ts`, `engine/conjugation.ts`, `types.ts` |
 | `settingsUpdate.ts` | Eén asynchroon updatepad voor instellingen; coalescet persist en kaartopbouw | `state.ts`, `storage.ts`, `cards.ts`, `queue.ts`, `renderer.ts`, `tabSync.ts` |
@@ -159,6 +164,8 @@ tests/e2e/            # Playwright end-to-end tests (o.a. outcomes.spec.ts)
 | `dataSafety.ts` | Preview van import/reset, herstelpunt in IDB, undo-knop-data | `state.ts`, `storage.ts`, `insights.ts`, `sessionState.ts` |
 | `typing.ts` | Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze | `types.ts`, `state.ts`, `queue.ts`, `renderer.ts`, `revealSpeech.ts`, `liveRegion.ts` |
 | `revealSpeech.ts` | Één gedeelde uitspraak van persoon + correcte vorm bij onthullen, met de twee audioshakelaars | `types.ts`, `state.ts`, `audio.ts` |
+| `listenSpeech.ts` | Opdrachttekst (persoon + infinitief), automatische uitspraak bij nieuwe kaart en herhaalknop; cloze-uitzondering | `types.ts`, `state.ts`, `audio.ts` |
+| `installPrompt.ts` | Bewaart `beforeinstallprompt`, toont knop of iOS-uitleg, cooldown van 7 dagen na afwijzing; `appinstalled` verbergt de UI | `renderer.ts`, `events.ts`, `main.ts` |
 | `renderer.ts` | HTML-generatie: render, renderPractice, renderPracticeCardSafe, renderSettings, renderStats, renderTables, renderAbout | `types.ts`, `data.ts`, `formalRules.ts`, `engine/spacedRepetition.ts`, `lookup.ts`, `insights.ts`, `state.ts`, `events.ts`, `accents.ts` |
 | `events.ts` | Event delegation, keyboard handlers, gericht oefenen, offline-status | `types.ts`, `data.ts`, `storage.ts`, `state.ts`, `renderer.ts`, `queue.ts`, `session.ts`, `typing.ts`, `audio.ts`, `cards.ts`, `settingsUpdate.ts`, `lookup.ts`, `insights.ts`, `transition.ts`, `sessionState.ts`, `accents.ts`, `tabSync.ts` |
 | `main.ts` | Init-orchestration, herstel van oefenstaat, reload-melding bij stale tabblad | `cards.ts`, `queue.ts`, `state.ts`, `audio.ts`, `renderer.ts`, `insights.ts`, `sessionState.ts`, `tabSync.ts` |
@@ -228,9 +235,11 @@ interface UserSettings {
   dailyGoal: number;         // kaarten per dag
   theme: 'light' | 'dark' | 'system';
   autoBackupEnabled: boolean; // houd ook een begrensde localStorage-cache bij (IDB is altijd primair)
-  typingMode: boolean;       // typen i.p.v. multiple choice
+  practiceMode: PracticeMode; // reveal | type | listen | dictate (was: typingMode-boolean)
+  listenSubtitles: boolean;  // toon de uitgesproken opdracht als ondertitel
   audioEnabled: boolean;
   autoSpeakOnReveal: boolean; // correcte vorm automatisch uitspreken bij onthullen
+  speechVoice: SpeechVoiceChoice; // auto | fallback | { kind: 'named', name, lang }
   showSentences: boolean;    // voorbeeldzinnen tonen
   clozeMode: boolean;        // cloze-modus (invuloefening)
   currentStreak: number;
@@ -583,11 +592,14 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Auto-uitspraak: bij elke onthulling (reveal-knop, Spatie, Escape, of het indienen van een getypt/cloze-antwoord — ook bij een correct cloze-antwoord) spreekt de gedeelde helper `speakRevealedAnswer()` in `src/revealSpeech.ts` persoon + correcte vorm uit als `audioEnabled` én `autoSpeakOnReveal` aan staan. `personEs()` staat in `types.ts` (en wordt door `renderer.ts` opnieuw geëxporteerd), zodat audio- en rendercode dezelfde persoonsnamen gebruiken. Standaard staat de schakelaar aan; screenreader-gebruikers horen de vorm daardoor mogelijk twee keer en kunnen hem in Instellingen → Audio uitzetten.
+- Stemkeuze: `src/speechVoices.ts` levert de unieke Spaanse stemmen (`es-ES` eerst), resolveert `auto`/`fallback`/`named` en valideert opgeslagen keuzes (`normalizeVoiceChoice`). `src/audio.ts` gebruikt `state.settings.speechVoice` bij elke uitspraak; een verdwenen stem geeft `null` en dus espeak-ng. Instellingen → Audio toont de lijst met een voorbeeldknop; de keuze wordt als `{ kind: 'named', name, lang }` opgeslagen (nooit als index), met `STORAGE_VERSION = 4`. `voiceschanged` tekent de stemlijst opnieuw.
+- Luistermodi: `practiceMode` is een enum (`reveal`, `type`, `listen`, `dictate`) in plaats van de oude `typingMode`-boolean; `normalizePracticeMode()` migreert `true` → `type` en `false` → `reveal`. `src/listenSpeech.ts` bouwt de opdrachttekst (`personEs` + infinitief, of `gerundio`) en spreekt die bij elke nieuwe kaart automatisch uit via `nextCard()`. De herhaalknop `#btn-repeat` en toets L gebruiken `speakCardPrompt(true)`: een bewuste actie werkt ook als Uitspraak uit staat, maar alleen in een luistermodus. Cloze-kaarten met een zin worden vóór het onthullen niet uitgesproken (de zin bevat het antwoord). De screenreader-aankondiging noemt in luistermodus geen infinitief; met `listenSubtitles` (standaard aan) toont de kaart de opdracht als ondertitel, nooit het antwoord. Na het onthullen gebruiken alle modi dezelfde `speakRevealedAnswer()` en gradatieknoppen.
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst. Meerdere werkwoorden mogen dezelfde Nederlandse vertaling hebben (synoniemen); ze worden dan op unieke `frequency_rank` gesorteerd en bij gelijke score alfabetisch op infinitief. Resultaten zijn gesplitst in **Exact** (naam- en vertaaltreffers, inclusief prefix en betekenisvolle infinitief-substrings) en **Zoals …** (losse vertaal-substrings); bij alleen één groep vervallen de koppen. `searchVerbsDetailed()` levert de gesplitste lijst, `searchVerbs()` de vlakke lijst. In de listbox zijn de groepen echte `role="group"`-elementen met `aria-label`; de zichtbare koppen zijn `aria-hidden` zodat ze niet dubbel worden voorgelezen.
 - Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de volledige selectie (zwakste eerst, geen 200-cap) en houdt hem actief tot alle kaarten zijn beoordeeld. De selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
+- Installeren: `initInstallPrompt()` in `src/main.ts` luistert naar `beforeinstallprompt` en `appinstalled`; `renderSafe()` tekent Instellingen/Over opnieuw zodra de beschikbaarheid verandert. `src/installPrompt.ts` bewaart het event tot de klik op `#btn-install`, geeft iOS Safari "Deel → Toe aan huisenscherm" en onderdrukt de knop zeven dagen na een afwijzing (`localStorage`-sleutel `conjugato.installDismissedUntil`). `index.html` heeft een `apple-touch-icon` (180 px); het manifest verwijst naar 192/512 px PNG's naast de bestaande ICO.
 
 ### Typing (`src/typing.ts`)
 
@@ -621,7 +633,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 232 tests
+### Vitest (unit tests) — 706 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -648,6 +660,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/tabSync.test.ts` — 7 tests (markering bij vreemde write, eigen writes, geblokkeerde actie melden, localStorage-fallback, oefenstaat-writes genegeerd, cache-hydratatie via broadcast en fallback genegeerd)
 - `scripts/goldenForms.test.ts` — 2 tests (de handmatige golden key bevat fixes, controles en een verwachte `null`; elke vorm klopt met de engine)
 - `src/engine/conjugation.test.ts` — 2 tests (de sterke `-ir`-stam in het subjuntivo presente en de bijbehorende uitleg, met `-ar`/`-er` als controle)
+- `src/engine/conjugationCases.test.ts` — 451 tests via `it.each` over `conjugationCases.ts`; elke case is `[label, [infinitief, persoon, tijd], verwachte vorm]`, zodat de verwachte vorm naast de invoer staat en een failure de case-naam toont. De 16 exact dubbele cases uit de vroegere standalone runner zijn verwijderd; zes afgeleide werkwoorden staan niet in de CSV en worden via een synthetisch, regulier werkwoord getoetst.
+- `src/toolchain.test.ts` — 2 tests (TypeScript-range in `package.json`/lockfile-root en de Dependabot-ignore voor TS-majorupdates)
 
 De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 300 kaarten uit een set van 1800 (300 werkwoorden × 6 personen) en controleert dat de buffer van 200 nooit wordt overschreden en dat geen kaart binnen die 300 wissels twee keer voorkomt. `session.test.ts` doet 320 antwoorden plus 40 later-herhalingen en controleert exacte tellers, dagactiviteit en een doel dat niet ongemerkt meegroeit; daarnaast 25 keer "Verder oefenen" (300 → 550, lineair). `sessionState.test.ts` slaat een sessie met 300 kaarten en 320 antwoorden op en herstelt die volledig uit een snapshot van minder dan 100 kB. De e2e-stress legt 205 antwoorden af bij een doel van 300, dus voorbij de wachtrijbuffer, met directe kaartovergangen zodat de test snel blijft.
 
@@ -655,9 +669,8 @@ Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de 
 
 `tests/e2e/outcomes.spec.ts` (4 tests) kijkt naar de zichtbare uitkomst in plaats van naar interne state: de juiste vorm, uitleg en live-region-melding na een fout en het terugkeren van de Again-kaart; de voortgang en de samenvatting na een correct getypt antwoord; het behoud van tijdkeuze en voortgang na herladen; en de `ir + infinitief`-vorm wanneer alleen Futuro próximo is geselecteerd. De verwachte vorm komt uit dezelfde CSV en engine als de app, op basis van de tijd en persoon die op de kaart staan. Die circulaire validatie bevestigt consistentie, maar geen taalkundige juistheid; daarvoor is de onafhankelijke golden answer key hieronder. `gradeCard()` wacht met auto-retry op een stabiele kaart, zodat de feedbackanimaties (`fadeIn`, `flashOk`) de grade-knoppen niet tijdelijk instabiel maken voor Playwright. Wachten op het verdwijnen van `#settings-status` voorkomt dat een asynchrone kaartopbouw na een tijdenselectie de kaart midden in een test vervangt. `gradeCard()` accepteert na het laatste cijfer zowel een nieuwe kaart als de samenvatting.
 
-### Standalone test scripts
-- `test-engine.ts` — 467 conjugatie-tests (`npm run test:engine`)
-- `scripts/audit.ts` — 36 consistentiechecks op data, tijden, formele regels, engine-output, golden key en beide zinnenbestanden (`npm run audit`)
+### Standalone hulpscripts
+- `scripts/audit.ts` — 37 consistentiechecks op data, tijden, formele regels, engine-output, golden key en beide zinnenbestanden (`npm run audit`)
 - `scripts/coverage-analysis.ts` — dekkingsrapport per tijd (informatief, `npm run audit:coverage`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - `scripts/generateSentences.ts` — bouwt `example_sentences.generated.csv` uit de frame-catalogus (`npm run generate:sentences`)
@@ -673,19 +686,18 @@ Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de 
 
 ### CI/CD
 GitHub Actions draait bij elke push/PR:
-1. Type-check (`tsc --noEmit`) over `src/`, `scripts/`, `tests/`, `test-engine.ts` en de Vite-/Playwright-configs
+1. Type-check (`tsc --noEmit`) over `src/`, `scripts/`, `tests/` en de Vite-/Playwright-configs
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`)
-8. Conjugatie-engine tests (`npm run test:engine`)
-9. Production build (`vite build`)
-10. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-11. Playwright E2E tests (`npm run e2e -- --workers=1`, 61 tests)
+7. Unit tests (`vitest run`, 706 tests inclusief de 451 conjugatie-engine cases)
+8. Production build (`vite build`)
+9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 69 tests)
 
-`npm ci` faalt als `package-lock.json` niet meer overeenkomt met `package.json`; dat is de lockfile-consistentiecheck. `.github/dependabot.yml` stelt wekelijkse PR's in voor npm-packages (één gegroepeerde PR) en GitHub Actions; die PR's doorlopen dezelfde CI.
+`npm ci` faalt als `package-lock.json` niet meer overeenkomt met `package.json`; dat is de lockfile-consistentiecheck. `.github/dependabot.yml` stelt wekelijkse PR's in voor npm-packages (één gegroepeerde PR) en GitHub Actions; die PR's doorlopen dezelfde CI. Voor `typescript` geldt een expliciete range `>=5.6.0 <6.0.0` in zowel `package.json` als de lockfile-root, en een `ignore`-regel voor `version-update:semver-major`: `@typescript-eslint` 8.x ondersteunt alleen TypeScript `<6.1.0`, dus een major naar TS 7 laat `npm ci` falen met `ERESOLVE`. `src/toolchain.test.ts` bewaakt alle drie.
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 
@@ -700,7 +712,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 - Trigger: push en pull_request naar `main`
 - Runner: `ubuntu-latest`
 - Node.js 22 met npm-cache
-- Stappen: checkout, setup-node, npm ci, tsc, eslint, prettier, audit, audit:storage, vitest, engine-tests, vite build, Lighthouse CI, Playwright E2E
+- Stappen: checkout, setup-node, npm ci, audit:deps, tsc, eslint, prettier, audit, audit:storage, vitest, vite build, Lighthouse CI, Playwright E2E
 - Lighthouse: `lighthouserc.json` gebruikt `staticDistDir: ./dist`, 3 runs met median; accessibility ≥ 0.9, best-practices ≥ 0.9 en SEO ≥ 0.9 zijn `error` (blokkerend), performance ≥ 0.75 is `warn` vanwege LCP-variantie op gedeelde runners; rapporten gaan naar `lighthouse-report/` (gitignored)
 
 ---
@@ -713,15 +725,15 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 2. Voeg de tenseKey toe aan `TENSE_RULES` in `src/formalRules.ts`; de audit vereist evenveel regels als tijden
 3. Voeg de uitgangen of een speciaal geval toe in `src/engine/conjugation.ts` (zie het futuro próximo voor `ir + a + infinitief`)
 4. Voeg eventueel een statische tabel toe aan `EXAMPLE_CONJUGATION_TABLES` en neem die op in de juiste categorie in `src/renderer.ts`
-5. Voeg voorbeeldzinnen toe aan `public/content/example_sentences.csv` en cases aan `test-engine.ts`; pas de tijdenaantallen in de docs aan
-6. Draai `npm run audit`, `npm test`, `npm run test:engine` en `npm run e2e -- --workers=1` om te valideren
+5. Voeg voorbeeldzinnen toe aan `public/content/example_sentences.csv` en cases aan `src/engine/conjugationCases.ts`; pas de tijdenaantallen in de docs aan
+6. Draai `npm run audit`, `npm test` en `npm run e2e -- --workers=1` om te valideren
 
 ### Nieuwe onregelmatige werkwoord toevoegen
 
 1. Voeg de tabellen toe in `src/engine/irregular.ts` (PRES, INDEF, IMPERF, FUT, COND, SUBJ, SUBJ_RA, IMP)
 2. Voeg het werkwoord toe aan `TABLES`, `EXPLANATIONS` en `PARTICIPLES`
 3. Voeg het werkwoord toe aan `verbs_new.csv` met `irregularity_type: fully_irregular`
-4. Voeg testcases toe aan `test-engine.ts`
+4. Voeg testcases toe aan `src/engine/conjugationCases.ts`
 
 ### Nieuwe voorbeeldzin toevoegen
 
@@ -749,7 +761,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
 1. Voeg toe aan `PARTICIPLES` in `src/engine/irregular.ts`
 2. Voeg toe aan `IRREGULAR_PARTICIPLE_RULES` in `src/formalRules.ts`
-3. Voeg testcases toe aan `test-engine.ts`
+3. Voeg testcases toe aan `src/engine/conjugationCases.ts`
 
 ---
 

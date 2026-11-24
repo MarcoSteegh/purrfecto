@@ -121,7 +121,7 @@ describe('settingsUpdate', () => {
   it('roept render en nextCard alleen aan wanneer dat expliciet gevraagd is', async () => {
     await updateSettings(
       (s) => {
-        s.typingMode = false;
+        s.practiceMode = 'reveal';
       },
       { nextCard: true }
     );

@@ -1,4 +1,12 @@
-import { Card, UserSettings, DEFAULT_SETTINGS, QueueFilter, STORAGE_VERSION } from './types';
+import {
+  Card,
+  UserSettings,
+  DEFAULT_SETTINGS,
+  QueueFilter,
+  STORAGE_VERSION,
+  normalizePracticeMode,
+} from './types';
+import { normalizeVoiceChoice } from './speechVoices';
 import { errorCategory } from './data';
 import { isDue } from './engine/spacedRepetition';
 import {
@@ -238,7 +246,15 @@ function safeNumber(value: unknown, fallback: number, min: number, max: number):
 
 /** Migreer settings van elke eerdere versie naar STORAGE_VERSION. */
 function migrateSettings(raw: UserSettings): UserSettings {
+  const legacy = raw as UserSettings & { typingMode?: unknown };
+  // Alert backups hebben een boolean `typingMode` in plaats van `practiceMode`.
+  // Die moet vóór de defaults-merge worden gelezen, anders wint 'type' altijd.
+  const hasPracticeMode = Object.prototype.hasOwnProperty.call(raw, 'practiceMode');
   const settings: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
+  settings.practiceMode = normalizePracticeMode(
+    hasPracticeMode ? settings.practiceMode : legacy.typingMode,
+    DEFAULT_SETTINGS.practiceMode
+  );
 
   // Ook imports gaan door dit pad: een corrupt of extreem veld mag niet tot een
   // oneindige rebuild-loop of een onbruikbare UI leiden.
@@ -272,6 +288,10 @@ function migrateSettings(raw: UserSettings): UserSettings {
   // Nieuwe/default waarden die in oudere backups ontbreken of corrupt zijn.
   if (!QUEUE_FILTERS.includes(settings.queueFilter)) settings.queueFilter = 'due';
   if (typeof settings.autoSpeakOnReveal !== 'boolean') settings.autoSpeakOnReveal = true;
+  if (typeof settings.listenSubtitles !== 'boolean') {
+    settings.listenSubtitles = DEFAULT_SETTINGS.listenSubtitles;
+  }
+  settings.speechVoice = normalizeVoiceChoice(settings.speechVoice);
 
   if (settings.storageVersion === STORAGE_VERSION) return settings;
 
@@ -280,6 +300,8 @@ function migrateSettings(raw: UserSettings): UserSettings {
     settings.enabledTenseIds = settings.enabledTenseIds.filter((id) => id < 9);
   }
   // v1 → v2: storageVersion wordt gezet op STORAGE_VERSION.
+  // v2 → v3: speechVoice is nieuw; normalizeVoiceChoice() gaf old backups 'auto'.
+  // v3 → v4: practiceMode vervangt typingMode; listenSubtitles is nieuw.
   settings.storageVersion = STORAGE_VERSION;
 
   return settings;
@@ -311,7 +333,10 @@ function settingsNeedSave(parsed: Partial<UserSettings>): boolean {
     parsed.lastPracticeDate === undefined ||
     parsed.transitionMs === undefined ||
     parsed.queueRotation === undefined ||
-    parsed.queueFilter === undefined
+    parsed.queueFilter === undefined ||
+    parsed.practiceMode === undefined ||
+    parsed.listenSubtitles === undefined ||
+    parsed.speechVoice === undefined
   );
 }
 

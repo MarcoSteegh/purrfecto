@@ -1,39 +1,45 @@
-/** Audio: spreekt een Spaanse vorm uit via Web Speech API of espeak-ng (WASM). */
+/** Audio: spreekt een Spaanse vorm uit via een gekozen Web Speech-stem of espeak-ng (WASM). */
 
 import { createEspeak } from '@spelling-creator/spellophone/browser';
+import { resolveVoice, spanishVoices, type VoiceOption } from './speechVoices';
+import { state } from './state';
 
-// ── Web Speech API (primary, als Spaanse stem beschikbaar) ──
+// ── Web Speech API ──
 
-let voiceCache: SpeechSynthesisVoice | null = null;
-
-function pickVoice(): SpeechSynthesisVoice | null {
-  if (voiceCache) return voiceCache;
-  const voices = speechSynthesis.getVoices();
-  // Nog niet geladen? Dan geen cache aanleggen; probeer het later opnieuw.
-  if (!voices.length) return null;
-  voiceCache =
-    voices.find((v) => v.lang === 'es-ES') ?? voices.find((v) => v.lang.startsWith('es')) ?? null;
-  return voiceCache;
-}
+const voiceListeners = new Set<() => void>();
 
 if (typeof speechSynthesis !== 'undefined') {
   speechSynthesis.addEventListener('voiceschanged', () => {
-    voiceCache = null;
-    pickVoice();
+    voiceListeners.forEach((listener) => listener());
   });
 }
 
-function hasWebSpeechEsVoice(): boolean {
-  return pickVoice() !== null;
+/** Laat de UI de stemmenlijst vernieuwen zodra de browser die (laat) levert. */
+export function onSpeechVoicesChanged(listener: () => void): () => void {
+  voiceListeners.add(listener);
+  return () => voiceListeners.delete(listener);
 }
 
-function speakViaWebSpeech(text: string): void {
-  if (!('speechSynthesis' in window)) return;
+function browserVoices(): SpeechSynthesisVoice[] {
+  if (typeof speechSynthesis === 'undefined') return [];
+  return Array.from(speechSynthesis.getVoices());
+}
+
+/** Unieke Spaanse stemmen voor de keuzelijst in Instellingen. */
+export function getSpeechVoices(): VoiceOption[] {
+  return spanishVoices(browserVoices()).map(({ name, lang }) => ({ name, lang }));
+}
+
+function chosenVoice(): SpeechSynthesisVoice | null {
+  return resolveVoice(browserVoices(), state.settings.speechVoice ?? { kind: 'auto' });
+}
+
+function speakViaWebSpeech(text: string, voice: SpeechSynthesisVoice): void {
+  if (typeof speechSynthesis === 'undefined') return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  const v = pickVoice();
-  if (v) u.voice = v;
-  u.lang = 'es-ES';
+  u.voice = voice;
+  u.lang = voice.lang || 'es-ES';
   u.rate = 0.9;
   speechSynthesis.speak(u);
 }
@@ -94,15 +100,17 @@ function getAudioContext(): AudioContext {
 // ── Publieke API ──
 
 export function speakEs(text: string): void {
-  if (hasWebSpeechEsVoice()) {
-    speakViaWebSpeech(text);
+  const voice = chosenVoice();
+  if (voice) {
+    speakViaWebSpeech(text, voice);
   } else {
+    // Geen (bruikbare) Spaanse stem: expliciete fallback of een verdwenen keuze.
     speakViaEspeak(text);
   }
 }
 
 export async function preloadEspeak(): Promise<void> {
-  if (!hasWebSpeechEsVoice()) {
+  if (!chosenVoice()) {
     await loadEspeak();
   }
 }

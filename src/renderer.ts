@@ -13,6 +13,10 @@ import { ACCENT_KEYS } from './accents';
 import { getUndoMeta } from './dataSafety';
 import { isFallbackStorage } from './storage';
 import { formatActiveTime } from './activeTime';
+import { getInstallAvailability } from './installPrompt';
+import { getSpeechVoices } from './audio';
+import { voiceKey } from './speechVoices';
+import { cardPromptText, isListeningPromptActive } from './listenSpeech';
 
 // Bestaande importen blijven werken; de definitie staat nu in types.ts zodat
 // ook audio-gerelateerde modules de persoonsnaam kunnen gebruiken.
@@ -51,6 +55,8 @@ const icons = {
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>',
   reset:
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  install:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 17v3h16v-3"/></svg>',
 };
 
 // ── Kat-mascotte SVG's ──
@@ -360,7 +366,10 @@ function renderPractice(): string {
     </div>`;
   }
   const c = state.current;
-  const typing = state.settings.typingMode && !state.revealed;
+  const mode = state.settings.practiceMode;
+  const listening = isListeningPromptActive();
+  const listeningPrompt = listening && !state.revealed;
+  const typing = (mode === 'type' || mode === 'dictate') && !state.revealed;
   const cloze = state.settings.clozeMode && !state.revealed && !!c.sentence_es && !!c.cloze_answer;
   let answerHtml = '';
 
@@ -381,7 +390,8 @@ function renderPractice(): string {
     answerHtml = `
       <form id="type-form" class="typebox">
         <input id="type-input" type="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="Typ de vorm…" value="${escapeHtml(state.typedAnswer)}" />
+               spellcheck="false" placeholder="${mode === 'dictate' ? 'Typ wat je hoorde…' : 'Typ de vorm…'}"
+               value="${escapeHtml(state.typedAnswer)}" />
         <button type="submit">Controleer (↵)</button>
       </form>
       ${accentButtons()}
@@ -437,12 +447,24 @@ function renderPractice(): string {
 
   return `${progressBar}<div class="card">
     <div class="tense">${c.tense.name_es} <span class="muted">· ${c.tense.name_nl}</span></div>
-    <div class="prompt"><span class="person">${c.tense.mood === 'gerundio' ? 'gerundio' : personEs(c.person)}</span><span class="prompt-sep" aria-hidden="true">·</span> <b>${c.verb.infinitive}</b>
-      <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">${icons.audio}</button>
-    </div>
-    <div class="translation muted">${c.verb.translation_nl}</div>
     ${
-      state.settings.showSentences && c.sentence_es && !cloze
+      listeningPrompt
+        ? `<div class="prompt listening-prompt">
+             <span class="muted"${state.settings.listenSubtitles ? ' aria-live="polite"' : ''}>${
+               state.settings.listenSubtitles
+                 ? escapeHtml(cardPromptText(c))
+                 : 'Luister naar de Spaanse vorm'
+             }</span>
+             <button type="button" id="btn-repeat" class="reveal subtle" aria-label="Luister de opdracht opnieuw (L)">${icons.audio} Opnieuw (L)</button>
+             <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">${icons.audio}</button>
+           </div>`
+        : `<div class="prompt"><span class="person">${c.tense.mood === 'gerundio' ? 'gerundio' : personEs(c.person)}</span><span class="prompt-sep" aria-hidden="true">·</span> <b>${c.verb.infinitive}</b>
+             <button id="btn-audio" class="audio-btn" title="Uitspraak (A)" aria-label="Uitspraak luisteren">${icons.audio}</button>
+           </div>`
+    }
+    ${listeningPrompt ? '' : `<div class="translation muted">${c.verb.translation_nl}</div>`}
+    ${
+      state.settings.showSentences && c.sentence_es && !cloze && !listeningPrompt
         ? `<div class="sentence">
              <div class="sentence-es">${escapeHtml(c.sentence_es)}</div>
              <div class="sentence-nl muted">${escapeHtml(c.sentence_nl ?? '')}</div>
@@ -462,6 +484,53 @@ function undoButton(): string {
   const when = new Date(meta.savedAt).toLocaleString('nl-NL');
   const action = meta.reason === 'import' ? 'import' : 'reset';
   return `<button id="btn-undo" class="undo" title="Zet de voortgang van vóór de laatste ${action} terug">Ongedaan maken — ${action} (${escapeHtml(when)})</button>`;
+}
+
+/** Keuzelijst met de Spaanse stemmen die de browser nú aanbiedt. */
+function renderVoiceSetting(): string {
+  const voices = getSpeechVoices();
+  const choice = state.settings.speechVoice ?? { kind: 'auto' };
+  const missing =
+    choice.kind === 'named' && !voices.some((voice) => voiceKey(voice) === voiceKey(choice));
+  const selected =
+    choice.kind === 'named'
+      ? `voice:${voices.findIndex((voice) => voiceKey(voice) === voiceKey(choice))}`
+      : choice.kind;
+
+  const options = [
+    `<option value="auto"${selected === 'auto' ? ' selected' : ''}>Automatisch (eerste Spaanse stem)</option>`,
+    ...(missing && choice.kind === 'named'
+      ? [
+          `<option value="voice:-1" selected>${escapeHtml(choice.name)} (${escapeHtml(choice.lang)}) — niet beschikbaar</option>`,
+        ]
+      : []),
+    ...voices.map(
+      (voice, index) =>
+        `<option value="voice:${index}"${selected === `voice:${index}` ? ' selected' : ''}>${escapeHtml(voice.name)} (${escapeHtml(voice.lang)})</option>`
+    ),
+    `<option value="fallback"${selected === 'fallback' ? ' selected' : ''}>Ingebouwde fallback (espeak-ng)</option>`,
+  ];
+
+  return `
+    <label for="set-voice">Spaanse stem:</label>
+    <select id="set-voice" aria-label="Spaanse stem kiezen">${options.join('')}</select>
+    <button type="button" id="btn-voice-sample" class="reveal subtle">${icons.audio} Beluister stemvoorbeeld</button>
+    <p class="muted">De stemmen komen van je browser en verschillen per apparaat. "Automatisch" kiest es-ES als die beschikbaar is; verdwijnt je gekozen stem, dan gebruikt de app de ingebouwde fallback.</p>`;
+}
+
+/** Deel van de install-UX; levert niets op als installeren niet mogelijk is. */
+export function installUi(): string {
+  const availability = getInstallAvailability();
+  if (availability === 'unavailable') return '';
+
+  const heading = '<h3>Installeren</h3>';
+  if (availability === 'ready') {
+    return `${heading}<button id="btn-install" class="reveal">${icons.install} Installeer ${APP_NAME} op dit apparaat</button>`;
+  }
+  if (availability === 'ios') {
+    return `${heading}<p class="muted">Op iPhone en iPad: tik op <b>Deel</b> en kies <b>Toe aan huisenscherm</b>. Daarna opent ${APP_NAME} als een gewone app.</p>`;
+  }
+  return `${heading}<p class="muted">${APP_NAME} staat op je beginscherm.</p>`;
 }
 
 function renderSettings(): string {
@@ -531,11 +600,14 @@ function renderSettings(): string {
         aria-label="Reflexieve werkwoorden meenemen"/>
       Reflexieve werkwoorden meenemen
     </label>
-    <label>
-      <input type="checkbox" id="set-typing" ${state.settings.typingMode ? 'checked' : ''}
-        aria-label="Antwoorden door te typen"/>
-      Antwoorden door te typen
-    </label>
+    <label for="set-practice-mode">Oefenmodus:</label>
+    <select id="set-practice-mode" aria-label="Oefenmodus kiezen">
+      <option value="reveal" ${state.settings.practiceMode === 'reveal' ? 'selected' : ''}>Toon antwoord (zonder typen)</option>
+      <option value="type" ${state.settings.practiceMode === 'type' ? 'selected' : ''}>Typ het antwoord</option>
+      <option value="listen" ${state.settings.practiceMode === 'listen' ? 'selected' : ''}>Luisteren — daarna antwoord tonen</option>
+      <option value="dictate" ${state.settings.practiceMode === 'dictate' ? 'selected' : ''}>Luisteren en typen (dictee)</option>
+    </select>
+    <p class="muted">Bij luisteren spreekt de app de opdracht uit en verschijnt de tekst pas na het onthullen, tenzij ondertiteling aan staat. Met de herhaalknop of toets L hoor je de opdracht opnieuw.</p>
     <label>
       <input type="checkbox" id="set-sentences" ${state.settings.showSentences ? 'checked' : ''}
         aria-label="Toon voorbeeldzinnen"/>
@@ -575,7 +647,14 @@ function renderSettings(): string {
         aria-label="Correcte vorm automatisch uitspreken bij onthullen"/>
       Correcte vorm automatisch uitspreken bij onthullen
     </label>
-    <p class="muted">Als je browser geen Spaanse stem heeft, gebruikt de app een ingebouwde fallback (espeak-ng). Die uitspraak is een benadering, geen echte castellano-stem.</p>
+    <label>
+      <input type="checkbox" id="set-listen-subtitles" ${state.settings.listenSubtitles ? 'checked' : ''}
+        aria-label="Ondertiteling tonen bij luistermodus"/>
+      Ondertiteling bij luistermodus (toont de opdracht, niet het antwoord)
+    </label>
+    ${renderVoiceSetting()}
+
+    ${installUi()}
 
     <h3>Opslag</h3>
     <label>
@@ -1096,6 +1175,7 @@ function renderAbout(): string {
     <p>${APP_NAME} oefent <b>peninsulair Spaans</b> — het Spaans zoals in Spanje gesproken wordt: met <b>vosotros</b> en zonder <b>vos</b> of <b>ustedes</b>. Vormen die je hier niet tegenkomt zijn dus geen ontbrekende vormen, maar bewust niet opgenomen.</p>
     <h3>Versie</h3>
     <p>${APP_VERSION}</p>
+    ${installUi()}
     <h3>Auteur</h3>
     <p>mr. M.L.M.A. (Marco) Steegh RB</p>
     <h3>Licentie</h3>

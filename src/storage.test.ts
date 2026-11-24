@@ -89,6 +89,35 @@ describe('storage migration', () => {
       expect(settings.enabledTenseIds).toEqual([1, 2]);
       expect(settings.dailyGoal).toBe(10);
       expect(settings.queueFilter).toBe('due');
+      // Legacy `typingMode: true` wordt 'type'; 'false' wordt 'reveal'.
+      expect(settings.practiceMode).toBe('type');
+      expect(settings.listenSubtitles).toBe(true);
+    });
+
+    it('migreert typingMode: false en ongeldige practiceMode-waarden', () => {
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({ ...DEFAULT_SETTINGS, practiceMode: undefined, typingMode: false })
+      );
+      expect(loadSettings().practiceMode).toBe('reveal');
+
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({ ...DEFAULT_SETTINGS, practiceMode: 'nonsense' })
+      );
+      expect(loadSettings().practiceMode).toBe('type');
+
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({
+          ...DEFAULT_SETTINGS,
+          practiceMode: 'dictate',
+          listenSubtitles: undefined,
+        })
+      );
+      const settings = loadSettings();
+      expect(settings.practiceMode).toBe('dictate');
+      expect(settings.listenSubtitles).toBe(true);
     });
 
     it('normaliseert een ontbrekende of ongeldige queueFilter', () => {
@@ -117,6 +146,36 @@ describe('storage migration', () => {
         JSON.stringify({ ...DEFAULT_SETTINGS, autoSpeakOnReveal: 'nonsense' })
       );
       expect(loadSettings().autoSpeakOnReveal).toBe(true);
+    });
+
+    it('migreert een ontbrekende of corrupte speechVoice naar auto', () => {
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({ ...DEFAULT_SETTINGS, speechVoice: undefined })
+      );
+      expect(loadSettings().speechVoice).toEqual({ kind: 'auto' });
+
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({
+          ...DEFAULT_SETTINGS,
+          speechVoice: { kind: 'named', name: 'Helvia', lang: 'en-US' },
+        })
+      );
+      expect(loadSettings().speechVoice).toEqual({ kind: 'auto' });
+
+      localStorage.setItem(
+        'conjugato.settings',
+        JSON.stringify({
+          ...DEFAULT_SETTINGS,
+          speechVoice: { kind: 'named', name: ' Helvia ', lang: ' es-ES ' },
+        })
+      );
+      expect(loadSettings().speechVoice).toEqual({
+        kind: 'named',
+        name: 'Helvia',
+        lang: 'es-ES',
+      });
     });
 
     it('keeps settings that already have storageVersion', () => {

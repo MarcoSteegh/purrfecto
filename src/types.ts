@@ -86,6 +86,39 @@ export enum Grade {
 
 export type Theme = 'light' | 'dark' | 'system';
 
+/**
+ * Keuze voor de Spaanse uitspraakstem. `auto` pakt de eerste beschikbare
+ * es-ES-/es-stem, `fallback` forceert espeak-ng en `named` bewaren we als
+ * naam + taal (een stemindex verschilt per apparaat en browser).
+ */
+export type SpeechVoiceChoice =
+  { kind: 'auto' } | { kind: 'fallback' } | { kind: 'named'; name: string; lang: string };
+
+/**
+ * Hoe de leerling op een kaart antwoordt:
+ * `reveal` toont het antwoord, `type` typt het, `listen` luistert en onthult,
+ * `dictate` luistert en typt het gehoorde antwoord.
+ */
+export type PracticeMode = 'reveal' | 'type' | 'listen' | 'dictate';
+
+export const PRACTICE_MODES: PracticeMode[] = ['reveal', 'type', 'listen', 'dictate'];
+
+export function isListeningMode(mode: PracticeMode): boolean {
+  return mode === 'listen' || mode === 'dictate';
+}
+
+/** Accepteert ook de oude `typingMode`-boolean uit backups (true → type, false → reveal). */
+export function normalizePracticeMode(
+  value: unknown,
+  fallback: PracticeMode = 'type'
+): PracticeMode {
+  if (value === true) return 'type';
+  if (value === false) return 'reveal';
+  return typeof value === 'string' && PRACTICE_MODES.includes(value as PracticeMode)
+    ? (value as PracticeMode)
+    : fallback;
+}
+
 /** Feedback op een getypt antwoord; `wrongMood` = juiste vorm in de verkeerde wijs. */
 export type TypingFeedback = 'none' | 'correct' | 'close' | 'wrong' | 'wrongMood';
 
@@ -97,7 +130,7 @@ export const APP_VERSION = '0.4.0';
 
 /** Verhoog dit telkens wanneer de structuur van UserSettings of Card verandert.
  *  Migratiefuncties in storage.ts converteren oude localStorage-data naar de nieuwe versie. */
-export const STORAGE_VERSION = 2;
+export const STORAGE_VERSION = 4;
 
 export interface UserSettings {
   enabledTenseIds: number[];
@@ -105,10 +138,15 @@ export interface UserSettings {
   proOnly: boolean;
   dailyGoal: number;
   theme: Theme;
-  typingMode: boolean;
+  /** Antwoordvorm: onthullen, typen, luisteren of dictee. */
+  practiceMode: PracticeMode;
+  /** Toon de uitgesproken opdracht als ondertitel (nooit het antwoord). */
+  listenSubtitles: boolean;
   audioEnabled: boolean;
   /** Spreek de correcte vorm automatisch uit bij het onthullen van een antwoord. */
   autoSpeakOnReveal: boolean;
+  /** Gekozen Web Speech-stem (of expliciete fallback). */
+  speechVoice: SpeechVoiceChoice;
   showSentences: boolean;
   clozeMode: boolean;
   /** Automatische backup naar IndexedDB bij wijziging (valveiligheid bij localStorage-verlies). */
@@ -138,9 +176,11 @@ export const DEFAULT_SETTINGS: UserSettings = {
   proOnly: false,
   dailyGoal: 10,
   theme: 'system',
-  typingMode: true,
+  practiceMode: 'type',
+  listenSubtitles: true,
   audioEnabled: true,
   autoSpeakOnReveal: true,
+  speechVoice: { kind: 'auto' },
   showSentences: true,
   clozeMode: false,
   autoBackupEnabled: true,

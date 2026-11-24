@@ -12,6 +12,65 @@ export async function waitForPracticeReady(page: Page): Promise<void> {
   });
 }
 
+export interface SpokenUtterance {
+  text: string;
+  voice: string | null;
+  lang?: string;
+}
+
+/**
+ * Vervang Web Speech door een vaste Spaanse stem en bewaar de laatste utterance
+ * op `window.__spoken`. Browsers in CI hebben vaak helemaal geen stemmen.
+ */
+export async function stubSpeech(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const voices = [
+      { name: 'Microsoft Helvia', lang: 'es-ES', voiceURI: 'helvia', localService: true },
+      { name: 'Microsoft Elvira', lang: 'es-ES', voiceURI: 'elvira', localService: true },
+      { name: 'English US', lang: 'en-US', voiceURI: 'en', localService: true },
+    ];
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        getVoices: () => voices,
+        cancel: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        speak: (utterance: { text: string; voice?: { name?: string }; lang?: string }) => {
+          const target = window as unknown as {
+            __spoken?: { text: string; voice: string | null; lang?: string };
+          };
+          target.__spoken = {
+            text: utterance.text,
+            voice: utterance.voice?.name ?? null,
+            lang: utterance.lang,
+          };
+        },
+      },
+    });
+    class FakeUtterance {
+      text: string;
+      voice: unknown = null;
+      lang = '';
+      rate = 1;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: FakeUtterance,
+    });
+  });
+}
+
+/** De laatst uitgesproken tekst, of undefined als er nog niets is uitgesproken. */
+export async function lastSpoken(page: Page): Promise<SpokenUtterance | undefined> {
+  return page.evaluate(
+    () => (window as unknown as { __spoken?: SpokenUtterance }).__spoken ?? undefined
+  );
+}
+
 /** Wis localStorage en reload de pagina voor een schone teststatus. */
 export async function resetApp(page: Page): Promise<void> {
   await page.goto('/');
@@ -25,6 +84,7 @@ export async function resetApp(page: Page): Promise<void> {
     localStorage.removeItem('conjugato.undoMeta');
     localStorage.removeItem('conjugato.undoBackup');
     localStorage.removeItem('conjugato.tabSync');
+    localStorage.removeItem('conjugato.installDismissedUntil');
     // Wis ook IndexedDB voor een schone slate per test. Belangrijk: wacht op
     // afronding, anders kan een achterstallige delete de pas opgeslagen data
     // van de volgende test weer weggooien.

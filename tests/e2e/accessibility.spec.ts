@@ -101,7 +101,7 @@ test.describe('Toegankelijkheid (WCAG 2.1 AA)', () => {
     page,
   }) => {
     await openSettings(page);
-    await page.locator('#set-typing').uncheck();
+    await page.locator('#set-practice-mode').selectOption('reveal');
     const goal = page.locator('#set-goal');
     await goal.fill('5'); // minimum toegestane dagdoel
     await goal.press('Enter');

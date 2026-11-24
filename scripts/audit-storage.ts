@@ -31,7 +31,7 @@ const cardCount = worstCaseCardCount(verbs.length, TENSES.length);
 const worstCaseBytes = estimateWorstCaseBytes(verbs.length, TENSES.length);
 const settingsBytes = jsonBytes({
   enabledTenseIds: TENSES.map((t) => t.id),
-  storageVersion: 2,
+  storageVersion: 4,
 });
 
 const mb = (bytes: number): string => (bytes / 1048576).toFixed(2);

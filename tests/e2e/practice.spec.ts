@@ -12,7 +12,7 @@ test.describe('Oefensessie (happy path)', () => {
     await resetApp(page);
     // Typing-mode uitschakelen zodat reveal en grade-knoppen zichtbaar zijn
     await openSettings(page);
-    await page.locator('#set-typing').uncheck();
+    await page.locator('#set-practice-mode').selectOption('reveal');
     await closeSettingsAndReturn(page);
   });
 
@@ -56,7 +56,7 @@ test.describe('Toetsenbordsneltoetsen', () => {
   test('Escape onthult antwoord, 1-4 beoordeelt (typing-mode uit)', async ({ page }) => {
     // Zet typing-mode uit zodat Escape en cijfertoetsen globaal werken
     await openSettings(page);
-    await page.locator('#set-typing').uncheck();
+    await page.locator('#set-practice-mode').selectOption('reveal');
     await closeSettingsAndReturn(page);
 
     // Escape → onthullen
@@ -78,7 +78,7 @@ test.describe('Toetsenbordsneltoetsen', () => {
 
   test('Enter gaat direct verder na de samenvatting', async ({ page }) => {
     await openSettings(page);
-    await page.locator('#set-typing').uncheck();
+    await page.locator('#set-practice-mode').selectOption('reveal');
     const goalInput = page.locator('#set-goal');
     await goalInput.fill('5');
     await goalInput.press('Enter');
@@ -158,7 +158,7 @@ test.describe('Stress bij hoge doelen', () => {
 
     await resetApp(page);
     await openSettings(page);
-    await page.locator('#set-typing').uncheck();
+    await page.locator('#set-practice-mode').selectOption('reveal');
     await page.locator('#set-goal').fill('300');
     await page.locator('#set-goal').press('Enter');
     await page.locator('#set-speed').selectOption('0'); // directe overgang: 205 kaarten zijn anders traag

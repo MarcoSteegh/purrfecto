@@ -228,7 +228,7 @@ describe('refillQueue', () => {
 describe('nextCard', () => {
   beforeEach(() => {
     localStorage.clear();
-    state.settings = { ...DEFAULT_SETTINGS, typingMode: false, autoBackupEnabled: false };
+    state.settings = { ...DEFAULT_SETTINGS, practiceMode: 'reveal', autoBackupEnabled: false };
     state.settings.queueRotation = 0;
     state.queueFilter = 'all';
     state.session = null;

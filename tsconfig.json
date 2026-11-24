@@ -17,7 +17,6 @@
     "src",
     "scripts",
     "tests",
-    "test-engine.ts",
     "vite.config.ts",
     "playwright.config.ts"
   ]

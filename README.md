@@ -1,6 +1,6 @@
 # Purrfecto
 
-Spaanse werkwoordvervoeging oefenen met spaced repetition, typing-modus, voorbeeldzinnen en uitspraak.
+Spaanse werkwoordvervoeging oefenen met spaced repetition, typ- en luistermodus, voorbeeldzinnen en uitspraak.
 
 ![Purrfecto](public/Vrolijke%20Spaanse%20Kat%20met%20Waaier.ico)
 
@@ -15,15 +15,17 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 📚 **34 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, futuro próximo (`ir + infinitief`), subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; standaard staan de 9 basis-tijden aan, C1-C2-tijden zijn PRO-only en blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
-- ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, Escape voor onthullen
+- ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, L voor de luisteropdracht herhalen, Escape voor onthullen
 - ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Aanbevolen* (9 basis-tijden), *Alles aan* en *Alles uit*; PRO-badges markeren geavanceerde tijden
 - 🔊 **Automatische uitspraak** — de correcte vorm klinkt automatisch bij het onthullen van een antwoord (instelbaar onder Instellingen → Audio)
 - ⌨️ **Typing-modus** — type het antwoord, met "bijna goed"-feedback via Levenshtein-afstand (accenten zijn optioneel, maar `ñ` en `ü` blijven aparte letters)
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
-- 🔊 **Uitspraak** — Web Speech API (es-ES) + espeak-ng (WebAssembly) als fallback (hybrid TTS; de fallback is een benadering, geen echte castellano-stem — zie Instellingen → Audio)
+- 🔊 **Uitspraak** — kies zelf een Spaanse Web Speech-stem (naam + taal opgeslagen) of de ingebouwde espeak-ng-fallback; "Automatisch" pakt es-ES als die er is, en een verdwenen stem valt terug op de fallback. Zie Instellingen → Audio, met voorbeeldknop
+- 🎧 **Luistermodus en dictee** — de opdracht ("él/ella hablar") wordt automatisch uitgesproken; de tekst verschijnt pas na het onthullen, tenzij je ondertiteling aanzet. Herhaal met de knop of toets L. Bij dictee typ je wat je hoorde; accenten blijven optioneel
 - 🌙 **Donkere modus** — systeem/vaste lichte/donkere thema
 - 🇪🇸 **Peninsulair Spaans** — met vosotros, zonder vos/ustedes; uitleg op de Over-pagina
 - 💾 **Offline-first** — voortgang in IndexedDB (met begrensde localStorage-cache), geen accounts, geen tracking, geen externe fonts
+- 📲 **Installeerbaar als app** — knop in Instellingen/Over via het browser-installprompt; op iOS korte uitleg "Deel → Toe aan huisenscherm", met 180/192/512 px iconen
 - 📤 **Exporteren/Importeren** — JSON backup van je voortgang
 - 📊 **Statistieken** — moeilijkste kaarten, uitsplitsing per werkwoord, nauwkeurigheid, foutanalyse per categorie en lokale inzichten
 - 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
@@ -67,14 +69,13 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (232 tests) |
-| `npm run test:engine` | Draai de standalone conjugatie-engine tests (467 cases) |
+| `npm run test` | Draai Vitest unit tests (706 tests, waaronder 451 conjugatie-engine cases) |
 | `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (37 checks) |
 | `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd over alle 34 tijden |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run generate:sentences` | Genereer `example_sentences.generated.csv` uit `sentence_frames.csv` |
 | `npm run e2e` | Draai Playwright end-to-end tests |
-| `npm run lint` | ESLint op `src/`, `tests/`, `scripts/` en `test-engine.ts` |
+| `npm run lint` | ESLint op `src/`, `tests/` en `scripts/` |
 | `npm run lint:fix` | ESLint met auto-fix (zelfde scope) |
 | `npm run format` | Prettier op alle TS-bron-, test- en scriptbestanden |
 | `npm run format:check` | Prettier check over dezelfde scope (zonder wijzigingen) |
@@ -84,12 +85,11 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (232 tests)
-npm run test:engine       # Conjugatie-engine tests (467 cases)
+npm run test              # Vitest unit tests (706 tests, inclusief 451 engine-cases)
 npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (37 checks)
 npm run audit:coverage    # Zin-/clozedekking per tijd (alle 34 tijden)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
-npm run e2e               # Playwright end-to-end tests (61 tests)
+npm run e2e               # Playwright end-to-end tests (69 tests)
 ```
 
 ## Projectstructuur
@@ -111,7 +111,8 @@ conjugato-web/
 │   ├── storageFootprint.ts            # SR-state, byte-schatting en opslagbudgetten
 │   ├── data.ts                        # CSV-parser, TENSES, parseVerbs, parseSentences, ExampleSentence
 │   ├── formalRules.ts                 # Formele grammaticale regels, vervoegingstabellen, onregelmatige participia
-│   ├── audio.ts                       # Hybrid audio: Web Speech API + espeak-ng (WASM)
+│   ├── audio.ts                       # Hybrid audio: gekozen Web Speech-stem + espeak-ng (WASM)
+│   ├── speechVoices.ts                # Stemmen filteren/sorteren, resolutie en migratie van de keuze
 │   ├── cards.ts                       # Werkwoorden laden, kaarten bouwen, persoonsbewust zinnen koppelen
 │   ├── sentenceFrames.ts              # 9 frame-families, TENSE_PLANS, generator en frame-parser
 │   ├── queue.ts                       # Wachtrijbeheer, nextCard, gradeCurrent, refillQueue
@@ -121,6 +122,8 @@ conjugato-web/
 │   ├── sessionState.ts                 # Herstelbare oefenstaat (wachtrij, tellers, actieve tijd)
 │   ├── typing.ts                      # Typ-logica, normalisatie, Levenshtein, submitTyped, submitCloze
 │   ├── revealSpeech.ts                # Gedeelde uitspraak van de correcte vorm bij onthullen
+│   ├── listenSpeech.ts                # Luisteropdracht: automatisch uitspreken, herhalen, ondertiteltekst
+│   ├── installPrompt.ts               # PWA-installprompt, iOS-uitleg en afwijzing-cooldown
 │   ├── renderer.ts                    # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
 │   ├── events.ts                      # Event delegation, keyboard handlers, import/export, offline-status
 │   ├── main.ts                        # Init: loadVerbs → loadSentences → buildCards → nextCard
@@ -128,6 +131,8 @@ conjugato-web/
 │   ├── setupTests.ts                  # DOM + localStorage mock voor Vitest
 │   ├── typing.test.ts                 # Unit tests (28: normalisatie, Levenshtein, accent-sneltoetsen, feedback bij verkeerde wijs, uitspraak bij onthullen)
 │   ├── revealSpeech.test.ts           # Unit tests (4: uitspraaktekst en de twee schakelaars)
+│   ├── listenSpeech.test.ts           # Unit tests (5: opdrachttekst, cloze-uitzondering, auto/herhaal)
+│   ├── practiceMode.test.ts           # Unit tests (3: vier modi, legacy boolean, corrupte waarden)
 │   ├── lookup.test.ts                 # Unit tests (13: zoekvolgorde, Exact/Zoals…-split, vervoegingsnaslag)
 │   ├── storage.test.ts                # Unit tests (31: opslag, migratie, IDB-fallback, import, herstelpunt)
 │   ├── cards.test.ts                  # Unit tests (11: kaartopbouw, person-herstel, SR-state, futuro próximo, persoonsfiltering, CSV-merge)
@@ -136,6 +141,8 @@ conjugato-web/
 │   └── engine/
 │       ├── conjugation.ts             # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
 │       ├── conjugation.test.ts        # Unit tests (2: -ir sterke stam in subjuntivo presente + uitleg)
+│       ├── conjugationCases.ts        # 451 regressiecases als data (invoer + verwachte vorm)
+│       ├── conjugationCases.test.ts   # Vitest it.each over alle engine-cases (451)
 │       ├── irregular.ts               # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
 │       ├── spacedRepetition.ts        # SM-2 algoritme
 │       └── spacedRepetition.test.ts   # Unit tests (16)
@@ -147,7 +154,6 @@ conjugato-web/
 │   ├── golden_forms.csv               # Handmatige golden answer key (27 kritieke vormen)
 │   ├── goldenForms.ts                 # Loader + checker voor de golden key
 │   └── goldenForms.test.ts            # Unit tests voor de golden key (2)
-├── test-engine.ts                     # Standalone conjugatie-test (467 cases)
 ├── tests/e2e/                         # Playwright end-to-end tests
 ├── .github/workflows/ci.yml           # GitHub Actions CI-pijplijn
 ├── eslint.config.js                   # ESLint flat config
@@ -251,13 +257,12 @@ GitHub Actions draait bij elke push en PR:
 4. Dependency-audit (`npm run audit:deps`, blokkeert op high/critical via `npm audit`)
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`)
-8. Conjugatie-engine tests (`npm run test:engine`)
-9. Production build (`vite build`)
-10. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
-11. Playwright E2E tests (`npm run e2e`)
+7. Unit tests (`vitest run`, 706 tests inclusief de 451 conjugatie-engine cases)
+8. Production build (`vite build`)
+9. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
+10. Playwright E2E tests (`npm run e2e`)
 
-`npm ci` controleert bovendien dat `package-lock.json` overeenkomt met `package.json`. `.github/dependabot.yml` opent wekelijks PR's voor npm- en GitHub Actions-updates; die PR's doorlopen dezelfde CI.
+`npm ci` controleert bovendien dat `package-lock.json` overeenkomt met `package.json`. `.github/dependabot.yml` opent wekelijks PR's voor npm- en GitHub Actions-updates; die PR's doorlopen dezelfde CI. Majorupdates van `typescript` worden genegeerd: `package.json` en de lockfile-root houden de range `>=5.6.0 <6.0.0`, omdat `@typescript-eslint` 8.x alleen TypeScript `<6.1.0` ondersteunt (anders faalt `npm ci` met `ERESOLVE`).
 
 Bij een tag `v*.*.*` publiceert `.github/workflows/release.yml` na dezelfde checks een GitHub Release met een zip van `dist/` en automatisch gegenereerde release notes. De tag moet overeenkomen met de versie in `package.json` (bijv. `v0.4.0`).
 
@@ -270,14 +275,14 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 1. Voeg de tijd toe aan `TENSES` in `src/data.ts`
 2. Voeg de tenseKey toe aan `ENDINGS_FOR` in `src/engine/conjugation.ts` (of een speciaal geval)
 3. Voeg eventueel stamveranderingen toe in `changeFor()`
-4. Draai `npm run test` en `npx tsx test-engine.ts` om te valideren
+4. Draai `npm run test` om te valideren
 
 ### Nieuwe onregelmatige werkwoord toevoegen
 
 1. Voeg de tabellen toe in `src/engine/irregular.ts` (PRES, INDEF, IMPERF, FUT, COND, SUBJ, SUBJ_RA, IMP)
 2. Voeg het werkwoord toe aan `TABLES`, `EXPLANATIONS` en `PARTICIPLES`
 3. Voeg het werkwoord toe aan `verbs_new.csv` met `irregularity_type: fully_irregular`
-4. Voeg testcases toe aan `test-engine.ts`
+4. Voeg testcases toe aan `src/engine/conjugationCases.ts`
 
 ### Nieuwe voorbeeldzin toevoegen
 
