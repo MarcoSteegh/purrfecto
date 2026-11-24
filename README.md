@@ -259,7 +259,7 @@ GitHub Actions draait bij elke push en PR:
 
 `npm ci` controleert bovendien dat `package-lock.json` overeenkomt met `package.json`. `.github/dependabot.yml` opent wekelijks PR's voor npm- en GitHub Actions-updates; die PR's doorlopen dezelfde CI.
 
-Bij een tag `v*.*.*` publiceert `.github/workflows/release.yml` na dezelfde checks een GitHub Release met een zip van `dist/` en automatisch gegenereerde release notes. De tag moet overeenkomen met de versie in `package.json` (bijv. `v0.3.0`).
+Bij een tag `v*.*.*` publiceert `.github/workflows/release.yml` na dezelfde checks een GitHub Release met een zip van `dist/` en automatisch gegenereerde release notes. De tag moet overeenkomen met de versie in `package.json` (bijv. `v0.4.0`).
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 

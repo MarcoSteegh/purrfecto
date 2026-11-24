@@ -9,6 +9,10 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 
 - **Dependency-audit in CI en release**: `npm run audit:deps` (`npm audit --audit-level=high`) blokkeert high/critical kwetsbaarheden; moderate bevindingen (momenteel 9, via dev-tooling) blijven zichtbaar maar blokkeren niet en worden door Dependabot opgevolgd. `npm ci` controleert de lockfile-tegenover-`package.json`; `.github/dependabot.yml` opent wekelijks gegroepeerde npm- en GitHub Actions-updates. README en Documentatie beschrijven de nieuwe stap.
 
+## [0.4.0] - 2026-11-24
+
+### Toegevoegd
+
 - **Frame-catalogus uitgebreid van 50 naar 100 werkwoorden** (top-100 op `frequency_rank`, 50 nieuwe frames): `npm run generate:sentences` levert nu 18.700 cloze-regels; de dekking stijgt van 9.656 naar 18.707 van de 124.717 kaarten (7,7% → 15,0%) over alle 34 tijden, ongeveer 15,0% per tijd. Nederlandse frames zijn op woordvolgorde gecontroleerd: `agradecer` kreeg "voor je hulp", `ahorcar` "aan de galg", `amenazar` "met prijsverhogingen" en `apagar` het ondeelbare "doven", zodat ook toekomst, perfect en gerundium grammaticaal blijven; `amar` en `atreverse` kregen natuurlijkere complementen. `src/sentenceFrames.test.ts` controleert nu de top-100-dekking en negen representative Nederlandse volgordes (232 unit-tests totaal). De gegenereerde CSV (2,04 MiB) overschreed Workboxes standaard-precachelimiet van 2 MiB; `vite.config.ts` gebruikt nu de gedeelde `MAX_PRECACHE_BYTES` (4 MiB) uit `scripts/precacheLimit.ts`, en `npm run audit` bewaakt die limiet (37 checks). Beide CSV's blijven daarmee offline beschikbaar via de service worker.
 - **Frame-catalogus uitgebreid van 20 naar 50 werkwoorden** (top-50 op `frequency_rank`, 30 nieuwe frames): `npm run generate:sentences` levert nu 9.350 cloze-regels; de dekking stijgt van 4.229 naar 9.656 van de 124.717 kaarten (3,4% → 7,7%) over alle 34 tijden. De Nederlandse principal parts zijn herzien op scheidbare werkwoorden: `nl_inf` bevat alleen ondeelbare infinitieven, zodat volgordes als "Ik breek af het plan." niet meer voorkomen; de pilotframes van `abordar` en `abortar` zijn mee gecorrigeerd. `src/sentenceFrames.test.ts` controleert nu de top-50-dekking en de scheidbaar-vrije infinitieven (231 unit-tests totaal).
 - **Voorbeeldzinnen uitgebreid van 154 naar 217 zinnen** (21 → 46 gedekte werkwoorden): de meest frequente werkwoorden zonder context kregen per twee à drie natuurlijke zinnen in presente, plus cloze-varianten en aanvullende zinnen in indefinido, pretérito perfecto en futuro próximo (o.a. conocer, abrir, aprender, acordarse, acostarse, almorzar, andar, atreverse, avanzar, agradecer). Elke nieuwe zin is met de content-audit tegen de conjugatie-engine gecontroleerd; de dekkingsstatistiek in de audit toont de nieuwe stand.
@@ -164,6 +168,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Storage-audit en dev-diagnose `window.__purrfectoStorage()`.
 - Uitgebreide statistieken, toegankelijkheidsverbeteringen en PRO-gating.
 
+[0.4.0]: https://github.com/MarcoSteegh/Spaanse-werkwoorden/releases/tag/v0.4.0
 [0.3.0]: https://github.com/MarcoSteegh/Spaanse-werkwoorden/releases/tag/v0.3.0
 [0.2.0]: https://github.com/MarcoSteegh/Spaanse-werkwoorden/releases/tag/v0.2.0
 [0.1.0]: https://github.com/MarcoSteegh/Spaanse-werkwoorden/commits/588a483
