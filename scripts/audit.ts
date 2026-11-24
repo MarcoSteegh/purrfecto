@@ -2,7 +2,7 @@
  * Consistentie-audit voor data, tijden en formele regels.
  * Draai met: npx tsx scripts/audit.ts  (of npm run audit)
  */
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, statSync } from 'fs';
 import { clozeSentence } from '../src/cloze';
 import { IRREGULARITY_TYPES, parseCsv, parseSentences, parseVerbs, TENSES } from '../src/data';
 import { personsForTense, TENSE_PLANS } from '../src/sentenceFrames';
@@ -15,6 +15,7 @@ import {
 } from '../src/formalRules';
 import { ALL_PERSONS, Person } from '../src/types';
 import { checkGoldenForms, loadGoldenForms } from './goldenForms';
+import { MAX_PRECACHE_BYTES } from './precacheLimit';
 
 const errors: string[] = [];
 const checks: string[] = [];
@@ -136,6 +137,11 @@ check(generatedRows[0]?.join(',') === GENERATED_HEADER, 'Generated: header is co
 check(
   generatedBody.length > 0 && generatedBody.every((r) => r.length === 9),
   `Generated: elke rij heeft 9 velden (${generatedBody.length} rijen)`
+);
+const generatedBytes = existsSync(GENERATED_PATH) ? statSync(GENERATED_PATH).size : 0;
+check(
+  generatedBytes > 0 && generatedBytes < MAX_PRECACHE_BYTES,
+  `Generated: CSV past binnen de precachelimiet (${(generatedBytes / 1024 / 1024).toFixed(2)} MiB van ${(MAX_PRECACHE_BYTES / 1024 / 1024).toFixed(0)} MiB)`
 );
 
 const generatedSentences = parseSentences(generatedText);

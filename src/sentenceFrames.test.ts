@@ -62,7 +62,7 @@ const FRAME_CSV = readFileSync('public/content/sentence_frames.csv', 'utf-8');
 describe('parseFrames', () => {
   it('leest de echte frame-catalogus met Nederlandse principal parts', () => {
     const parsed = parseFrames(FRAME_CSV);
-    expect(parsed.size).toBe(50);
+    expect(parsed.size).toBe(100);
     expect(parsed.get(1)?.comp_es).toBe('español todos los días');
     expect(parsed.get(1)?.nl_present[0]).toBe('spreek');
     expect(parsed.get(9)?.nl_modal).toBe(true);
@@ -150,18 +150,45 @@ describe('generateSentences', () => {
 });
 
 describe('frame-gebaseerde pilotdata', () => {
-  it('levert de verwachte 9350 cloze-regels voor de top-50 werkwoorden', () => {
+  it('levert de verwachte 18700 cloze-regels voor de top-100 werkwoorden', () => {
     const parsed = parseFrames(FRAME_CSV);
     const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
     const pilotIds = new Set(parsed.keys());
     const pilotVerbs = verbs.filter((v) => pilotIds.has(v.id));
     const rows = generateSentences(parsed, pilotVerbs);
 
-    expect(pilotVerbs).toHaveLength(50);
+    expect(pilotVerbs).toHaveLength(100);
     expect(pilotVerbs.map((v) => v.frequency_rank).sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 50 }, (_, i) => i + 1)
+      Array.from({ length: 100 }, (_, i) => i + 1)
     );
-    expect(rows).toHaveLength(9350);
+    expect(rows).toHaveLength(18700);
     expect(new Set(rows.map((s) => s.family)).size).toBe(9);
+  });
+
+  it('houdt Nederlandse volgordes ook in toekomst en perfect kloppend', () => {
+    const parsed = parseFrames(FRAME_CSV);
+    const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
+    const rows = generateSentences(
+      parsed,
+      verbs.filter((v) => parsed.has(v.id))
+    );
+    const expected: Array<[number, number, string]> = [
+      [22, 4, 'Ik ga het schip betreden.'],
+      [23, 9, 'Ik heb het plan gestopt.'],
+      [29, 4, 'Ik ga het rapport vandaag voltooien.'],
+      [40, 4, 'Ik ga de kinderen om negen uur in bed leggen.'],
+      [57, 9, 'Ik heb je voor je hulp bedankt.'],
+      [59, 4, 'Ik ga de bandiet aan de galg hangen.'],
+      [70, 9, 'Ik heb met prijsverhogingen gedreigd.'],
+      [74, 9, 'Ik heb het licht gedoofd.'],
+      [102, 4, 'Ik ga er een beetje zout in doen.'],
+    ];
+    for (const [verbId, tenseId, sentenceNl] of expected) {
+      expect(
+        rows.find(
+          (s) => s.verb_id === verbId && s.tense_id === tenseId && s.person_id === Person.Yo
+        )?.sentence_nl
+      ).toBe(sentenceNl);
+    }
   });
 });

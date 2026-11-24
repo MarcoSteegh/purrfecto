@@ -120,7 +120,7 @@ Buiten `src/`:
 
 ```
 test-engine.ts        # Standalone conjugatie-test (467 cases)
-scripts/audit.ts      # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (36 checks)
+scripts/audit.ts      # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (37 checks)
 scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria (5 checks)
 scripts/coverage-analysis.ts # Zin-/clozedekking per tijd over alle 34 tijden
 scripts/generateSentences.ts # CSV-export van de frame-generator
@@ -347,9 +347,11 @@ De handmatige zinnen in `example_sentences.csv` (364 regels) dekken 2,5% van de 
 
 De koppeling ligt centraal in `TENSE_PLANS`: tijd-id → familie → Nederlandse template. De Spaanse vorm komt altijd uit `ConjugationEngine`, inclusief de clitica van reflexieve en pronominale werkwoorden. Daardoor is de cloze-match betrouwbaar ook bij meerdere woorden (`voy a hablar`) en bij vormen met een pronomen (`háblame`).
 
-`public/content/sentence_frames.csv` bevat frames voor de 50 frequentste werkwoorden; `scripts/generateSentences.ts` (`npm run generate:sentences`) schrijft 9.350 regels naar het aparte `example_sentences.generated.csv`. De loader in `cards.ts` voegt beide bestanden samen; `pickSentence()` filtert op `person_id` en valt in cloze-modus alleen terug op een gewone zin, nooit op een cloze-zin van een andere persoon. Oude zinnen zonder `person_id` blijven persoononafhankelijk.
+`public/content/sentence_frames.csv` bevat frames voor de 100 frequentste werkwoorden; `scripts/generateSentences.ts` (`npm run generate:sentences`) schrijft 18.700 regels naar het aparte `example_sentences.generated.csv`. De loader in `cards.ts` voegt beide bestanden samen; `pickSentence()` filtert op `person_id` en valt in cloze-modus alleen terug op een gewone zin, nooit op een cloze-zin van een andere persoon. Oude zinnen zonder `person_id` blijven persoononafhankelijk.
 
-De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 9.656/124.717 kaarten (7,7%) van een zin voorzien.
+De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 18.707/124.717 kaarten (15,0%) van een zin voorzien.
+
+De gegenereerde CSV is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (4 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 13 entries, 3047,20 KiB).
 
 ---
 
@@ -619,7 +621,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 231 tests
+### Vitest (unit tests) — 232 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -628,7 +630,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storage.test.ts` — 31 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, autoSpeakOnReveal, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
 - `src/cards.test.ts` — 11 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo, persoonsfiltering in cloze-modus, samenvoegen van curated/generated CSV)
-- `src/sentenceFrames.test.ts` — 10 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-50-pilotdata)
+- `src/sentenceFrames.test.ts` — 11 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-100-data, Nederlandse volgorde in toekomst/perfect)
 - `src/data.test.ts` — 7 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
 - `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
@@ -663,7 +665,7 @@ Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de 
 
 ### Onafhankelijke golden answer key
 
-`scripts/golden_forms.csv` bevat 27 handmatige referentievormen die niet door de engine worden gegenereerd: 10 eerdere fouten en 17 controles. `scripts/goldenForms.ts` laadt de CSV, controleert de header en vergelijkt elke vorm met de engine; een lege `form` betekent dat de combinatie geen vorm mag opleveren (bijvoorbeeld de imperatief van `haber`). `scripts/goldenForms.test.ts` bewaakt de key zelf, en `scripts/audit.ts` draait de check als onderdeel van de 36 audit-checks. Zo doorbreken we de cirkel waarin audit en e2e hun verwachte antwoorden met dezelfde engine berekenen. De key dekt onder meer:
+`scripts/golden_forms.csv` bevat 27 handmatige referentievormen die niet door de engine worden gegenereerd: 10 eerdere fouten en 17 controles. `scripts/goldenForms.ts` laadt de CSV, controleert de header en vergelijkt elke vorm met de engine; een lege `form` betekent dat de combinatie geen vorm mag opleveren (bijvoorbeeld de imperatief van `haber`). `scripts/goldenForms.test.ts` bewaakt de key zelf, en `scripts/audit.ts` draait de check als onderdeel van de 37 audit-checks. Zo doorbreken we de cirkel waarin audit en e2e hun verwachte antwoorden met dezelfde engine berekenen. De key dekt onder meer:
 
 - `vais a lavaros` (eind-`r` van de infinitief blijft staan) en als controle `lavaos` in de imperatief;
 - de sterke `-ir`-stam in het subjuntivo presente (`pidamos`, `durmáis`, `sirvamos`, `mintamos`) naast de zwakke `-ar`/`-er`-stam (`pensemos`, `volváis`);
@@ -726,7 +728,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
 ### Frame-gebaseerde zinnen uitbreiden
 
-1. Voeg een regel toe aan `public/content/sentence_frames.csv`; verplichte kolommen: `verb_id`, `infinitive`, `comp_es`, `comp_nl`, `nl_inf`, `nl_part`, `nl_aux_inf`, `nl_imp`, `nl_present`, `nl_past`, `nl_aux`, `nl_modal` (optioneel `notes`). Gebruik een ondeelbare Nederlandse infinitief in `nl_inf` (geen scheidbare werkwoorden als `afmaken` of `naar bed gaan`): de templates zetten `comp_nl` vóór de finite vorm, dus het scheidbare deel moet in `comp_nl` staan of je kiest een ondeelbaar synonym.
+1. Voeg een regel toe aan `public/content/sentence_frames.csv`; verplichte kolommen: `verb_id`, `infinitive`, `comp_es`, `comp_nl`, `nl_inf`, `nl_part`, `nl_aux_inf`, `nl_imp`, `nl_present`, `nl_past`, `nl_aux`, `nl_modal` (optioneel `notes`). Gebruik een ondeelbare Nederlandse infinitief in `nl_inf` (geen scheidbare werkwoorden als `afmaken`, `op hangen` of `naar bed gaan`): de templates zetten `comp_nl` vóór de finite vorm én vóór de infinitief/het participium, dus een los scheidbaar deel als `op` of `uit` in `comp_nl` levert verkeerde zinnen op ("Ik ga het licht uit doen."). Verwerk het deel in een vaste phrase in `comp_nl` ("de bandiet aan de galg", "de kinderen om negen uur in bed") of kies een ondeelbaar synonym (`voltooien`, `doven`, `behandelen`). Controleer het resultaat ook in toekomst, perfect en gerundium — niet alleen in de tegenwoordige tijd.
 2. De drie persoonskolommen bevatten zes `|`-gescheiden vormen in de volgorde yo, tú, él/ella, nosotros, vosotros, ellos/ellas
 3. Draai `npm run generate:sentences`; de generator overschrijft alléén `example_sentences.generated.csv`
 4. Draai `npm run audit` en `npm run audit:coverage`; de audit controleert onder meer `TENSE_PLANS`, hele-woord-cloze en afwezigheid van placeholders

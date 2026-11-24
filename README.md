@@ -29,7 +29,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
 - 🔎 **Gesorteerde zoekresultaten** — de werkwoordzoeker splitst treffers in **Exact** en **Zoals …** (losse vertaal-substrings)
-- 📖 **Voorbeeldzinnen** — 364 handmatige context-zinnen (101 werkwoorden) plus 9.350 frame-gegenereerde cloze-zinnen voor de 50 frequentste werkwoorden (alle 34 tijden, 9 frame-families); in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
+- 📖 **Voorbeeldzinnen** — 364 handmatige context-zinnen (101 werkwoorden) plus 18.700 frame-gegenereerde cloze-zinnen voor de 100 frequentste werkwoorden (alle 34 tijden, 9 frame-families); in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
 - 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
 - 🛡️ **Error boundaries** — nette foutmelding bij onverwachte fouten
 - 📶 **Offline-indicatie** — banner wanneer je offline bent
@@ -67,9 +67,9 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (231 tests) |
+| `npm run test` | Draai Vitest unit tests (232 tests) |
 | `npm run test:engine` | Draai de standalone conjugatie-engine tests (467 cases) |
-| `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (36 checks) |
+| `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (37 checks) |
 | `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd over alle 34 tijden |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run generate:sentences` | Genereer `example_sentences.generated.csv` uit `sentence_frames.csv` |
@@ -84,9 +84,9 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (231 tests)
+npm run test              # Vitest unit tests (232 tests)
 npm run test:engine       # Conjugatie-engine tests (467 cases)
-npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (36 checks)
+npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (37 checks)
 npm run audit:coverage    # Zin-/clozedekking per tijd (alle 34 tijden)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
 npm run e2e               # Playwright end-to-end tests (61 tests)
@@ -100,8 +100,8 @@ conjugato-web/
 │   ├── content/
 │   │   ├── verbs_new.csv              # 667 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
 │   │   ├── example_sentences.csv      # 364 handmatige voorbeeldzinnen (niet aangeraakt)
-│   │   ├── sentence_frames.csv        # 20 pilot-frames (Spaans complement + NL principal parts)
-│   │   ├── example_sentences.generated.csv # 9.350 gegenereerde cloze-regels
+│   │   ├── sentence_frames.csv        # 100 frames (Spaans complement + NL principal parts)
+│   │   ├── example_sentences.generated.csv # 18.700 gegenereerde cloze-regels
 │   │   └── verbs_new.csv.bak          # backup van werkwoorden
 │   └── Vrolijke Spaanse Kat met Waaier.ico  # app-icoon (kat)
 ├── src/
@@ -131,7 +131,7 @@ conjugato-web/
 │   ├── lookup.test.ts                 # Unit tests (13: zoekvolgorde, Exact/Zoals…-split, vervoegingsnaslag)
 │   ├── storage.test.ts                # Unit tests (31: opslag, migratie, IDB-fallback, import, herstelpunt)
 │   ├── cards.test.ts                  # Unit tests (11: kaartopbouw, person-herstel, SR-state, futuro próximo, persoonsfiltering, CSV-merge)
-│   ├── sentenceFrames.test.ts         # Unit tests (9: frames, personenregels, generator, pilotdata)
+│   ├── sentenceFrames.test.ts         # Unit tests (11: frames, persoonsregels, generator, pilotdata, NL-volgorde)
 │   ├── session.test.ts                # Unit tests (14: grading, Again-requeue, transitie, stress)
 │   └── engine/
 │       ├── conjugation.ts             # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
@@ -140,7 +140,7 @@ conjugato-web/
 │       ├── spacedRepetition.ts        # SM-2 algoritme
 │       └── spacedRepetition.test.ts   # Unit tests (16)
 ├── scripts/
-│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (36 checks)
+│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (37 checks)
 │   ├── audit-storage.ts               # Worst-case footprint + opslagbudgetten (5 checks)
 │   ├── coverage-analysis.ts           # Zin-/clozedekking per tijd over alle 34 tijden
 │   ├── generateSentences.ts           # CSV-export van de frame-generator
@@ -179,7 +179,7 @@ Handmatige zinnen blijven in `example_sentences.csv`; gegenereerde zinnen staan 
 - **F1** indicatief simpel/futuro próximo, **F2** perfecto, **F3a/F3b** subjuntivo met `Espero que` / `Esperaba que`, **F4a/F4b** progressief met/zonder trigger, **F5** imperatief, **F6** imperatief met pronomen, **F7** gerundium.
 - De Spaanse vorm komt altijd uit `ConjugationEngine`; de familie bepaalt alleen de trigger en waar het woord staat. Daardoor blijft cloze ook voor samengestelde vormen (`he hablado`, `estoy hablando`) kloppen.
 - `pickSentence()` filtert op `person_id`: een cloze-zin van een andere persoon wordt nooit als gat getoond. Oude zinnen zonder `person_id` blijven persoononafhankelijk werken.
-- De frame-catalogus omvat de 50 frequentste werkwoorden en levert 9.350 regels. `npm run generate:sentences` herbouwt het bestand; `npm run audit` en `npm run audit:coverage` bewaken de kwaliteit.
+- De frame-catalogus omvat de 100 frequentste werkwoorden en levert 18.700 regels. `npm run generate:sentences` herbouwt het bestand; `npm run audit` en `npm run audit:coverage` bewaken de kwaliteit.
 
 ### Conjugatie-engine
 
