@@ -248,13 +248,16 @@ GitHub Actions draait bij elke push en PR:
 1. Type-check (`tsc --noEmit`)
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
-4. Data-consistentie-audit (`npm run audit`)
-5. Opslag-audit (`npm run audit:storage`)
-6. Unit tests (`vitest run`)
-7. Conjugatie-engine tests (`npm run test:engine`)
-8. Production build (`vite build`)
-9. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
-10. Playwright E2E tests (`npm run e2e`)
+4. Dependency-audit (`npm run audit:deps`, blokkeert op high/critical via `npm audit`)
+5. Data-consistentie-audit (`npm run audit`)
+6. Opslag-audit (`npm run audit:storage`)
+7. Unit tests (`vitest run`)
+8. Conjugatie-engine tests (`npm run test:engine`)
+9. Production build (`vite build`)
+10. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
+11. Playwright E2E tests (`npm run e2e`)
+
+`npm ci` controleert bovendien dat `package-lock.json` overeenkomt met `package.json`. `.github/dependabot.yml` opent wekelijks PR's voor npm- en GitHub Actions-updates; die PR's doorlopen dezelfde CI.
 
 Bij een tag `v*.*.*` publiceert `.github/workflows/release.yml` na dezelfde checks een GitHub Release met een zip van `dist/` en automatisch gegenereerde release notes. De tag moet overeenkomen met de versie in `package.json` (bijv. `v0.3.0`).
 

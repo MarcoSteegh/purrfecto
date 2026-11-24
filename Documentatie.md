@@ -676,13 +676,16 @@ GitHub Actions draait bij elke push/PR:
 1. Type-check (`tsc --noEmit`) over `src/`, `scripts/`, `tests/`, `test-engine.ts` en de Vite-/Playwright-configs
 2. Lint (`eslint`)
 3. Format check (`prettier --check`)
-4. Data-consistentie-audit (`npm run audit`)
-5. Opslag-audit (`npm run audit:storage`)
-6. Unit tests (`vitest run`)
-7. Conjugatie-engine tests (`npm run test:engine`)
-8. Production build (`vite build`)
-9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 61 tests)
+4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
+5. Data-consistentie-audit (`npm run audit`)
+6. Opslag-audit (`npm run audit:storage`)
+7. Unit tests (`vitest run`)
+8. Conjugatie-engine tests (`npm run test:engine`)
+9. Production build (`vite build`)
+10. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
+11. Playwright E2E tests (`npm run e2e -- --workers=1`, 61 tests)
+
+`npm ci` faalt als `package-lock.json` niet meer overeenkomt met `package.json`; dat is de lockfile-consistentiecheck. `.github/dependabot.yml` stelt wekelijkse PR's in voor npm-packages (één gegroepeerde PR) en GitHub Actions; die PR's doorlopen dezelfde CI.
 
 Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maakt een zip van `dist/` (`conjugato-web-<versie>.zip`) en publiceert een GitHub Release met automatisch gegenereerde notes. De tag moet gelijk zijn aan de package-versie.
 

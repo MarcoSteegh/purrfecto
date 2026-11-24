@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:engine": "tsx test-engine.ts",
     "audit": "tsx scripts/audit.ts",
+    "audit:deps": "npm audit --audit-level=high",
     "audit:storage": "tsx scripts/audit-storage.ts",
     "audit:coverage": "tsx scripts/coverage-analysis.ts",
     "generate:sentences": "tsx scripts/generateSentences.ts",
