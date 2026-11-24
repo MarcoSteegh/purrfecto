@@ -347,9 +347,9 @@ De handmatige zinnen in `example_sentences.csv` (364 regels) dekken 2,5% van de 
 
 De koppeling ligt centraal in `TENSE_PLANS`: tijd-id → familie → Nederlandse template. De Spaanse vorm komt altijd uit `ConjugationEngine`, inclusief de clitica van reflexieve en pronominale werkwoorden. Daardoor is de cloze-match betrouwbaar ook bij meerdere woorden (`voy a hablar`) en bij vormen met een pronomen (`háblame`).
 
-`public/content/sentence_frames.csv` bevat de pilot van 20 werkwoorden; `scripts/generateSentences.ts` (`npm run generate:sentences`) schrijft 3.740 regels naar het aparte `example_sentences.generated.csv`. De loader in `cards.ts` voegt beide bestanden samen; `pickSentence()` filtert op `person_id` en valt in cloze-modus alleen terug op een gewone zin, nooit op een cloze-zin van een andere persoon. Oude zinnen zonder `person_id` blijven persoononafhankelijk.
+`public/content/sentence_frames.csv` bevat frames voor de 50 frequentste werkwoorden; `scripts/generateSentences.ts` (`npm run generate:sentences`) schrijft 9.350 regels naar het aparte `example_sentences.generated.csv`. De loader in `cards.ts` voegt beide bestanden samen; `pickSentence()` filtert op `person_id` en valt in cloze-modus alleen terug op een gewone zin, nooit op een cloze-zin van een andere persoon. Oude zinnen zonder `person_id` blijven persoononafhankelijk.
 
-De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de pilot 4.229/124.717 kaarten (3,4%) van een zin voorzien.
+De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 9.656/124.717 kaarten (7,7%) van een zin voorzien.
 
 ---
 
@@ -619,7 +619,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 230 tests
+### Vitest (unit tests) — 231 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -628,7 +628,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storage.test.ts` — 31 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, autoSpeakOnReveal, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
 - `src/cards.test.ts` — 11 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo, persoonsfiltering in cloze-modus, samenvoegen van curated/generated CSV)
-- `src/sentenceFrames.test.ts` — 9 tests (frame-parser, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, pilotdata)
+- `src/sentenceFrames.test.ts` — 10 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-50-pilotdata)
 - `src/data.test.ts` — 7 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
 - `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
@@ -726,7 +726,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
 ### Frame-gebaseerde zinnen uitbreiden
 
-1. Voeg een regel toe aan `public/content/sentence_frames.csv`; verplichte kolommen: `verb_id`, `infinitive`, `comp_es`, `comp_nl`, `nl_inf`, `nl_part`, `nl_aux_inf`, `nl_imp`, `nl_present`, `nl_past`, `nl_aux`, `nl_modal` (optioneel `notes`)
+1. Voeg een regel toe aan `public/content/sentence_frames.csv`; verplichte kolommen: `verb_id`, `infinitive`, `comp_es`, `comp_nl`, `nl_inf`, `nl_part`, `nl_aux_inf`, `nl_imp`, `nl_present`, `nl_past`, `nl_aux`, `nl_modal` (optioneel `notes`). Gebruik een ondeelbare Nederlandse infinitief in `nl_inf` (geen scheidbare werkwoorden als `afmaken` of `naar bed gaan`): de templates zetten `comp_nl` vóór de finite vorm, dus het scheidbare deel moet in `comp_nl` staan of je kiest een ondeelbaar synonym.
 2. De drie persoonskolommen bevatten zes `|`-gescheiden vormen in de volgorde yo, tú, él/ella, nosotros, vosotros, ellos/ellas
 3. Draai `npm run generate:sentences`; de generator overschrijft alléén `example_sentences.generated.csv`
 4. Draai `npm run audit` en `npm run audit:coverage`; de audit controleert onder meer `TENSE_PLANS`, hele-woord-cloze en afwezigheid van placeholders

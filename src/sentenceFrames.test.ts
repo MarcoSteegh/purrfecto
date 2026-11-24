@@ -62,10 +62,18 @@ const FRAME_CSV = readFileSync('public/content/sentence_frames.csv', 'utf-8');
 describe('parseFrames', () => {
   it('leest de echte frame-catalogus met Nederlandse principal parts', () => {
     const parsed = parseFrames(FRAME_CSV);
-    expect(parsed.size).toBe(20);
+    expect(parsed.size).toBe(50);
     expect(parsed.get(1)?.comp_es).toBe('español todos los días');
     expect(parsed.get(1)?.nl_present[0]).toBe('spreek');
     expect(parsed.get(9)?.nl_modal).toBe(true);
+  });
+
+  it('houdt Nederlandse infinitieven scheidbaar-vrij zodat de volgorde klopt', () => {
+    const parsed = parseFrames(FRAME_CSV);
+    const scheidbaar = [...parsed.values()].filter(
+      (f) => /\s/.test(f.nl_inf) && !f.nl_inf.startsWith('zich ')
+    );
+    expect(scheidbaar.map((f) => f.infinitive)).toEqual([]);
   });
 
   it('faalt duidelijk bij een ontbrekende kolom of onvolledige persoonsvormen', () => {
@@ -142,15 +150,18 @@ describe('generateSentences', () => {
 });
 
 describe('frame-gebaseerde pilotdata', () => {
-  it('levert de verwachte 3740 cloze-regels voor 20 werkwoorden', () => {
+  it('levert de verwachte 9350 cloze-regels voor de top-50 werkwoorden', () => {
     const parsed = parseFrames(FRAME_CSV);
     const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
     const pilotIds = new Set(parsed.keys());
     const pilotVerbs = verbs.filter((v) => pilotIds.has(v.id));
     const rows = generateSentences(parsed, pilotVerbs);
 
-    expect(pilotVerbs).toHaveLength(20);
-    expect(rows).toHaveLength(3740);
+    expect(pilotVerbs).toHaveLength(50);
+    expect(pilotVerbs.map((v) => v.frequency_rank).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 50 }, (_, i) => i + 1)
+    );
+    expect(rows).toHaveLength(9350);
     expect(new Set(rows.map((s) => s.family)).size).toBe(9);
   });
 });
