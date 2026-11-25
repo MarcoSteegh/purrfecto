@@ -13,7 +13,13 @@ import {
   STEM_CHANGE_RULES,
   TENSE_RULES,
 } from '../src/formalRules';
-import { ALL_PERSONS, Person } from '../src/types';
+import {
+  ALL_PERSONS,
+  Person,
+  STANDARD_TENSE_IDS,
+  TENSE_LEVELS,
+  TENSE_REGISTERS,
+} from '../src/types';
 import { checkGoldenForms, loadGoldenForms } from './goldenForms';
 import { MAX_PRECACHE_BYTES } from './precacheLimit';
 
@@ -49,6 +55,23 @@ check(
 check(
   Object.keys(TENSE_RULES).length === TENSES.length,
   `TENSE_RULES: aantal regels (${Object.keys(TENSE_RULES).length}) == aantal tijden (${TENSES.length})`
+);
+check(
+  TENSES.every((t) => TENSE_LEVELS.includes(t.level) && TENSE_REGISTERS.includes(t.register)),
+  'TENSES: alle tijden hebben een geldig ERK-niveau en register'
+);
+check(
+  TENSES.filter((t) => t.register === 'literair')
+    .map((t) => t.id)
+    .join(',') === '16,17,18,25,30,32,33',
+  'TENSES: literaire/archaïsche vormen zijn expliciet gelabeld'
+);
+check(
+  STANDARD_TENSE_IDS.every((id) => {
+    const tense = TENSES.find((t) => t.id === id);
+    return tense && !tense.is_pro_only && ['A1', 'A2', 'B1'].includes(tense.level);
+  }),
+  `TENSES: standaardset is A1–B1 en bevat geen PRO-tijden (${STANDARD_TENSE_IDS.length} tijden)`
 );
 check(Object.keys(STEM_CHANGE_RULES).length === 8, 'STEM_CHANGE_RULES: 8 stamveranderingstypes');
 

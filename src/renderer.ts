@@ -1,5 +1,5 @@
 import { dailyGoalTarget, sessionAccuracyPercent, state, type View } from './state';
-import { errorCategory, TENSES } from './data';
+import { errorCategory, tenseLabel, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
 import { Grade, APP_NAME, APP_VERSION, Verb, personEs } from './types';
@@ -550,13 +550,22 @@ function renderSettings(): string {
           ${group.tenses
             .map((t) => {
               const locked = t.is_pro_only && !state.settings.proOnly;
+              const levelAria =
+                t.register === 'algemeen'
+                  ? `niveau ${t.level}`
+                  : `niveau ${t.level}, ${t.register}`;
               return `
             <label for="set-tense-${t.id}" class="tense-option${locked ? ' locked' : ''}">
               <input type="checkbox" id="set-tense-${t.id}" data-tense="${t.id}"
                 ${state.settings.enabledTenseIds.includes(t.id) ? 'checked' : ''}
                 ${locked ? 'disabled' : ''}
-                aria-label="${t.name_es} (${t.name_nl})${t.is_pro_only ? ', geavanceerd' : ''}"/>
+                aria-label="${t.name_es} (${t.name_nl}), ${levelAria}${
+                  t.is_pro_only ? ', geavanceerd' : ''
+                }"/>
               ${t.name_es} <span class="muted">(${t.name_nl})</span>
+              <span class="level-badge level-${t.level.toLowerCase()}${
+                t.register === 'algemeen' ? '' : ` register-${t.register}`
+              }" title="${levelAria}">${tenseLabel(t)}</span>
               ${
                 t.is_pro_only
                   ? '<span class="pro-badge" title="Geavanceerde tijd — zet PRO aan om te gebruiken">PRO</span>'
@@ -579,9 +588,9 @@ function renderSettings(): string {
     }
 
     <h3>Tijden</h3>
-    <p class="muted">Kies de tijden waarmee je oefent. Tijden met een PRO-label vragen geavanceerde kennis.</p>
+    <p class="muted">Kies de tijden waarmee je oefent. De badge toont het ERK-niveau; "literair" markeert vormen die vooral in teksten voorkomen. De standaardset is de kleine A1–B1-kern.</p>
     <div class="tense-actions" role="group" aria-label="Tijden snel instellen">
-      <button type="button" data-tense-preset="recommended">Aanbevolen</button>
+      <button type="button" data-tense-preset="recommended">Standaard A1–B1</button>
       <button type="button" data-tense-preset="all">Alles aan</button>
       <button type="button" data-tense-preset="none">Alles uit</button>
     </div>

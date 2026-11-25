@@ -140,6 +140,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Tegenwoordige tijd',
     sort_order: 1,
     is_pro_only: false,
+    level: 'A1',
+    register: 'algemeen',
   },
   {
     id: 2,
@@ -148,6 +150,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Onvoltooid verleden tijd',
     sort_order: 2,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   {
     id: 3,
@@ -156,6 +160,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Imperfectum',
     sort_order: 3,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   {
     id: 4,
@@ -164,6 +170,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Toekomende tijd',
     sort_order: 4,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   {
     id: 5,
@@ -172,6 +180,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voorwaardelijke wijs',
     sort_order: 5,
     is_pro_only: false,
+    level: 'B1',
+    register: 'algemeen',
   },
   {
     id: 6,
@@ -180,6 +190,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs (tegenwoordig)',
     sort_order: 6,
     is_pro_only: false,
+    level: 'B1',
+    register: 'algemeen',
   },
   {
     id: 7,
@@ -188,6 +200,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs (verleden)',
     sort_order: 7,
     is_pro_only: true,
+    level: 'B1',
+    register: 'algemeen',
   },
   {
     id: 8,
@@ -196,6 +210,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Gebiedende wijs',
     sort_order: 8,
     is_pro_only: false,
+    level: 'A1',
+    register: 'algemeen',
   },
   {
     id: 9,
@@ -204,6 +220,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voltooid tegenwoordige tijd',
     sort_order: 9,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   {
     id: 10,
@@ -212,6 +230,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voltooid verleden tijd',
     sort_order: 10,
     is_pro_only: false,
+    level: 'B1',
+    register: 'algemeen',
   },
   {
     id: 11,
@@ -220,6 +240,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voltooid toekomende tijd',
     sort_order: 11,
     is_pro_only: false,
+    level: 'B1',
+    register: 'algemeen',
   },
   {
     id: 12,
@@ -228,6 +250,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voltooid voorwaardelijke tijd',
     sort_order: 12,
     is_pro_only: false,
+    level: 'B2',
+    register: 'algemeen',
   },
   {
     id: 13,
@@ -236,6 +260,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs voltooid tegenwoordige tijd',
     sort_order: 13,
     is_pro_only: false,
+    level: 'B2',
+    register: 'algemeen',
   },
   {
     id: 14,
@@ -244,6 +270,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs voltooid verleden tijd (-ra)',
     sort_order: 14,
     is_pro_only: true,
+    level: 'B2',
+    register: 'algemeen',
   },
   {
     id: 15,
@@ -252,6 +280,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Gebiedende wijs ontkennend',
     sort_order: 15,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   {
     id: 16,
@@ -260,6 +290,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs toekomende tijd',
     sort_order: 16,
     is_pro_only: true,
+    level: 'C2',
+    register: 'literair',
   },
   // ── C1-C2 tijden ──
   {
@@ -269,6 +301,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs onvoltooid verleden (-se)',
     sort_order: 17,
     is_pro_only: true,
+    level: 'C1',
+    register: 'literair',
   },
   {
     id: 18,
@@ -277,6 +311,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs voltooid verleden tijd (-se)',
     sort_order: 18,
     is_pro_only: true,
+    level: 'C2',
+    register: 'literair',
   },
   {
     id: 19,
@@ -285,6 +321,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Tegenwoordige tijd (progressief)',
     sort_order: 19,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   {
     id: 20,
@@ -293,6 +331,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Onvoltooid verleden tijd (progressief)',
     sort_order: 20,
     is_pro_only: false,
+    level: 'B1',
+    register: 'algemeen',
   },
   {
     id: 21,
@@ -301,6 +341,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Toekomende tijd (progressief)',
     sort_order: 21,
     is_pro_only: true,
+    level: 'B2',
+    register: 'formeel',
   },
   {
     id: 22,
@@ -309,6 +351,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voorwaardelijke wijs (progressief)',
     sort_order: 22,
     is_pro_only: true,
+    level: 'B2',
+    register: 'formeel',
   },
   {
     id: 23,
@@ -317,6 +361,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs tegenwoordige tijd (progressief)',
     sort_order: 23,
     is_pro_only: true,
+    level: 'C1',
+    register: 'formeel',
   },
   {
     id: 24,
@@ -325,6 +371,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs onvoltooid verleden (progressief, -ra)',
     sort_order: 24,
     is_pro_only: true,
+    level: 'C1',
+    register: 'formeel',
   },
   {
     id: 25,
@@ -333,6 +381,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voltooid verleden tijd (anterior)',
     sort_order: 25,
     is_pro_only: true,
+    level: 'C2',
+    register: 'literair',
   },
   {
     id: 26,
@@ -341,6 +391,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voltooid toekomende tijd (progressief)',
     sort_order: 26,
     is_pro_only: true,
+    level: 'C1',
+    register: 'formeel',
   },
   // ── Gerundio (onpersoonlijke vorm) ──
   {
@@ -350,6 +402,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Onvoltooid deelwoord (-ando/-iendo)',
     sort_order: 27,
     is_pro_only: false,
+    level: 'B1',
+    register: 'algemeen',
   },
   // ── Imperativo con pronombre ──
   {
@@ -359,6 +413,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Gebiedende wijs bevestigend met pronomen (háblame)',
     sort_order: 28,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   {
     id: 29,
@@ -367,6 +423,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Gebiedende wijs ontkennend met pronomen (no me hables)',
     sort_order: 29,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
   // ── Ontbrekende C1-C2-tijden ──
   {
@@ -376,6 +434,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs voltooid toekomende tijd',
     sort_order: 30,
     is_pro_only: true,
+    level: 'C2',
+    register: 'literair',
   },
   {
     id: 31,
@@ -384,6 +444,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Voltooid voorwaardelijke tijd (progressief)',
     sort_order: 31,
     is_pro_only: true,
+    level: 'C1',
+    register: 'formeel',
   },
   {
     id: 32,
@@ -392,6 +454,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs onvoltooid verleden (progressief, -se)',
     sort_order: 32,
     is_pro_only: true,
+    level: 'C2',
+    register: 'literair',
   },
   {
     id: 33,
@@ -400,6 +464,8 @@ export const TENSES: Tense[] = [
     name_nl: 'Aanvoegende wijs voltooid verleden (progressief, -se)',
     sort_order: 33,
     is_pro_only: true,
+    level: 'C2',
+    register: 'literair',
   },
   {
     id: 34,
@@ -408,8 +474,15 @@ export const TENSES: Tense[] = [
     name_nl: 'Toekomende tijd (ir + infinitief)',
     sort_order: 34,
     is_pro_only: false,
+    level: 'A2',
+    register: 'algemeen',
   },
 ];
+
+/** Korte didactische badge, bijvoorbeeld "B1" of "C2 · literair". */
+export function tenseLabel(tense: Tense): string {
+  return tense.register === 'algemeen' ? tense.level : `${tense.level} · ${tense.register}`;
+}
 
 /** Parse example sentences CSV into a map: verb_id -> ExampleSentence[]. */
 export function parseSentences(text: string): Map<number, ExampleSentence[]> {

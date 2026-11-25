@@ -62,7 +62,7 @@ const FRAME_CSV = readFileSync('public/content/sentence_frames.csv', 'utf-8');
 describe('parseFrames', () => {
   it('leest de echte frame-catalogus met Nederlandse principal parts', () => {
     const parsed = parseFrames(FRAME_CSV);
-    expect(parsed.size).toBe(100);
+    expect(parsed.size).toBe(300);
     expect(parsed.get(1)?.comp_es).toBe('español todos los días');
     expect(parsed.get(1)?.nl_present[0]).toBe('spreek');
     expect(parsed.get(9)?.nl_modal).toBe(true);
@@ -150,18 +150,18 @@ describe('generateSentences', () => {
 });
 
 describe('frame-gebaseerde pilotdata', () => {
-  it('levert de verwachte 18700 cloze-regels voor de top-100 werkwoorden', () => {
+  it('levert de verwachte 56100 cloze-regels voor de top-300 werkwoorden', () => {
     const parsed = parseFrames(FRAME_CSV);
     const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
     const pilotIds = new Set(parsed.keys());
     const pilotVerbs = verbs.filter((v) => pilotIds.has(v.id));
     const rows = generateSentences(parsed, pilotVerbs);
 
-    expect(pilotVerbs).toHaveLength(100);
+    expect(pilotVerbs).toHaveLength(300);
     expect(pilotVerbs.map((v) => v.frequency_rank).sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 100 }, (_, i) => i + 1)
+      Array.from({ length: 300 }, (_, i) => i + 1)
     );
-    expect(rows).toHaveLength(18700);
+    expect(rows).toHaveLength(56100);
     expect(new Set(rows.map((s) => s.family)).size).toBe(9);
   });
 
@@ -182,6 +182,21 @@ describe('frame-gebaseerde pilotdata', () => {
       [70, 9, 'Ik heb met prijsverhogingen gedreigd.'],
       [74, 9, 'Ik heb het licht gedoofd.'],
       [102, 4, 'Ik ga er een beetje zout in doen.'],
+      [126, 4, 'Ik ga warm bij de kachel worden.'],
+      [126, 9, 'Ik ben warm bij de kachel geworden.'],
+      [145, 4, 'Ik ga mijn tanden borstelen.'],
+      [192, 4, 'Ik ga bij de groep passen.'],
+      [212, 9, 'Ik heb de schuld aan mijn broer gegeven.'],
+      [222, 4, 'Ik ga mijn leven aan de muziek wijden.'],
+      [223, 9, 'Ik heb mijn tijd aan het project gewijd.'],
+      [242, 4, 'Ik ga de fout ongedaan maken.'],
+      [250, 9, 'Ik heb het boek geretourneerd.'],
+      [254, 4, 'Ik ga een poster ontwerpen.'],
+      [272, 9, 'Ik ben op de bank gelegen.'],
+      [273, 4, 'Ik ga de kinderen onderwijzen.'],
+      [293, 9, 'Ik heb de klanten bedrogen.'],
+      [297, 4, 'Ik ga door de verkoop rijk worden.'],
+      [298, 9, 'Ik heb de weg getoond.'],
     ];
     for (const [verbId, tenseId, sentenceNl] of expected) {
       expect(

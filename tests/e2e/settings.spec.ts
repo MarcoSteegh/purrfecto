@@ -76,12 +76,12 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await closeSettingsAndReturn(page);
   });
 
-  test('snelknoppen Aanbevolen / Alles aan / Alles uit werken', async ({ page }) => {
+  test('snelknoppen Standaard A1–B1 / Alles aan / Alles uit werken', async ({ page }) => {
     // Elke preset bouwt alle kaarten opnieuw; onder suite-belasting duurt dat langer.
     test.setTimeout(60_000);
     await openSettings(page);
 
-    // Startpositie = aanbevolen (de 9 basis-tijden, geen PRO-tijden).
+    // Startpositie = standaard A1–B1 (de 9 basis-tijden, geen PRO-tijden).
     await expect(page.locator('#set-tense-1')).toBeChecked();
     await expect(page.locator('#set-tense-2')).toBeChecked();
     await expect(page.locator('#set-tense-3')).toBeChecked();
@@ -102,7 +102,7 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await expect(page.locator('#set-tense-7')).toBeDisabled();
     await expect(page.locator('#set-tense-7')).not.toBeChecked();
 
-    await page.getByRole('button', { name: 'Aanbevolen' }).click();
+    await page.getByRole('button', { name: 'Standaard A1–B1' }).click();
     await expect(page.locator('[data-tense]:checked')).toHaveCount(9, { timeout: 30_000 });
     await expect(page.locator('#set-tense-1')).toBeChecked();
     await expect(page.locator('#set-tense-2')).toBeChecked();
@@ -114,6 +114,26 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     await page.reload();
     await openSettings(page);
     await expect(page.locator('[data-tense]:checked')).toHaveCount(9, { timeout: 30_000 });
+    await closeSettingsAndReturn(page);
+  });
+
+  test('tijden tonen ERK-niveau en literair register', async ({ page }) => {
+    await openSettings(page);
+
+    await expect(page.locator('label[for="set-tense-1"] .level-badge')).toHaveText('A1');
+    await expect(page.locator('label[for="set-tense-6"] .level-badge')).toHaveText('B1');
+    await expect(page.locator('label[for="set-tense-25"] .level-badge')).toHaveText(
+      'C2 · literair'
+    );
+    await expect(page.locator('label[for="set-tense-25"] .level-badge')).toHaveAttribute(
+      'title',
+      'niveau C2, literair'
+    );
+    await expect(page.locator('#set-tense-25')).toHaveAttribute(
+      'aria-label',
+      /niveau C2, literair, geavanceerd/
+    );
+
     await closeSettingsAndReturn(page);
   });
 

@@ -42,6 +42,12 @@ export interface Verb {
   is_pro: boolean;
 }
 
+export type TenseLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type TenseRegister = 'algemeen' | 'formeel' | 'literair';
+
+export const TENSE_LEVELS: readonly TenseLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export const TENSE_REGISTERS: readonly TenseRegister[] = ['algemeen', 'formeel', 'literair'];
+
 export interface Tense {
   id: number;
   mood: string;
@@ -49,7 +55,14 @@ export interface Tense {
   name_nl: string;
   sort_order: number;
   is_pro_only: boolean;
+  /** ERK-niveau; maakt van de tijdkeuze een leerlijn in plaats van een lange lijst. */
+  level: TenseLevel;
+  /** 'literair' markeert archaïsche/formele vormen die vooral in teksten voorkomen. */
+  register: TenseRegister;
 }
+
+/** De kleine kernset die als standaard wordt aangeboden (A1–B1, geen PRO-tijden). */
+export const STANDARD_TENSE_IDS: readonly number[] = [1, 2, 3, 4, 5, 6, 8, 9, 34];
 
 /** Herkomst van een voorbeeldzin: handmatig of gegenereerd uit een frame. */
 export type SentenceOrigin = 'curated' | 'generated';
@@ -167,11 +180,11 @@ export interface UserSettings {
 export type QueueFilter = 'due' | 'all' | 'hard' | 'hardest';
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  // Presente, Pretérito indefinido/imperfecto, Futuro, Condicional,
-  // subjuntivo presente, imperativo afirmativo, pretérito perfecto en
-  // futuro próximo (ir + infinitief).
-  // Dit zijn allemaal niet-PRO-tijden; bestaande gebruikers houden hun eigen keuze.
-  enabledTenseIds: [1, 2, 3, 4, 5, 6, 8, 9, 34],
+  // De kernset A1–B1 (Presente, Pretérito indefinido/imperfecto, Futuro,
+  // Condicional, subjuntivo presente, imperativo afirmativo, pretérito
+  // perfecto en futuro próximo). Allemaal niet-PRO; bestaande gebruikers
+  // houden hun eigen keuze.
+  enabledTenseIds: [...STANDARD_TENSE_IDS],
   includeReflexive: true,
   proOnly: false,
   dailyGoal: 10,

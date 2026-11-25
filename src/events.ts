@@ -1,9 +1,9 @@
 import { state, type View } from './state';
 import {
   APP_NAME,
-  DEFAULT_SETTINGS,
   Grade,
   QueueFilter,
+  STANDARD_TENSE_IDS,
   isListeningMode,
   normalizePracticeMode,
   type SpeechVoiceChoice,
@@ -336,7 +336,7 @@ function bindDelegatedEvents(): void {
           } else if (preset === 'none') {
             settings.enabledTenseIds = [];
           } else {
-            settings.enabledTenseIds = [...DEFAULT_SETTINGS.enabledTenseIds];
+            settings.enabledTenseIds = [...STANDARD_TENSE_IDS];
           }
         },
         { rebuildCards: true }

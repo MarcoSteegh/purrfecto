@@ -66,6 +66,8 @@ function makeCard(key: string): Card {
       name_nl: 'Tegenwoordige tijd',
       sort_order: 1,
       is_pro_only: false,
+      level: 'A1',
+      register: 'algemeen',
     },
     person: Person.Yo,
     form: 'hablo',

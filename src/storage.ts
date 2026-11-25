@@ -469,7 +469,16 @@ function makeSrCard(raw: Record<string, unknown>): Card {
       frequency_rank: 9999,
       is_pro: false,
     },
-    tense: { id: 0, mood: '', name_es: '', name_nl: '', sort_order: 0, is_pro_only: false },
+    tense: {
+      id: 0,
+      mood: '',
+      name_es: '',
+      name_nl: '',
+      sort_order: 0,
+      is_pro_only: false,
+      level: 'A1',
+      register: 'algemeen',
+    },
     person:
       personFromKey >= 1 && personFromKey <= 6
         ? (personFromKey as Card['person'])

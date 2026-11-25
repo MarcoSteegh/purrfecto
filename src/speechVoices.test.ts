@@ -32,6 +32,23 @@ describe('speechVoices', () => {
     expect(resolveVoice([], { kind: 'auto' })).toBeNull();
   });
 
+  it('geeft bij auto zonder enige Spaanse stem null door aan espeak-ng (regressie)', () => {
+    // Vroeger viel auto terug op voices[0], waardoor een Engelse Windows-stem
+    // Spaanse vormen uitsprak ("yo hablo" met Engelse fonetiek).
+    expect(resolveVoice([voices[4]], { kind: 'auto' })).toBeNull();
+    expect(
+      resolveVoice(
+        [
+          { name: 'Microsoft David', lang: 'en-US' },
+          { name: 'Microsoft Colette', lang: 'nl-NL' },
+        ],
+        { kind: 'auto' }
+      )
+    ).toBeNull();
+    // Een es-MX-stem is wél Spaans en blijft bruikbaar.
+    expect(resolveVoice([voices[4], voices[3]], { kind: 'auto' })).toEqual(voices[3]);
+  });
+
   it('kiest exact de opgeslagen naam + taal en valt terug als die verdwijnt', () => {
     const constChoice = { kind: 'named' as const, name: 'Microsoft Helvia', lang: 'es-ES' };
     expect(resolveVoice(voices, constChoice)).toEqual(voices[2]);

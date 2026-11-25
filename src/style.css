@@ -345,6 +345,27 @@ main {
   padding: 0.05rem 0.3rem;
   white-space: nowrap;
 }
+.level-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  white-space: nowrap;
+}
+.level-badge.level-b2 {
+  color: var(--text);
+}
+.level-badge.level-c1,
+.level-badge.level-c2,
+.level-badge.register-literair {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
 
 .statgrid {
   display: grid;

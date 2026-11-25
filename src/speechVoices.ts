@@ -42,8 +42,11 @@ export function spanishVoices<T extends VoiceOption>(voices: readonly T[]): T[] 
 
 /**
  * Resolve de opgeslagen keuze tegen de stemmen die de browser nú aanbiedt.
- * Een verdwenen stem geeft `null`, zodat de app stilzwijgend naar espeak-ng
- * teruggaat in plaats van te zwijgen of een willekeurige stem te pakken.
+ * `auto` kiest de eerste es-ES-stem (in browservolgorde), anders de eerste
+ * andere Spaanse stem. Een verdwenen stem — of géén Spaanse stem beschikbaar —
+ * geeft `null`, zodat de app naar espeak-ng
+ * teruggaat in plaats van Spaans door een Engelse/Nederlandse stem te laten
+ * voorlezen.
  */
 export function resolveVoice<T extends VoiceOption>(
   voices: readonly T[],
@@ -53,7 +56,11 @@ export function resolveVoice<T extends VoiceOption>(
   if (choice.kind === 'named') {
     return voices.find((voice) => voiceKey(voice) === voiceKey(choice)) ?? null;
   }
-  return voices.find((voice) => voice.lang.toLowerCase() === 'es-es') ?? voices[0] ?? null;
+  return (
+    voices.find((voice) => voice.lang.toLowerCase() === 'es-es') ??
+    voices.find((voice) => isSpanishVoice(voice)) ??
+    null
+  );
 }
 
 /** Valideer opgeslagen/ingevoerde keuzes; corrupt of te lang wordt `auto`. */

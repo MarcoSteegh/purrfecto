@@ -124,7 +124,7 @@ src/
 Buiten `src/`:
 
 ```
-scripts/audit.ts      # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (37 checks)
+scripts/audit.ts      # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (40 checks)
 scripts/audit-storage.ts # Worst-case footprint en opslag-acceptatiecriteria (5 checks)
 scripts/coverage-analysis.ts # Zin-/clozedekking per tijd over alle 34 tijden
 scripts/generateSentences.ts # CSV-export van de frame-generator
@@ -193,13 +193,17 @@ interface Verb {
 ```typescript
 interface Tense {
   id: number;
-  mood: string;              // indicativo, subjuntivo, imperativo
+  mood: string;              // indicativo, subjuntivo, imperativo, gerundio
   name_es: string;           // Spaanse naam
   name_nl: string;           // Nederlandse naam
   sort_order: number;
   is_pro_only: boolean;
+  level: TenseLevel;         // A1 | A2 | B1 | B2 | C1 | C2
+  register: TenseRegister;   // algemeen | formeel | literair
 }
 ```
+
+`level` en `register` maken van de tijdkeuze een leerlijn. `tenseLabel()` levert de korte badge (`B1`, `C2 · literair`); `is_pro_only` blijft de harde PRO-gate en is niet gelijk aan niveau — zo is het `-ra`-imperfectum (id 7) bijvoorbeeld B1 maar toch PRO-only in de app. De literair gelabelde tijden zijn 16, 17, 18, 25, 30, 32 en 33: subjuntivo futuro(-perfecto), pretérito anterior en de `-se`-vormen. `STANDARD_TENSE_IDS` (`src/types.ts`) bevat de negen A1–B1-kerntijden en is de enige bron voor zowel `DEFAULT_SETTINGS` als de knop *Standaard A1–B1*. Dit is een preset, geen nieuwe instelling: `STORAGE_VERSION` blijft 4 en bestaande gebruikers houden hun keuze.
 
 ### Card
 ```typescript
@@ -253,7 +257,7 @@ interface UserSettings {
 ```typescript
 export const APP_NAME = 'Purrfecto';
 export const APP_VERSION = '0.4.0';
-export const STORAGE_VERSION = 2;
+export const STORAGE_VERSION = 4;
 ```
 
 ---
@@ -356,11 +360,11 @@ De handmatige zinnen in `example_sentences.csv` (364 regels) dekken 2,5% van de 
 
 De koppeling ligt centraal in `TENSE_PLANS`: tijd-id → familie → Nederlandse template. De Spaanse vorm komt altijd uit `ConjugationEngine`, inclusief de clitica van reflexieve en pronominale werkwoorden. Daardoor is de cloze-match betrouwbaar ook bij meerdere woorden (`voy a hablar`) en bij vormen met een pronomen (`háblame`).
 
-`public/content/sentence_frames.csv` bevat frames voor de 100 frequentste werkwoorden; `scripts/generateSentences.ts` (`npm run generate:sentences`) schrijft 18.700 regels naar het aparte `example_sentences.generated.csv`. De loader in `cards.ts` voegt beide bestanden samen; `pickSentence()` filtert op `person_id` en valt in cloze-modus alleen terug op een gewone zin, nooit op een cloze-zin van een andere persoon. Oude zinnen zonder `person_id` blijven persoononafhankelijk.
+`public/content/sentence_frames.csv` bevat frames voor de 300 frequentste werkwoorden; `scripts/generateSentences.ts` (`npm run generate:sentences`) schrijft 56.100 regels naar het aparte `example_sentences.generated.csv`. De loader in `cards.ts` voegt beide bestanden samen; `pickSentence()` filtert op `person_id` en valt in cloze-modus alleen terug op een gewone zin, nooit op een cloze-zin van een andere persoon. Oude zinnen zonder `person_id` blijven persoononafhankelijk.
 
-De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 18.707/124.717 kaarten (15,0%) van een zin voorzien.
+De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 56.107/124.717 kaarten (45,0%) van een zin voorzien.
 
-De gegenereerde CSV is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (4 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 13 entries, 3047,20 KiB).
+De gegenereerde CSV (6,12 MiB) is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (8 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 18 entries, 7989,53 KiB).
 
 ---
 
@@ -496,7 +500,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ### Schema-migratie
 
-- `STORAGE_VERSION` in `types.ts` (momenteel 2)
+- `STORAGE_VERSION` in `types.ts` (momenteel 4)
 - v1 (volledige kaarten) → v2 (SR-state only) bij eerste load na update; de v1-detectie kijkt naar het eerste geldige object, zodat één defect element de migratie niet blokkeert
 - v2 → IndexedDB-primair: `loadCardsWithFallback()` leest localStorage én de oude IDB-backup, voegt ze met `mergeCardMaps()` samen op basis van voortgang en schrijft kaarten, settings en `meta.primaryMigrationDone` in één transactie (`writeFullSnapshot()`)
 - Alleen als IndexedDB onbereikbaar is, blijft de app op de localStorage-cache terugvallen (`mode: 'localstorage'` in de diagnose). `isFallbackStorage()` is het product-veilige signaal daarvoor: het is pas waar ná een echte controle, zodat er tijdens het laden geen valse waarschuwing verschijnt
@@ -576,7 +580,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `render()` genereert HTML via template strings en zet `app.innerHTML`
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
-- `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, PRO-badges op geavanceerde tijden en snelknoppen `data-tense-preset` (*Aanbevolen*, *Alles aan*, *Alles uit*). De acties onderaan staan in `.settings-actions` (flex, `gap: 0.5rem`) zodat afgebroken knoppen niet tegen elkaar aan plakken.
+- `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets, ERK-niveau-badges (`B1`, `C2 · literair`) en PRO-badges op geavanceerde tijden, met snelknoppen `data-tense-preset` (*Standaard A1–B1*, *Alles aan*, *Alles uit*). De acties onderaan staan in `.settings-actions` (flex, `gap: 0.5rem`) zodat afgebroken knoppen niet tegen elkaar aan plakken.
 - `renderStats()` — statistieken + activiteitstrends (14 dagen, 7-dagssamenvatting) + moeilijkste kaarten/werkwoorden + foutanalyse per categorie + lokale inzichten, allemaal met `Oefen`-knoppen (`data-practice-card`, `data-practice-verb`, `data-practice-category`). Categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export. De tekstwaarde van "laatste sessie" heeft `.stat-text` (kleinere, wrapbare tekst) zodat hij niet buiten het kaartje loopt.
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia; zoekbalk voor naslag per werkwoord met detailweergave van alle tijden/personen via `lookup.ts`
 - `renderAbout()` — Over-pagina (versie, taalvariant-uitleg "peninsulair Spaans", auteur, licentie, credits, technologie)
@@ -592,7 +596,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `bindEvents()` — wrapper die beide aanroept
 - Keydown handlers: Spatie (toon antwoord), 1-4 (grading), A (audio), Escape (onthullen)
 - Auto-uitspraak: bij elke onthulling (reveal-knop, Spatie, Escape, of het indienen van een getypt/cloze-antwoord — ook bij een correct cloze-antwoord) spreekt de gedeelde helper `speakRevealedAnswer()` in `src/revealSpeech.ts` persoon + correcte vorm uit als `audioEnabled` én `autoSpeakOnReveal` aan staan. `personEs()` staat in `types.ts` (en wordt door `renderer.ts` opnieuw geëxporteerd), zodat audio- en rendercode dezelfde persoonsnamen gebruiken. Standaard staat de schakelaar aan; screenreader-gebruikers horen de vorm daardoor mogelijk twee keer en kunnen hem in Instellingen → Audio uitzetten.
-- Stemkeuze: `src/speechVoices.ts` levert de unieke Spaanse stemmen (`es-ES` eerst), resolveert `auto`/`fallback`/`named` en valideert opgeslagen keuzes (`normalizeVoiceChoice`). `src/audio.ts` gebruikt `state.settings.speechVoice` bij elke uitspraak; een verdwenen stem geeft `null` en dus espeak-ng. Instellingen → Audio toont de lijst met een voorbeeldknop; de keuze wordt als `{ kind: 'named', name, lang }` opgeslagen (nooit als index), met `STORAGE_VERSION = 4`. `voiceschanged` tekent de stemlijst opnieuw.
+- Stemkeuze: `src/speechVoices.ts` levert de unieke Spaanse stemmen (`es-ES` eerst), resolveert `auto`/`fallback`/`named` en valideert opgeslagen keuzes (`normalizeVoiceChoice`). `src/audio.ts` gebruikt `state.settings.speechVoice` bij elke uitspraak; een verdwenen stem — of het ontbreken van élke Spaanse stem — geeft `null` en dus espeak-ng, nooit een niet-Spaanse systeemstem. Instellingen → Audio toont de lijst met een voorbeeldknop; de keuze wordt als `{ kind: 'named', name, lang }` opgeslagen (nooit als index), met `STORAGE_VERSION = 4`. `voiceschanged` tekent de stemlijst opnieuw.
 - Luistermodi: `practiceMode` is een enum (`reveal`, `type`, `listen`, `dictate`) in plaats van de oude `typingMode`-boolean; `normalizePracticeMode()` migreert `true` → `type` en `false` → `reveal`. `src/listenSpeech.ts` bouwt de opdrachttekst (`personEs` + infinitief, of `gerundio`) en spreekt die bij elke nieuwe kaart automatisch uit via `nextCard()`. De herhaalknop `#btn-repeat` en toets L gebruiken `speakCardPrompt(true)`: een bewuste actie werkt ook als Uitspraak uit staat, maar alleen in een luistermodus. Cloze-kaarten met een zin worden vóór het onthullen niet uitgesproken (de zin bevat het antwoord). De screenreader-aankondiging noemt in luistermodus geen infinitief; met `listenSubtitles` (standaard aan) toont de kaart de opdracht als ondertitel, nooit het antwoord. Na het onthullen gebruiken alle modi dezelfde `speakRevealedAnswer()` en gradatieknoppen.
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst. Meerdere werkwoorden mogen dezelfde Nederlandse vertaling hebben (synoniemen); ze worden dan op unieke `frequency_rank` gesorteerd en bij gelijke score alfabetisch op infinitief. Resultaten zijn gesplitst in **Exact** (naam- en vertaaltreffers, inclusief prefix en betekenisvolle infinitief-substrings) en **Zoals …** (losse vertaal-substrings); bij alleen één groep vervallen de koppen. `searchVerbsDetailed()` levert de gesplitste lijst, `searchVerbs()` de vlakke lijst. In de listbox zijn de groepen echte `role="group"`-elementen met `aria-label`; de zichtbare koppen zijn `aria-hidden` zodat ze niet dubbel worden voorgelezen.
@@ -633,7 +637,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 706 tests
+### Vitest (unit tests) — 711 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -642,8 +646,8 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storage.test.ts` — 31 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, autoSpeakOnReveal, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
 - `src/cards.test.ts` — 11 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo, persoonsfiltering in cloze-modus, samenvoegen van curated/generated CSV)
-- `src/sentenceFrames.test.ts` — 11 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-100-data, Nederlandse volgorde in toekomst/perfect)
-- `src/data.test.ts` — 7 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`)
+- `src/sentenceFrames.test.ts` — 11 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-300-data, vierentwintig Nederlandse volgordes in toekomst/perfect)
+- `src/data.test.ts` — 11 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`, ERK-niveau/register van tijden, literaire labels, standaardset, korte badges)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
 - `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
 - `src/activeTime.test.ts` — 8 tests (tellen pas na eerste interactie, idle-drempel, herstart zonder pauze, cap op grote sprong, stoppen, dagelijkse aggregatie, pauzeren bij navigatie en formattering)
@@ -692,10 +696,10 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 706 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 711 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 69 tests)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 70 tests)
 
 `npm ci` faalt als `package-lock.json` niet meer overeenkomt met `package.json`; dat is de lockfile-consistentiecheck. `.github/dependabot.yml` stelt wekelijkse PR's in voor npm-packages (één gegroepeerde PR) en GitHub Actions; die PR's doorlopen dezelfde CI. Voor `typescript` geldt een expliciete range `>=5.6.0 <6.0.0` in zowel `package.json` als de lockfile-root, en een `ignore`-regel voor `version-update:semver-major`: `@typescript-eslint` 8.x ondersteunt alleen TypeScript `<6.1.0`, dus een major naar TS 7 laat `npm ci` falen met `ERESOLVE`. `src/toolchain.test.ts` bewaakt alle drie.
 

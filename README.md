@@ -12,15 +12,15 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
 - 🇪🇸 **Peninsulair Spaans (Spanje)** — inclusief vosotros, geen vos/ustedes; ontworpen voor Spaans zoals in Spanje gesproken wordt, niet Latijns-Amerikaans
-- 📚 **34 tijden** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, futuro próximo (`ir + infinitief`), subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; standaard staan de 9 basis-tijden aan, C1-C2-tijden zijn PRO-only en blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
+- 📚 **34 tijden met leerlijn** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, futuro próximo (`ir + infinitief`), subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; elke tijd toont een ERK-badge (A1–C2) en literaire/archaïsche vormen zijn expliciet gelabeld. Standaard staan de 9 A1–B1-kerntijden aan; C1/C2 en literaire tijden blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
 - 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, L voor de luisteropdracht herhalen, Escape voor onthullen
-- ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Aanbevolen* (9 basis-tijden), *Alles aan* en *Alles uit*; PRO-badges markeren geavanceerde tijden
+- ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Standaard A1–B1* (9 kerntijden), *Alles aan* en *Alles uit*; niveau-badges tonen de leerlijn en PRO-badges markeren geavanceerde tijden
 - 🔊 **Automatische uitspraak** — de correcte vorm klinkt automatisch bij het onthullen van een antwoord (instelbaar onder Instellingen → Audio)
 - ⌨️ **Typing-modus** — type het antwoord, met "bijna goed"-feedback via Levenshtein-afstand (accenten zijn optioneel, maar `ñ` en `ü` blijven aparte letters)
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
-- 🔊 **Uitspraak** — kies zelf een Spaanse Web Speech-stem (naam + taal opgeslagen) of de ingebouwde espeak-ng-fallback; "Automatisch" pakt es-ES als die er is, en een verdwenen stem valt terug op de fallback. Zie Instellingen → Audio, met voorbeeldknop
+- 🔊 **Uitspraak** — kies zelf een Spaanse Web Speech-stem (naam + taal opgeslagen) of de ingebouwde espeak-ng-fallback; "Automatisch" pakt es-ES (of een andere Spaanse stem) als die er is; zonder Spaanse stem of bij een verdwenen keuze volgt espeak-ng. Zie Instellingen → Audio, met voorbeeldknop
 - 🎧 **Luistermodus en dictee** — de opdracht ("él/ella hablar") wordt automatisch uitgesproken; de tekst verschijnt pas na het onthullen, tenzij je ondertiteling aanzet. Herhaal met de knop of toets L. Bij dictee typ je wat je hoorde; accenten blijven optioneel
 - 🌙 **Donkere modus** — systeem/vaste lichte/donkere thema
 - 🇪🇸 **Peninsulair Spaans** — met vosotros, zonder vos/ustedes; uitleg op de Over-pagina
@@ -31,7 +31,7 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🔒 **Lokale inzichten** — tijd tot eerste kaart, sessies en view-bezoeken blijven op je apparaat en gaan alléén mee via de stats-export
 - 🔍 **Wachtrij-filter** — alle kaarten die aan de beurt zijn, alle kaarten (review all), moeilijke kaarten, moeilijkste kaarten (laagste nauwkeurigheid)
 - 🔎 **Gesorteerde zoekresultaten** — de werkwoordzoeker splitst treffers in **Exact** en **Zoals …** (losse vertaal-substrings)
-- 📖 **Voorbeeldzinnen** — 364 handmatige context-zinnen (101 werkwoorden) plus 18.700 frame-gegenereerde cloze-zinnen voor de 100 frequentste werkwoorden (alle 34 tijden, 9 frame-families); in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
+- 📖 **Voorbeeldzinnen** — 364 handmatige context-zinnen (102 werkwoorden) plus 56.100 frame-gegenereerde cloze-zinnen voor de 300 frequentste werkwoorden (alle 34 tijden, 9 frame-families, 45,0% van alle kaarten); in cloze-modus wordt de vervoegde vorm vervangen door ____ en direct om invoer gevraagd
 - 🐱 **Kat-mascotte** — visuele feedback bij lege state, sessie klaar, fout/correct
 - 🛡️ **Error boundaries** — nette foutmelding bij onverwachte fouten
 - 📶 **Offline-indicatie** — banner wanneer je offline bent
@@ -69,8 +69,8 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (706 tests, waaronder 451 conjugatie-engine cases) |
-| `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (37 checks) |
+| `npm run test` | Draai Vitest unit tests (711 tests, waaronder 451 conjugatie-engine cases) |
+| `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (40 checks) |
 | `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd over alle 34 tijden |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run generate:sentences` | Genereer `example_sentences.generated.csv` uit `sentence_frames.csv` |
@@ -85,11 +85,11 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (706 tests, inclusief 451 engine-cases)
-npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (37 checks)
+npm run test              # Vitest unit tests (711 tests, inclusief 451 engine-cases)
+npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (40 checks)
 npm run audit:coverage    # Zin-/clozedekking per tijd (alle 34 tijden)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
-npm run e2e               # Playwright end-to-end tests (69 tests)
+npm run e2e               # Playwright end-to-end tests (70 tests)
 ```
 
 ## Projectstructuur
@@ -100,8 +100,8 @@ conjugato-web/
 │   ├── content/
 │   │   ├── verbs_new.csv              # 667 werkwoorden (id, infinitive, translation, group, irregularity, rank, is_pro)
 │   │   ├── example_sentences.csv      # 364 handmatige voorbeeldzinnen (niet aangeraakt)
-│   │   ├── sentence_frames.csv        # 100 frames (Spaans complement + NL principal parts)
-│   │   ├── example_sentences.generated.csv # 18.700 gegenereerde cloze-regels
+│   │   ├── sentence_frames.csv        # 300 frames (Spaans complement + NL principal parts)
+│   │   ├── example_sentences.generated.csv # 56.100 gegenereerde cloze-regels (6,12 MiB)
 │   │   └── verbs_new.csv.bak          # backup van werkwoorden
 │   └── Vrolijke Spaanse Kat met Waaier.ico  # app-icoon (kat)
 ├── src/
@@ -147,7 +147,7 @@ conjugato-web/
 │       ├── spacedRepetition.ts        # SM-2 algoritme
 │       └── spacedRepetition.test.ts   # Unit tests (16)
 ├── scripts/
-│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (37 checks)
+│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (40 checks)
 │   ├── audit-storage.ts               # Worst-case footprint + opslagbudgetten (5 checks)
 │   ├── coverage-analysis.ts           # Zin-/clozedekking per tijd over alle 34 tijden
 │   ├── generateSentences.ts           # CSV-export van de frame-generator
@@ -185,7 +185,7 @@ Handmatige zinnen blijven in `example_sentences.csv`; gegenereerde zinnen staan 
 - **F1** indicatief simpel/futuro próximo, **F2** perfecto, **F3a/F3b** subjuntivo met `Espero que` / `Esperaba que`, **F4a/F4b** progressief met/zonder trigger, **F5** imperatief, **F6** imperatief met pronomen, **F7** gerundium.
 - De Spaanse vorm komt altijd uit `ConjugationEngine`; de familie bepaalt alleen de trigger en waar het woord staat. Daardoor blijft cloze ook voor samengestelde vormen (`he hablado`, `estoy hablando`) kloppen.
 - `pickSentence()` filtert op `person_id`: een cloze-zin van een andere persoon wordt nooit als gat getoond. Oude zinnen zonder `person_id` blijven persoononafhankelijk werken.
-- De frame-catalogus omvat de 100 frequentste werkwoorden en levert 18.700 regels. `npm run generate:sentences` herbouwt het bestand; `npm run audit` en `npm run audit:coverage` bewaken de kwaliteit.
+- De frame-catalogus omvat de 300 frequentste werkwoorden en levert 56.100 regels (45,0% dekking). `npm run generate:sentences` herbouwt het bestand; `npm run audit` en `npm run audit:coverage` bewaken de kwaliteit en de precachelimiet van 8 MiB.
 
 ### Conjugatie-engine
 
@@ -257,7 +257,7 @@ GitHub Actions draait bij elke push en PR:
 4. Dependency-audit (`npm run audit:deps`, blokkeert op high/critical via `npm audit`)
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 706 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 711 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
 10. Playwright E2E tests (`npm run e2e`)

@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,csv,wasm}'],
-        // De gegenereerde zinnen-CSV is ruim 2 MiB (18.700 regels); zonder deze
+        // De gegenereerde zinnen-CSV is ruim 6 MiB (56.100 regels); zonder deze
         // limiet valt hij uit de precache en werken cloze-zinnen offline niet.
         maximumFileSizeToCacheInBytes: MAX_PRECACHE_BYTES,
       },
