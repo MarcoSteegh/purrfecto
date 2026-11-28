@@ -2,10 +2,10 @@
 
 ## Ontwikkelen (aanbevolen voor dagelijks gebruik)
 
-Open een terminal in de map `conjugato-web` en draai:
+Open een terminal in de hoofdmap `Purrfecto` en draai:
 
 ```powershell
-cd C:\Users\Marco\Desktop\Conjugato\conjugato-web
+cd conjugato-web
 npm run dev
 ```
 
@@ -17,7 +17,7 @@ code worden direct zichtbaar (hot reload).
 ## Eén keer bouwen, dan zonder devserver gebruiken
 
 ```powershell
-cd C:\Users\Marco\Desktop\Conjugato\conjugato-web
+cd conjugato-web
 npm run build
 npm run preview
 ```
@@ -28,7 +28,7 @@ Dit is wat je ook zou hosten (bijv. op GitHub Pages of een simpele webserver).
 ## Problemen oplossen
 
 - **"npm err! missing script"** → je staat in de verkeerde map; je moet in
-  `conjugato-web` staan, niet in `Conjugato` of `conjugato-rs`.
+  `conjugato-web` staan, niet in `Purrfecto` of `archive-conjugato-rs`.
 - **Poort 5173 al in gebruik** → Vite kiest automatisch 5174; kijk in de
   terminaluitvoer welke URL er staat.
 - **Lege pagina** → hard refresh met `Ctrl+Shift+R`; localStorage kan oude
