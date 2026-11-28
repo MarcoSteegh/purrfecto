@@ -70,9 +70,9 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (728 tests, waaronder 451 conjugatie-engine cases) |
+| `npm run test` | Draai Vitest unit tests (734 tests, waaronder 451 conjugatie-engine cases) |
 | `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (42 checks) |
-| `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd over alle 34 tijden |
+| `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd en faal onder 45% (ook in CI) |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run generate:sentences` | Genereer `example_sentences.generated.csv` uit `sentence_frames.csv` |
 | `npm run e2e` | Draai Playwright end-to-end tests |
@@ -86,9 +86,9 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (728 tests, inclusief 451 engine-cases)
+npm run test              # Vitest unit tests (734 tests, inclusief 451 engine-cases)
 npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (42 checks)
-npm run audit:coverage    # Zin-/clozedekking per tijd (alle 34 tijden)
+npm run audit:coverage    # Zin-/clozedekking per tijd, drempel 45%
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
 npm run e2e               # Playwright end-to-end tests (74 tests)
 ```
@@ -152,7 +152,9 @@ conjugato-web/
 ├── scripts/
 │   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (42 checks)
 │   ├── audit-storage.ts               # Worst-case footprint + opslagbudgetten (5 checks)
-│   ├── coverage-analysis.ts           # Zin-/clozedekking per tijd over alle 34 tijden
+│   ├── coverage-analysis.ts           # Zin-/clozedekking per tijd; faalt onder de drempel
+│   ├── coverageThreshold.ts           # Drempel van 45% + pure check (ook per tijd/PRO-status)
+│   ├── coverageThreshold.test.ts      # Unit tests voor de dekkingsdrempel (3)
 │   ├── generateSentences.ts           # CSV-export van de frame-generator
 │   ├── golden_forms.csv               # Handmatige golden answer key (27 kritieke vormen)
 │   ├── goldenForms.ts                 # Loader + checker voor de golden key
@@ -189,7 +191,7 @@ Handmatige zinnen blijven in `example_sentences.csv`; gegenereerde zinnen staan 
 - **F1** indicatief simpel/futuro próximo, **F2** perfecto, **F3a/F3b** subjuntivo met `Espero que` / `Esperaba que`, **F4a/F4b** progressief met/zonder trigger, **F5** imperatief, **F6** imperatief met pronomen, **F7** gerundium.
 - De Spaanse vorm komt altijd uit `ConjugationEngine`; de familie bepaalt alleen de trigger en waar het woord staat. Daardoor blijft cloze ook voor samengestelde vormen (`he hablado`, `estoy hablando`) kloppen.
 - `pickSentence()` filtert op `person_id`: een cloze-zin van een andere persoon wordt nooit als gat getoond. Oude zinnen zonder `person_id` blijven persoononafhankelijk werken.
-- De frame-catalogus omvat de 300 frequentste werkwoorden en levert 56.100 regels (45,0% dekking). `npm run generate:sentences` herbouwt het bestand; `npm run audit` en `npm run audit:coverage` bewaken de kwaliteit en de precachelimiet van 8 MiB.
+- De frame-catalogus omvat de 300 frequentste werkwoorden en levert 56.100 regels (45,0% dekking). `npm run generate:sentences` herbouwt het bestand; `npm run audit` en `npm run audit:coverage` bewaken de kwaliteit en de precachelimiet van 8 MiB; de dekkingsaudit faalt sinds de drempelcheck onder 45% (totaal, per PRO-status en per tijd).
 
 ### Conjugatie-engine
 
@@ -261,7 +263,7 @@ GitHub Actions draait bij elke push en PR:
 4. Dependency-audit (`npm run audit:deps`, blokkeert op high/critical via `npm audit`)
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 728 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 734 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
 10. Playwright E2E tests (`npm run e2e`)

@@ -4,13 +4,15 @@
  * Gebruikt dezelfde selectielogica als `pickSentence()` in `src/cards.ts`
  * (exacte tijd, anders tijdloos; persoonsspecifiek; cloze alleen bij een
  * daadwerkelijk gat), maar dan over alle 34 tijden en over curated + generated.
- * Draai met: npm run audit:coverage
+ * Draai met: npm run audit:coverage. De script faalt als de zinsdekking onder
+ * 45% zakt (totaal, per PRO-status of per tijd); zie `coverageThreshold.ts`.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { clozeSentence } from '../src/cloze';
 import { parseSentences, parseVerbs, TENSES, type ExampleSentence } from '../src/data';
 import { ConjugationEngine, tenseKey } from '../src/engine/conjugation';
 import { personsForTense } from '../src/sentenceFrames';
+import { coverageFailures, MIN_SENTENCE_COVERAGE_PERCENT } from './coverageThreshold';
 
 const CURATED_PATH = 'public/content/example_sentences.csv';
 const GENERATED_PATH = 'public/content/example_sentences.generated.csv';
@@ -106,5 +108,23 @@ for (const tense of TENSES) {
   const c = byTense.get(tense.id)!;
   console.log(
     `  ${String(tense.id).padStart(2)} ${tense.name_es.padEnd(38)} ${String(c.sentence).padStart(5)}/${String(c.total).padEnd(5)} zin ${pct(c.sentence, c.total).padStart(6)}  cloze ${pct(c.cloze, c.total).padStart(6)}`
+  );
+}
+
+const failures = coverageFailures([
+  { label: 'Totaal', counts: overall },
+  { label: 'Standaard (niet-PRO)', counts: byPro.free },
+  { label: 'PRO', counts: byPro.pro },
+  ...TENSES.map((tense) => ({
+    label: `Tijd ${tense.id} (${tense.name_es})`,
+    counts: byTense.get(tense.id)!,
+  })),
+]);
+if (failures.length) {
+  for (const failure of failures) console.error(`✗ ${failure}`);
+  process.exitCode = 1;
+} else {
+  console.log(
+    `\n✓ Zinsdekking voldoet aan de drempel van ${MIN_SENTENCE_COVERAGE_PERCENT.toFixed(1).replace('.', ',')}% (totaal, per PRO-status en per tijd).`
   );
 }

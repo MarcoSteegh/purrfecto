@@ -146,11 +146,18 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     );
     await expect(page.locator('label[for="set-tense-25"] .level-badge')).toHaveAttribute(
       'title',
-      'niveau C2, literair'
+      'niveau C2, introductie C2, beheersing C2, literair'
     );
     await expect(page.locator('#set-tense-25')).toHaveAttribute(
       'aria-label',
-      /niveau C2, literair, geavanceerd/
+      /niveau C2, introductie C2, beheersing C2, literair, geavanceerd/
+    );
+    // Zichtbare badge blijft het ERK-niveau; de toelichting voegt introductie
+    // en beheersing toe (id 19: A2-badge, maar A1 als introductiefase).
+    await expect(page.locator('label[for="set-tense-19"] .level-badge')).toHaveText('A2');
+    await expect(page.locator('label[for="set-tense-19"] .level-badge')).toHaveAttribute(
+      'title',
+      'niveau A2, introductie A1, beheersing A2'
     );
 
     await closeSettingsAndReturn(page);

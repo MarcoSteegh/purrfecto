@@ -387,9 +387,9 @@ De koppeling ligt centraal in `TENSE_PLANS`: tijd-id → familie → Nederlandse
 
 `public/content/sentence_frames.csv` bevat frames voor de 300 frequentste werkwoorden; `scripts/generateSentences.ts` (`npm run generate:sentences`) schrijft 56.100 regels naar het aparte `example_sentences.generated.csv`. De loader in `cards.ts` voegt beide bestanden samen; `pickSentence()` filtert op `person_id` en valt in cloze-modus alleen terug op een gewone zin, nooit op een cloze-zin van een andere persoon. Oude zinnen zonder `person_id` blijven persoononafhankelijk.
 
-De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 56.107/124.717 kaarten (45,0%) van een zin voorzien.
+De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 56.107/124.717 kaarten (45,0%) van een zin voorzien. Sinds de drempelcheck in `scripts/coverageThreshold.ts` faalt de audit met exitcode 1 als de afgeronde zinsdekking onder 45,0% zakt — gemeten op het totaal, op de niet-PRO/PRO-groepen en op elk van de 34 tijden afzonderlijk.
 
-De gegenereerde CSV (6,12 MiB) is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (8 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 18 entries, 7999,49 KiB).
+De gegenereerde CSV (6,12 MiB) is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (8 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 18 entries, 7999,62 KiB).
 
 ---
 
@@ -605,7 +605,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 - `render()` genereert HTML via template strings en zet `app.innerHTML`
 - `renderPractice()` — oefenkaart, summary, empty state, cloze-modus
-- `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets en per wijs gesorteerd met `byLearningOrder()` (`stage` → `mastery` → `sort_order`), zodat de lijst de aanbevolen leervolgorde toont zonder de catalogusvolgorde te wijzigen. ERK-niveau-badges (`B1`, `C2 · literair`) en PRO-badges op geavanceerde tijden, met snelknoppen `data-tense-preset` (*Standaard A1–B1*, *Alles aan*, *Alles uit*). Elke `.tense-option` is een grid met vaste kolommen (`checkbox`, `.tense-option-label` met Spaanse naam en Nederlandse vertaling, level-badge, PRO-badge) in plaats van een flexregel in een `auto-fit`-grid: daardoor staan alle rijen en badges uitgelijnd, ook bij lange namen. `.tense-group` heeft `min-width: 0` zodat een fieldset op 480 px niet breder wordt dan het paneel. De acties onderaan staan in `.settings-actions` (flex, `gap: 0.5rem`) zodat afgebroken knoppen niet tegen elkaar aan plakken.
+- `renderSettings()` — instellingen panel met labels, checkboxes en selects; tijden gegroepeerd per mood in fieldsets en per wijs gesorteerd met `byLearningOrder()` (`stage` → `mastery` → `sort_order`), zodat de lijst de aanbevolen leervolgorde toont zonder de catalogusvolgorde te wijzigen. ERK-niveau-badges (`B1`, `C2 · literair`) en PRO-badges op geavanceerde tijden, met snelknoppen `data-tense-preset` (*Standaard A1–B1*, *Alles aan*, *Alles uit*). De zichtbare badge blijft `tenseLabel()` (het ERK-niveau); `title` en `aria-label` gebruiken `tenseLevelAria()` en noemen ook `stage` en `mastery`, bijvoorbeeld *"niveau A2, introductie A1, beheersing A2"*. Elke `.tense-option` is een grid met vaste kolommen (`checkbox`, `.tense-option-label` met Spaanse naam en Nederlandse vertaling, level-badge, PRO-badge) in plaats van een flexregel in een `auto-fit`-grid: daardoor staan alle rijen en badges uitgelijnd, ook bij lange namen. `.tense-group` heeft `min-width: 0` zodat een fieldset op 480 px niet breder wordt dan het paneel. De acties onderaan staan in `.settings-actions` (flex, `gap: 0.5rem`) zodat afgebroken knoppen niet tegen elkaar aan plakken.
 - `renderStats()` — statistieken + activiteitstrends (14 dagen, 7-dagssamenvatting) + moeilijkste kaarten/werkwoorden + foutanalyse per categorie + lokale inzichten, allemaal met `Oefen`-knoppen (`data-practice-card`, `data-practice-verb`, `data-practice-category`). Categorieën komen uit `errorCategory()` in `src/data.ts`, dezelfde helper als de stats-export. De tekstwaarde van "laatste sessie" heeft `.stat-text` (kleinere, wrapbare tekst) zodat hij niet buiten het kaartje loopt.
 - `renderTables()` — vervoegingstabellen per tab (Indicativo, Subjuntivo, Imperativo, Participia) + onregelmatige participia; zoekbalk voor naslag per werkwoord met detailweergave van alle tijden/personen via `lookup.ts`
 - `renderAbout()` — Over-pagina (versie, taalvariant-uitleg "peninsulair Spaans", auteur, licentie, credits, technologie)
@@ -670,7 +670,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 728 tests
+### Vitest (unit tests) — 734 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -711,7 +711,8 @@ Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de 
 
 ### Standalone hulpscripts
 - `scripts/audit.ts` — 40 consistentiechecks op data, tijden, formele regels, engine-output, golden key en beide zinnenbestanden (`npm run audit`)
-- `scripts/coverage-analysis.ts` — dekkingsrapport per tijd (informatief, `npm run audit:coverage`)
+- `scripts/coverage-analysis.ts` — dekkingsrapport per tijd; faalt onder de 45%-drempel (`npm run audit:coverage`)
+- `scripts/coverageThreshold.ts` — pure drempelcheck (3 unit-tests in `coverageThreshold.test.ts`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
 - `scripts/generateSentences.ts` — bouwt `example_sentences.generated.csv` uit de frame-catalogus (`npm run generate:sentences`)
 - Testgebieden: regelmatige werkwoorden, stamveranderingen, onregelmatige werkwoorden, samengestelde tijden, imperativo, subjuntivo presente/futuro, reflexieve vormen, futuro próximo, gerundia, onregelmatige participia en het ontbreken van de imperatief van `haber`
@@ -732,7 +733,7 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 728 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 734 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
 10. Playwright E2E tests (`npm run e2e -- --workers=1`, 74 tests, waarvan 2 voor de plaatsingstest en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
@@ -752,7 +753,7 @@ Node.js 22 (voor `Map.groupBy` compatibiliteit).
 - Trigger: push en pull_request naar `main`
 - Runner: `ubuntu-latest`
 - Node.js 22 met npm-cache
-- Stappen: checkout, setup-node, npm ci, audit:deps, tsc, eslint, prettier, audit, audit:storage, vitest, vite build, Lighthouse CI, Playwright E2E
+- Stappen: checkout, setup-node, npm ci, audit:deps, tsc, eslint, prettier, audit, audit:coverage, audit:storage, vitest, vite build, Lighthouse CI, Playwright E2E
 - Lighthouse: `lighthouserc.json` gebruikt `staticDistDir: ./dist`, 3 runs met median; accessibility ≥ 0.9, best-practices ≥ 0.9 en SEO ≥ 0.9 zijn `error` (blokkerend), performance ≥ 0.75 is `warn` vanwege LCP-variantie op gedeelde runners; rapporten gaan naar `lighthouse-report/` (gitignored)
 
 ---

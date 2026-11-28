@@ -1,5 +1,5 @@
 import { dailyGoalTarget, sessionAccuracyPercent, state, type View } from './state';
-import { byLearningOrder, errorCategory, tenseLabel, TENSES } from './data';
+import { byLearningOrder, errorCategory, tenseLabel, tenseLevelAria, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
 import { Grade, APP_NAME, APP_VERSION, Verb, personEs } from './types';
@@ -664,10 +664,7 @@ function renderSettings(): string {
           ${group.tenses
             .map((t) => {
               const locked = t.is_pro_only && !state.settings.proOnly;
-              const levelAria =
-                t.register === 'algemeen'
-                  ? `niveau ${t.level}`
-                  : `niveau ${t.level}, ${t.register}`;
+              const levelAria = tenseLevelAria(t);
               return `
             <label for="set-tense-${t.id}" class="tense-option${locked ? ' locked' : ''}">
               <input type="checkbox" id="set-tense-${t.id}" data-tense="${t.id}"
@@ -706,7 +703,7 @@ function renderSettings(): string {
     ${renderPlacementSection()}
 
     <h3>Tijden</h3>
-    <p class="muted">Kies de tijden waarmee je oefent. De lijst staat in aanbevolen volgorde en de badge toont het introductieniveau; volledige beheersing volgt later. "literair" markeert vormen die vooral in teksten voorkomen. De standaardset is de kleine A1–B1-kern.</p>
+    <p class="muted">Kies de tijden waarmee je oefent. De lijst staat in aanbevolen volgorde; de badge toont het ERK-niveau en de toelichting erbij ook de introductie en beheersing. "literair" markeert vormen die vooral in teksten voorkomen. De standaardset is de kleine A1–B1-kern.</p>
     <div class="tense-actions" role="group" aria-label="Tijden snel instellen">
       <button type="button" data-tense-preset="recommended">Standaard A1–B1</button>
       <button type="button" data-tense-preset="all">Alles aan</button>

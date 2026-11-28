@@ -6,6 +6,7 @@ import {
   parseVerbs,
   TENSES,
   tenseLabel,
+  tenseLevelAria,
 } from './data';
 import { readFileSync } from 'fs';
 import { STANDARD_TENSE_IDS, STORAGE_VERSION, TENSE_LEVELS, TENSE_REGISTERS } from './types';
@@ -95,6 +96,29 @@ describe('didactische labels voor tijden', () => {
     expect(tenseLabel(TENSES.find((t) => t.id === 1)!)).toBe('A1');
     expect(tenseLabel(TENSES.find((t) => t.id === 6)!)).toBe('B1');
     expect(tenseLabel(TENSES.find((t) => t.id === 25)!)).toBe('C2 · literair');
+  });
+
+  it('beschrijft niveau, introductie en beheersing in de toelichting', () => {
+    expect(tenseLevelAria(TENSES.find((t) => t.id === 19)!)).toBe(
+      'niveau A2, introductie A1, beheersing A2'
+    );
+    expect(tenseLevelAria(TENSES.find((t) => t.id === 25)!)).toBe(
+      'niveau C2, introductie C2, beheersing C2, literair'
+    );
+  });
+
+  it('noemt bij alle tijden de introductie en beheersing', () => {
+    for (const tense of TENSES) {
+      const description = tenseLevelAria(tense);
+      expect(description).toContain(`introductie ${tense.stage}`);
+      expect(description).toContain(`beheersing ${tense.mastery}`);
+      expect(description.startsWith(`niveau ${tense.level},`)).toBe(true);
+    }
+  });
+
+  it('valt voor legacy-tijden terug op level in de toelichting', () => {
+    const legacy = { ...TENSES[0], stage: undefined, mastery: undefined, level: 'B1' as const };
+    expect(tenseLevelAria(legacy)).toBe('niveau B1');
   });
 
   it('geeft alle tijden een introductiefase en beheersingsniveau', () => {

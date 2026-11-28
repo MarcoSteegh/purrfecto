@@ -553,6 +553,20 @@ export function tenseLabel(tense: Tense): string {
 }
 
 /**
+ * Toelichting bij de badge voor schermlezers en tooltip: naast het zichtbare
+ * `level` ook de didactische introductie en beheersing. Legacy-tijden zonder
+ * `stage`/`mastery` krijgen alleen het niveau.
+ */
+export function tenseLevelAria(tense: Tense): string {
+  const learning =
+    tense.stage || tense.mastery
+      ? `, introductie ${tense.stage ?? tense.level}, beheersing ${tense.mastery ?? tense.level}`
+      : '';
+  const register = tense.register === 'algemeen' ? '' : `, ${tense.register}`;
+  return `niveau ${tense.level}${learning}${register}`;
+}
+
+/**
  * Sorteert tijden op aanbevolen leervolgorde: introductiefase, daarna beheersing
  * en als tie-breaker de stabiele catalogusvolgorde. Oude Tense-objecten zonder
  * `stage`/`mastery` vallen terug op `level`, zodat snapshots niet migreren.

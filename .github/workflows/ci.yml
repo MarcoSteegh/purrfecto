@@ -38,6 +38,9 @@ jobs:
       - name: Data-consistentie-audit
         run: npm run audit
 
+      - name: Dekkingsaudit (minimum 45% zinnen)
+        run: npm run audit:coverage
+
       - name: Opslag-audit (worst-case footprint)
         run: npm run audit:storage
 
