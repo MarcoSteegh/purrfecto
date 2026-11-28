@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { buildCards, loadSentences } from './cards';
+import { buildCards, contentUrl, loadSentences, loadVerbs } from './cards';
 import { state } from './state';
 import { TENSES } from './data';
 import { Card, DEFAULT_SETTINGS, Person, Verb } from './types';
@@ -280,5 +280,38 @@ describe('loadSentences', () => {
 
     expect(state.sentences.get(1)).toHaveLength(1);
     expect(state.sentences.get(1)?.[0].sentence_es).toBe('Hablo español');
+  });
+});
+
+describe('content-paden onder een Vite-base', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('gebruikt BASE_URL voor content-bestanden', () => {
+    expect(contentUrl('verbs_new.csv')).toBe('/content/verbs_new.csv');
+    vi.stubEnv('BASE_URL', '/purrfecto/');
+    expect(contentUrl('verbs_new.csv')).toBe('/purrfecto/content/verbs_new.csv');
+  });
+
+  it('haalt werkwoorden en zinnen op onder /purrfecto/content/', async () => {
+    vi.stubEnv('BASE_URL', '/purrfecto/');
+    const verbsCsv =
+      'verb_id,infinitive,translation_nl,group,irregularity_type,frequency_rank,is_pro\n' +
+      '1,hablar,spreken,1,,1,false';
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      text: async () => (url.includes('verbs_new') ? verbsCsv : ''),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await loadVerbs();
+    await loadSentences();
+
+    expect(state.verbs[0].infinitive).toBe('hablar');
+    expect(fetchMock).toHaveBeenCalledWith('/purrfecto/content/verbs_new.csv');
+    expect(fetchMock).toHaveBeenCalledWith('/purrfecto/content/example_sentences.csv');
+    expect(fetchMock).toHaveBeenCalledWith('/purrfecto/content/example_sentences.generated.csv');
   });
 });

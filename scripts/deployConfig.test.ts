@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 
 const workflow = readFileSync('.github/workflows/deploy.yml', 'utf-8');
 const viteConfig = readFileSync('vite.config.ts', 'utf-8');
+const cards = readFileSync('src/cards.ts', 'utf-8');
 
 describe('GitHub Pages-deploy', () => {
   it('bouwt met de project-path /purrfecto/ en publiceert via de Pages-action', () => {
@@ -22,5 +23,10 @@ describe('GitHub Pages-deploy', () => {
   it('laat vite.config.ts VITE_BASE gebruiken met root als fallback', () => {
     expect(viteConfig).toContain("process.env.VITE_BASE ?? '/'");
     expect(viteConfig).toContain('base,');
+  });
+
+  it('haalt content via BASE_URL op in plaats van via de absolute domeinroot', () => {
+    expect(cards).toContain('import.meta.env.BASE_URL');
+    expect(cards).not.toContain("await fetch('/content/");
   });
 });

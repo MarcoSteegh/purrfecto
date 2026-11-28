@@ -7,8 +7,17 @@ import { state } from './state';
 
 const engine = new ConjugationEngine();
 
+/**
+ * Content staat in `public/content`. Vite prefixet assets bij een nonzero
+ * base (GitHub Pagesproject-site), maar een runtime-`fetch('/content/…')`
+ * wijst naar de domeinroot en geeft daar 404. BASE_URL eindigt op een slash.
+ */
+export function contentUrl(file: string): string {
+  return `${import.meta.env.BASE_URL}content/${file}`;
+}
+
 export async function loadVerbs(): Promise<void> {
-  const res = await fetch('/content/verbs_new.csv');
+  const res = await fetch(contentUrl('verbs_new.csv'));
   if (!res.ok) throw new Error(`verbs_new.csv laden mislukt (HTTP ${res.status})`);
   const text = await res.text();
   state.verbs = parseVerbs(text);
@@ -21,10 +30,10 @@ export async function loadSentences(): Promise<void> {
     return res.text();
   };
   try {
-    const curated = parseSentences(await load('/content/example_sentences.csv'));
+    const curated = parseSentences(await load(contentUrl('example_sentences.csv')));
     let generated = new Map<number, ExampleSentence[]>();
     try {
-      generated = parseSentences(await load('/content/example_sentences.generated.csv'));
+      generated = parseSentences(await load(contentUrl('example_sentences.generated.csv')));
     } catch {
       // Optionele content: zonder gegenereerd bestand werkt de app gewoon door.
     }

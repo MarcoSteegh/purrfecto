@@ -36,13 +36,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # De project-site wordt onder /purrfecto/ geserveerd; VITE_BASE lijnt
+      # de assets en de runtime-fetches (/content/…) daarop uit.
       - name: Production build (base=/purrfecto/)
         run: npm run build
         env:
           VITE_BASE: '/purrfecto/'
 
-      # De project-site wordt onder /purrfecto/ geserveerd (VITE_BASE hierboven).
-      # Geen extra redirect-index: die zou naar de site zelf doorsturen.
+      # De project-site wordt onder /<repo>/ geserveerd (VITE_BASE hierboven).
       - name: Upload artifact voor Pages
         uses: actions/upload-pages-artifact@v3
         with:

@@ -671,7 +671,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 739 tests
+### Vitest (unit tests) — 742 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -679,7 +679,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/dataSafety.failure.test.ts` — 7 tests (blokkeren bij falend herstelpunt, metadata herstellen, wissen pas na finalize, mismatch, ontbrekende/corrupte metadata, wis-fout)
 - `src/storage.test.ts` — 31 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, autoSpeakOnReveal, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
-- `src/cards.test.ts` — 11 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo, persoonsfiltering in cloze-modus, samenvoegen van curated/generated CSV)
+- `src/cards.test.ts` — 13 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo, persoonsfiltering in cloze-modus, samenvoegen van curated/generated CSV, content-URL’s met en zonder Vite-base)
 - `src/sentenceFrames.test.ts` — 11 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-300-data, vierentwintig Nederlandse volgordes in toekomst/perfect)
 - `src/data.test.ts` — 11 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`, ERK-niveau/register van tijden, literaire labels, standaardset, korte badges)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
@@ -701,7 +701,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/engine/conjugation.test.ts` — 6 tests (de sterke `-ir`-stam in het subjuntivo presente met `-ar`/`-er` als controle, de zeven spellingwissels en de regressie `empezar → empiece`)
 - `src/engine/conjugationCases.test.ts` — 451 tests via `it.each` over `conjugationCases.ts`; elke case is `[label, [infinitief, persoon, tijd], verwachte vorm]`, zodat de verwachte vorm naast de invoer staat en een failure de case-naam toont. De 16 exact dubbele cases uit de vroegere standalone runner zijn verwijderd; zes afgeleide werkwoorden staan niet in de CSV en worden via een synthetisch, regulier werkwoord getoetst.
 - `src/toolchain.test.ts` — 2 tests (TypeScript-range in `package.json`/lockfile-root en de Dependabot-ignore voor TS-majorupdates)
-- `scripts/deployConfig.test.ts` — 3 tests (Pages-workflow met `VITE_BASE=/purrfecto/` en de juiste permissions/actions, directe upload van `dist/` zonder zelfredirect, en de `VITE_BASE`-fallback in `vite.config.ts`)
+- `scripts/deployConfig.test.ts` — 4 tests (Pages-workflow met `VITE_BASE=/purrfecto/` en de juiste permissions/actions, directe upload van `dist/` zonder zelfredirect, de `VITE_BASE`-fallback in `vite.config.ts`, en content-fetches via `BASE_URL` zonder hardcoded `/content/`)
 
 De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 300 kaarten uit een set van 1800 (300 werkwoorden × 6 personen) en controleert dat de buffer van 200 nooit wordt overschreden en dat geen kaart binnen die 300 wissels twee keer voorkomt. `session.test.ts` doet 320 antwoorden plus 40 later-herhalingen en controleert exacte tellers, dagactiviteit en een doel dat niet ongemerkt meegroeit; daarnaast 25 keer "Verder oefenen" (300 → 550, lineair). `sessionState.test.ts` slaat een sessie met 300 kaarten en 320 antwoorden op en herstelt die volledig uit een snapshot van minder dan 100 kB. De e2e-stress legt 205 antwoorden af bij een doel van 300, dus voorbij de wachtrijbuffer, met directe kaartovergangen zodat de test snel blijft.
 
@@ -735,7 +735,7 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 739 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 742 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
 10. Playwright E2E tests (`npm run e2e -- --workers=1`, 75 tests, waarvan 3 voor de plaatsingstest en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
@@ -746,7 +746,7 @@ Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maa
 
 ### GitHub Pages
 
-De repo heet `purrfecto` en is publiek, omdat GitHub Pages op een gratis individueel account geen privé-sites toestaat. Pages staat ingesteld op **GitHub Actions** (`build_type: workflow`) en serveert `https://marcosteegh.github.io/purrfecto/` vanaf `main`. Omdat een project-site onder `/<repo-naam>/` draait, zet `.github/workflows/deploy.yml` `VITE_BASE=/purrfecto/`; `vite.config.ts` gebruikt die omgevingvariabele en valt lokaal en in de release-zip terug op `/`. De workflow uploadt `dist/` rechtstreeks met `actions/upload-pages-artifact@v3` en publiceert met `actions/deploy-pages@v4` (`permissions: pages: write`, `id-token: write`; `environment: github-pages`). Er is bewust geen extra redirect-`index.html`: op een project-site wijst die naar de site zelf en ontstaat een doorverwijzingslus. `scripts/deployConfig.test.ts` bewaakt deze configuratie.
+De repo heet `purrfecto` en is publiek, omdat GitHub Pages op een gratis individueel account geen privé-sites toestaat. Pages staat ingesteld op **GitHub Actions** (`build_type: workflow`) en serveert `https://marcosteegh.github.io/purrfecto/` vanaf `main`. Omdat een project-site onder `/<repo-naam>/` draait, zet `.github/workflows/deploy.yml` `VITE_BASE=/purrfecto/`; `vite.config.ts` gebruikt die omgevingvariabele en valt lokaal en in de release-zip terug op `/`. De workflow uploadt `dist/` rechtstreeks met `actions/upload-pages-artifact@v3` en publiceert met `actions/deploy-pages@v4` (`permissions: pages: write`, `id-token: write`; `environment: github-pages`). Er is bewust geen extra redirect-`index.html`: op een project-site wijst die naar de site zelf en ontstaat een doorverwijzingslus. Ook de runtime-fetches in `src/cards.ts` zijn base-aware: `contentUrl()` gebruikt `import.meta.env.BASE_URL`, zodat `verbs_new.csv` en de zinnenbestanden onder `/purrfecto/content/` worden opgehaald in plaats van op de domeinroot (dat gaf HTTP 404). `scripts/deployConfig.test.ts` bewaakt deze configuratie.
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 
