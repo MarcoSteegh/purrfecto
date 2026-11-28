@@ -211,6 +211,17 @@ describe('refillQueue', () => {
     expect(state.focusCardKeys?.size).toBe(250);
   });
 
+  it('vult geen kaarten opnieuw die al uit de focus-selectie zijn gevallen', () => {
+    const answered = state.cards.get('1:1:1')!;
+    const remaining = state.cards.get('2:1:1')!;
+    state.focusCardKeys = new Set([answered.key, remaining.key]);
+    state.focusCardKeys.delete(answered.key); // beoordeeld door gradeCurrent()
+
+    refillQueue();
+    expect(state.queue.map((c) => c.key)).toEqual([remaining.key]);
+    expect(state.focusCardKeys?.has(answered.key)).toBe(false);
+  });
+
   it('beeindigt de focus-selectie als er geen geselecteerde kaarten meer zijn', () => {
     const keys = ['1:1:1', '2:1:1', '3:1:1'];
     state.focusCardKeys = new Set(keys);

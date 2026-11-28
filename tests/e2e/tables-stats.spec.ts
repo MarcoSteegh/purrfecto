@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { goToView, waitForPracticeReady } from './helpers';
+import { gradeCard, goToView, waitForPracticeReady } from './helpers';
 
 const { version: appVersion } = JSON.parse(
   readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')
@@ -133,6 +133,33 @@ test.describe('Tabellen- en stats-view', () => {
     await page.locator('[data-practice-card]').first().click();
     await expect(page.locator('[data-view="practice"]')).toHaveClass(/active/);
     await expect(page.locator('#reveal, #type-input, [data-grade]').first()).toBeVisible();
+  });
+
+  test('gerichte oefensessie herhaalt een goede kaart niet', async ({ page }) => {
+    await page.click('#reveal');
+    await page.click('[data-grade="0"]');
+    await goToView(page, 'stats');
+
+    const action = page.locator('[data-practice-card]').first();
+    const focusedKey = await action.getAttribute('data-practice-card');
+    await action.click();
+    await waitForPracticeReady(page);
+
+    const sessionState = () =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem('conjugato.sessionState') ?? '{}') as {
+            currentKey: string | null;
+            focusCardKeys: string[] | null;
+          }
+      );
+    expect((await sessionState()).currentKey).toBe(focusedKey);
+
+    await gradeCard(page, 2); // Good: de kaart is nu niet meer "due"
+
+    const after = await sessionState();
+    expect(after.currentKey).not.toBe(focusedKey);
+    expect(after.focusCardKeys).toBeNull();
   });
 
   test('laatste-sessie-kaart past lange tekst binnen het kader', async ({ page }) => {

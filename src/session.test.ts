@@ -237,6 +237,7 @@ describe('gradeCurrent', () => {
     state.laterQueue = [];
     state.currentFromLater = false;
     state.current = null;
+    state.focusCardKeys = null;
     state.view = 'practice';
     state.showSummaryView = false;
     state.queueFilter = 'due';
@@ -310,6 +311,49 @@ describe('gradeCurrent', () => {
     expect(state.current).toBeNull();
     expect(state.queue.length).toBe(0);
     expect(state.cards.get(card.key)!.nextReview).toBeGreaterThan(Date.now());
+  });
+
+  it('herhaalt een enkele focuskaart niet na een goede beoordeling', async () => {
+    const card = makeCard();
+    state.cards.set(card.key, card);
+    state.focusCardKeys = new Set([card.key]);
+    state.current = card; // kaart is al uit de queue gepopt, zoals in de echte app
+
+    await gradeCurrent(Grade.Good);
+
+    expect(state.focusCardKeys).toBeNull();
+    expect(state.current?.key).not.toBe(card.key);
+    expect(state.queue.map((c) => c.key)).not.toContain(card.key);
+    expect(state.laterQueue).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem('conjugato.sessionState')!).focusCardKeys).toBeNull();
+  });
+
+  it('verwijdert alleen de beoordeelde kaart uit een grotere focus-selectie', async () => {
+    const first = makeCard();
+    const second = makeCard({ key: '1:1:2', person: Person.Tu });
+    state.cards.set(first.key, first);
+    state.cards.set(second.key, second);
+    state.focusCardKeys = new Set([first.key, second.key]);
+    state.current = first;
+    state.queue = [second];
+
+    await gradeCurrent(Grade.Good);
+
+    expect([...(state.focusCardKeys ?? [])]).toEqual([second.key]);
+    expect(state.current?.key).toBe(second.key);
+  });
+
+  it('houdt een Again-kaart in de later-bucket maar niet meer in de focus-selectie', async () => {
+    const card = makeCard();
+    state.cards.set(card.key, card);
+    state.focusCardKeys = new Set([card.key]);
+    state.current = card;
+
+    await gradeCurrent(Grade.Again);
+
+    expect(state.focusCardKeys).toBeNull();
+    expect(state.current?.key).toBe(card.key);
+    expect(state.currentFromLater).toBe(true);
   });
 
   it('blokkeert een tweede grade zolang de transitie loopt', async () => {

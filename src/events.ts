@@ -142,9 +142,11 @@ function selectLookupResult(): void {
 }
 
 /**
- * Start een gerichte oefensessie vanuit de statistieken. De kaarten blijven als
- * focus-selectie actief tot ze allemaal zijn beoordeeld; nextCard() schrijft de
- * selectie mee in de lokale oefenstaat, zodat herladen de sessie niet afbreekt.
+ * Start een gerichte oefensessie vanuit de statistieken. Onbeoordeelde kaarten
+ * blijven als focus-selectie actief; gradeCurrent() laat een beoordeelde kaart
+ * afvallen (bij "Opnieuw" blijft hij via de later-bucket terugkomen). nextCard()
+ * schrijft de selectie mee in de lokale oefenstaat, zodat herladen de sessie
+ * niet afbreekt.
  */
 function startFocusedPractice(cardKeys: string[], label: string): void {
   // Een verouderd tabblad mag geen (stale) sessie opbouwen en wegschrijven.

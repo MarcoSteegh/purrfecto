@@ -261,7 +261,7 @@ interface UserSettings {
 ### Constanten
 ```typescript
 export const APP_NAME = 'Purrfecto';
-export const APP_VERSION = '0.4.1';
+export const APP_VERSION = '0.4.2';
 export const STORAGE_VERSION = 4;
 ```
 
@@ -455,9 +455,12 @@ kaarten één later-kaart in; de teller `sinceLaterCard` wordt mee bewaard. Alle
 als er géén normale kaarten beschikbaar zijn, komen later-kaarten achter elkaar.
 
 Een expliciete focus-selectie (`state.focusCardKeys`) overschrijft de buffer:
-alle geselecteerde kaarten worden in één keer geladen, zonder 200-kaartcap. De
-selectie blijft over meerdere `refillQueue()`-aanroepen en een herladen actief en
-eindigt pas als er geen geselecteerde kaarten meer over zijn.
+alle nog onbeoordeelde kaarten worden in één keer geladen, zonder 200-kaartcap.
+`gradeCurrent()` haalt de beoordeelde kaart uit de selectie, zodat `refillQueue()`
+hem niet opnieuw aanbiedt; bij *Opnieuw* blijft de kaart via de later-bucket
+wél terugkomen. De resterende selectie blijft over meerdere
+`refillQueue()`-aanroepen en een herladen actief en eindigt als alle geselecteerde
+kaarten zijn beoordeeld.
 
 Het dagdoel heeft geen maximum meer; `dailyGoalTarget()` berekent het effectieve
 doel als `dailyGoal + goalExtensions × GOAL_EXTENSION_SIZE` (vaste top-up van 10).
@@ -628,7 +631,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Luistermodi: `practiceMode` is een enum (`reveal`, `type`, `listen`, `dictate`) in plaats van de oude `typingMode`-boolean; `normalizePracticeMode()` migreert `true` → `type` en `false` → `reveal`. `src/listenSpeech.ts` bouwt de opdrachttekst (`personEs` + infinitief, of `gerundio`) en spreekt die bij elke nieuwe kaart automatisch uit via `nextCard()`. De herhaalknop `#btn-repeat` en toets L gebruiken `speakCardPrompt(true)`: een bewuste actie werkt ook als Uitspraak uit staat, maar alleen in een luistermodus. Cloze-kaarten met een zin worden vóór het onthullen niet uitgesproken (de zin bevat het antwoord). De screenreader-aankondiging noemt in luistermodus geen infinitief; met `listenSubtitles` (standaard aan) toont de kaart de opdracht als ondertitel, nooit het antwoord. Na het onthullen gebruiken alle modi dezelfde `speakRevealedAnswer()` en gradatieknoppen.
 - Typ-ergonomie: `Alt+A/E/I/O/U/N` → `á é í ó ú ñ`, `Alt+Shift+U` → `ü`, `Alt+?` → `¿`, `Alt+!` → `¡`. Dezelfde tabel voedt de knoplabels (`title`/`aria-keyshortcuts`) in `renderer.ts`. AltGr (Ctrl+Alt) wordt niet overgenomen. Spatie en 1-4 worden alleen globaal afgehandeld als er geen invoerveld staat; Enter submit via het formulier, Escape onthult. Caret en getypte tekst blijven behouden bij accentknoppen en re-renders; na onthullen gaat de focus naar de eerste grade-knop.
 - Werkwoordzoeker: `input` filtert direct, ↑/↓ kiest een resultaat, Enter opent het werkwoord en Escape wist zoekterm en selectie. Bij een lege zoekterm zijn er geen suggesties (alleen de typ-hint); `searchVerbs()` geeft dan een lege lijst. Meerdere werkwoorden mogen dezelfde Nederlandse vertaling hebben (synoniemen); ze worden dan op unieke `frequency_rank` gesorteerd en bij gelijke score alfabetisch op infinitief. Resultaten zijn gesplitst in **Exact** (naam- en vertaaltreffers, inclusief prefix en betekenisvolle infinitief-substrings) en **Zoals …** (losse vertaal-substrings); bij alleen één groep vervallen de koppen. `searchVerbsDetailed()` levert de gesplitste lijst, `searchVerbs()` de vlakke lijst. In de listbox zijn de groepen echte `role="group"`-elementen met `aria-label`; de zichtbare koppen zijn `aria-hidden` zodat ze niet dubbel worden voorgelezen.
-- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de volledige selectie (zwakste eerst, geen 200-cap) en houdt hem actief tot alle kaarten zijn beoordeeld. De selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
+- Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de nog onbeoordeelde kaarten (zwakste eerst, geen 200-cap). Na elke beoordeling valt die kaart uit de selectie, zodat een goede kaart niet opnieuw verschijnt; een *Opnieuw*-kaart komt via de later-bucket terug. De resterende selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
 - Installeren: `initInstallPrompt()` in `src/main.ts` luistert naar `beforeinstallprompt` en `appinstalled`; `renderSafe()` tekent Instellingen/Over opnieuw zodra de beschikbaarheid verandert. `src/installPrompt.ts` bewaart het event tot de klik op `#btn-install`, geeft iOS Safari "Deel → Toe aan huisenscherm" en onderdrukt de knop zeven dagen na een afwijzing (`localStorage`-sleutel `conjugato.installDismissedUntil`). `index.html` heeft een `apple-touch-icon` (180 px); het manifest verwijst naar 192/512 px PNG's naast de bestaande ICO.
@@ -673,7 +676,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 748 tests
+### Vitest (unit tests) — 752 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -686,13 +689,13 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/sentenceFrames.test.ts` — 11 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-300-data, vierentwintig Nederlandse volgordes in toekomst/perfect)
 - `src/data.test.ts` — 11 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`, ERK-niveau/register van tijden, literaire labels, standaardset, korte badges)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
-- `src/session.test.ts` — 14 tests (grading-statistieken, later-bucket, transitie-state, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
+- `src/session.test.ts` — 17 tests (grading-statistieken, later-bucket, transitie-state, focuskaart die na een beoordeling niet terugkomt, vaste doel-top-up, dagdoelaankondiging, juistheidspercentage zonder waarde boven 100%, stress met 320 antwoorden en 25 doeluitbreidingen)
 - `src/activeTime.test.ts` — 8 tests (tellen pas na eerste interactie, idle-drempel, herstart zonder pauze, cap op grote sprong, stoppen, dagelijkse aggregatie, pauzeren bij navigatie en formattering)
 - `src/sessionState.test.ts` — 13 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding, wrongMood-feedback en stress-herstel van 300 kaarten/320 antwoorden)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
 - `src/formalRules.test.ts` — 4 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto, futuro próximo met statische tabel, inclusief `vais a lavaros`)
 - `src/placement.test.ts` — 10 tests (één vraag per kerntijd, niveau en unieke opties, juiste vormen met de engine gecontroleerd, scoring bij alles goed/fout/leeg, hoger niveau alleen na lagere niveaus, lege sessie, adviestekst met score en zwakke tijden)
-- `src/queue.test.ts` — 13 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid, stress met 1800 kaarten/300 wissels)
+- `src/queue.test.ts` — 14 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, geen herladen van gevallen kaarten, overgangssnelheid, stress met 1800 kaarten/300 wissels)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 7 tests (coalescing van settings-writes, rebuilds en render-acties, busy-status bij een geneste kop)
 - `src/stats.test.ts` — 2 tests (juist-definitie en streak-bron in de stats-export)
@@ -738,10 +741,10 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 748 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 752 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 75 tests, waarvan 3 voor de plaatsingstest en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 76 tests, waarvan 3 voor de plaatsingstest, 1 regressie voor gericht oefenen en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
 
 `npm ci` faalt als `package-lock.json` niet meer overeenkomt met `package.json`; dat is de lockfile-consistentiecheck. `.github/dependabot.yml` stelt wekelijkse PR's in voor npm-packages (één gegroepeerde PR) en GitHub Actions; die PR's doorlopen dezelfde CI. Voor `typescript` geldt een expliciete range `>=5.6.0 <6.0.0` in zowel `package.json` als de lockfile-root, en een `ignore`-regel voor `version-update:semver-major`: `@typescript-eslint` 8.x ondersteunt alleen TypeScript `<6.1.0`, dus een major naar TS 7 laat `npm ci` falen met `ERESOLVE`. `src/toolchain.test.ts` bewaakt alle drie.
 

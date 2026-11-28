@@ -3,6 +3,12 @@
 Alle noemenswaardige wijzigingen in Purrfecto worden hier vastgelegd.
 Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de versies volgen [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-11-28
+
+### Gewijzigd
+
+- **Gericht oefenen herhaalt geen goede kaart meer**: de `Oefen`-knoppen in Statistieken zetten `state.focusCardKeys`, maar `refillQueue()` laadde bij een lege wachtrij steeds de volledige selectie opnieuw — ook de kaart die net goed was. `gradeCurrent()` haalt de beoordeelde kaart nu uit de selectie; bij *Opnieuw* blijft hij via de later-bucket gewoon terugkomen. De resterende selectie wordt mee bewaard in de lokale oefenstaat en overleeft een herladen. Drie unit-tests, een `refillQueue()`-test en een Playwright-test op de `Oefen`-actie bewaken dit. De suite telt nu 752 unit-tests en 76 E2E-tests.
+
 ## [0.4.1] - 2026-11-28
 
 ### Toegevoegd
@@ -193,6 +199,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Storage-audit en dev-diagnose `window.__purrfectoStorage()`.
 - Uitgebreide statistieken, toegankelijkheidsverbeteringen en PRO-gating.
 
+[0.4.2]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.4.2
 [0.4.1]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.4.1
 [0.4.0]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.4.0
 [0.3.0]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.3.0

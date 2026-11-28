@@ -130,10 +130,11 @@ export function refillQueue(): void {
       c.verb.id > 0 && c.tense.id > 0 && c.person >= 1 && c.person <= 6 && !laterKeys.has(c.key)
   );
 
-  // Expliciete focus-selectie vanuit de statistieken: alléén deze kaarten,
-  // zwakste eerst, ongeacht de standaard queue-filter. De selectie blijft voor
-  // de hele sessie actief (ook na herladen) en kent geen 200-kaartcap — een
-  // gerichte sessie over 500 zwakke kaarten moet ook echt 500 kaarten opleveren.
+  // Expliciete focus-selectie vanuit de statistieken: alléén de nog onbeoordeelde
+  // kaarten, zwakste eerst, ongeacht de standaard queue-filter. gradeCurrent()
+  // haalt beoordeelde kaarten uit de selectie; bij herladen blijft de resterende
+  // selectie behouden. Er is geen 200-kaartcap — een gerichte sessie over 500
+  // zwakke kaarten moet ook echt 500 kaarten opleveren.
   if (state.focusCardKeys) {
     const focus = state.focusCardKeys;
     const focusStillInLater = state.laterQueue.some((c) => focus.has(c.key));
@@ -243,6 +244,12 @@ export async function gradeCurrent(grade: Grade): Promise<void> {
   // kaarten door aangeboden. De SR-state is al reset door updateSr().
   if (grade === Grade.Again && !state.laterQueue.some((c) => c.key === updated.key)) {
     state.laterQueue.push(updated);
+  }
+  // Een beoordeelde kaart valt uit een gerichte sessie. Anders zou refillQueue()
+  // dezelfde selectie opnieuw laden en de kaart blijven herhalen, ook na "Goed".
+  // Bij "Opnieuw" komt de kaart wél terug via de later-bucket.
+  if (state.focusCardKeys?.delete(updated.key) && state.focusCardKeys.size === 0) {
+    state.focusCardKeys = null;
   }
   // Alleen de gewijzigde kaart incrementeel wegschrijven (O(1) i.p.v. de hele Map).
   void storage.saveCard(updated, state.settings);
