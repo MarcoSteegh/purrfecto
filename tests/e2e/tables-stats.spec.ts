@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { goToView, waitForPracticeReady } from './helpers';
+
+const { version: appVersion } = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')
+) as { version: string };
 
 test.describe('Tabellen- en stats-view', () => {
   test.beforeEach(async ({ page }) => {
@@ -191,7 +197,7 @@ test.describe('Tabellen- en stats-view', () => {
     await page.waitForTimeout(300);
 
     await expect(page.locator('#app')).toContainText('Purrfecto');
-    await expect(page.locator('#app')).toContainText('0.4.0');
+    await expect(page.locator('#app')).toContainText(appVersion);
 
     await page.click('[data-view="practice"]');
   });

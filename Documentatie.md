@@ -100,6 +100,7 @@ src/
 ├── storage.test.ts    # Unit tests (opslag, IDB-fallback, migratie, import)
 ├── insights.test.ts   # Unit tests (tijd tot eerste kaart, views, sessies, dagactiviteit, reset)
 ├── cards.test.ts      # Unit tests (kaartopbouw, person-herstel, persoonsfiltering, CSV-merge)
+├── cloze.test.ts      # Unit tests (cloze-gat: hele woorden en pariteit met de oude regex)
 ├── sentenceFrames.test.ts # Unit tests (frames, personenregels, generator, pilotdata)
 ├── data.test.ts       # Unit tests (data-consistentie)
 ├── session.test.ts    # Unit tests (grading, later-bucket, transitie-state)
@@ -260,7 +261,7 @@ interface UserSettings {
 ### Constanten
 ```typescript
 export const APP_NAME = 'Purrfecto';
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.4.1';
 export const STORAGE_VERSION = 4;
 ```
 
@@ -389,7 +390,7 @@ De koppeling ligt centraal in `TENSE_PLANS`: tijd-id → familie → Nederlandse
 
 De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 56.107/124.717 kaarten (45,0%) van een zin voorzien. Sinds de drempelcheck in `scripts/coverageThreshold.ts` faalt de audit met exitcode 1 als de afgeronde zinsdekking onder 45,0% zakt — gemeten op het totaal, op de niet-PRO/PRO-groepen en op elk van de 34 tijden afzonderlijk.
 
-De gegenereerde CSV (6,12 MiB) is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (8 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 18 entries, 8000,75 KiB).
+De gegenereerde CSV (6,12 MiB) is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (8 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 18 entries, 8001,29 KiB).
 
 ---
 
@@ -569,6 +570,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/sessionState.ts` bewaart `conjugato.sessionState` in localStorage: alleen kaartsleutels voor `queue`/`laterQueue` en de actieve `focusCardKeys`, plus huidige kaart, sessietellers (incl. `goalExtensions` en `activeMs`), `sinceLaterCard`, onthullings-/typstatus en samenvatting. De kaarten zelf komen uit de SR-state.
 - `saveSessionState()` wordt aangeroepen bij elke kaartwissel, direct na een grade en bij `visibilitychange`/`pagehide`. Tijdens een grade-transitie wordt de huidige kaart als `null` bewaard, zodat een reload geen reeds beoordeelde kaart opnieuw toont.
 - `restoreSessionState()` draait ná `buildCards()`; onbekende/ dubbele sleutels worden genegeerd. Alleen als er geen herstelde kaart of samenvatting is, roept `main.ts` nog `nextCard()` aan.
+- `buildCards()` koppelt elke kaart aan een zin. `clozeSentence()` zoekt het woord nu met `indexOf` op lowercased strings in plaats van per kaart een Unicode-regex met lookbehind te bouwen en uit te voeren; de oude regex blijft alleen als fallback als `toLowerCase()` de tekenlengte verandert. In een lokale browser meting ging de tijd tot de eerste kaart daardoor van ~4,5 s naar ~0,7 s. `src/cloze.test.ts` bewaakt de gelijke uitvoer.
 - Op een andere lokale dag blijven wachtrij, later-bucket en focus-selectie behouden, maar starten sessietellers, `sinceLaterCard`, typtekst en samenvatting weer bij nul. Reset en import wissen de opgeslagen oefenstaat.
 
 ### Lokale inzichten
@@ -671,7 +673,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 742 tests
+### Vitest (unit tests) — 748 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -680,6 +682,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/storage.test.ts` — 31 tests (opslag, IDB-fallback, corrupte settings en cache, SR-state, cachelimiet, migratie, queueFilter, autoSpeakOnReveal, import, herstelpunt, foutmeldingen)
 - `src/storageFallback.test.ts` — 2 tests (geen waarschuwing vóór de IDB-controle, fallback-signaal bij onbereikbare IndexedDB)
 - `src/cards.test.ts` — 13 tests (kaartopbouw, person-herstel, SR-state behouden, PRO-tijden, futuro próximo, persoonsfiltering in cloze-modus, samenvoegen van curated/generated CSV, content-URL’s met en zonder Vite-base)
+- `src/cloze.test.ts` — 5 tests (hele woorden, alleen de eerste match, lege antwoorden, regex-metacharacters letterlijk en pariteit met de vorige regex-implementatie voor accenten/Unicode)
 - `src/sentenceFrames.test.ts` — 11 tests (frame-parser, scheidbaar-vrije infinitieven, persoonsregels, volledige 34-tijden-dekking, cloze-match, familie-templates, top-300-data, vierentwintig Nederlandse volgordes in toekomst/perfect)
 - `src/data.test.ts` — 11 tests (foutcategorieën, orthografie-tags, data-dekking en unieke/aaneengesloten `frequency_rank`, ERK-niveau/register van tijden, literaire labels, standaardset, korte badges)
 - `src/insights.test.ts` — 8 tests (lokale inzichten, dagactiviteit, buffering, pruning, quota-melding)
@@ -701,7 +704,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/engine/conjugation.test.ts` — 6 tests (de sterke `-ir`-stam in het subjuntivo presente met `-ar`/`-er` als controle, de zeven spellingwissels en de regressie `empezar → empiece`)
 - `src/engine/conjugationCases.test.ts` — 451 tests via `it.each` over `conjugationCases.ts`; elke case is `[label, [infinitief, persoon, tijd], verwachte vorm]`, zodat de verwachte vorm naast de invoer staat en een failure de case-naam toont. De 16 exact dubbele cases uit de vroegere standalone runner zijn verwijderd; zes afgeleide werkwoorden staan niet in de CSV en worden via een synthetisch, regulier werkwoord getoetst.
 - `src/toolchain.test.ts` — 2 tests (TypeScript-range in `package.json`/lockfile-root en de Dependabot-ignore voor TS-majorupdates)
-- `scripts/deployConfig.test.ts` — 4 tests (Pages-workflow met `VITE_BASE=/purrfecto/` en de juiste permissions/actions, directe upload van `dist/` zonder zelfredirect, de `VITE_BASE`-fallback in `vite.config.ts`, en content-fetches via `BASE_URL` zonder hardcoded `/content/`)
+- `scripts/deployConfig.test.ts` — 5 tests (Pages-workflow met `VITE_BASE=/purrfecto/` en de juiste permissions/actions, directe upload van `dist/` zonder zelfredirect, de `VITE_BASE`-fallback in `vite.config.ts`, content-fetches via `BASE_URL` zonder hardcoded `/content/` en logo’s via `assetUrl()` in plaats van een absolute root-URL)
 
 De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 300 kaarten uit een set van 1800 (300 werkwoorden × 6 personen) en controleert dat de buffer van 200 nooit wordt overschreden en dat geen kaart binnen die 300 wissels twee keer voorkomt. `session.test.ts` doet 320 antwoorden plus 40 later-herhalingen en controleert exacte tellers, dagactiviteit en een doel dat niet ongemerkt meegroeit; daarnaast 25 keer "Verder oefenen" (300 → 550, lineair). `sessionState.test.ts` slaat een sessie met 300 kaarten en 320 antwoorden op en herstelt die volledig uit een snapshot van minder dan 100 kB. De e2e-stress legt 205 antwoorden af bij een doel van 300, dus voorbij de wachtrijbuffer, met directe kaartovergangen zodat de test snel blijft.
 
@@ -735,7 +738,7 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 742 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 748 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
 10. Playwright E2E tests (`npm run e2e -- --workers=1`, 75 tests, waarvan 3 voor de plaatsingstest en 2 layoutregressies in `tests/e2e/settings.spec.ts`)

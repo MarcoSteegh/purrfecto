@@ -34,6 +34,11 @@ export function escapeHtml(s: string): string {
   );
 }
 
+/** Assets in `public/` volgen de Vite-base (lokaal `/`, Pages `/purrfecto/`). */
+export function assetUrl(file: string): string {
+  return `${import.meta.env.BASE_URL}${file}`;
+}
+
 /** Maakt `code`-notaties in didactische teksten visueel, zonder HTML-injectie. */
 function inlineCode(s: string): string {
   return escapeHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -151,7 +156,7 @@ function renderNav(): string {
       : '';
   return `
     <nav class="topbar">
-      <img class="logo" src="/Vrolijke Spaanse Kat met Waaier.ico" alt="${APP_NAME} logo" width="32" height="32" />
+      <img class="logo" src="${assetUrl('Vrolijke Spaanse Kat met Waaier.ico')}" alt="${APP_NAME} logo" width="32" height="32" />
       <h1>${APP_NAME}</h1>
       ${streakBadge}
       <div class="navbtns">
@@ -1295,7 +1300,7 @@ function renderAbout(): string {
   return `<div class="panel about-panel">
     <h2>Over ${APP_NAME}</h2>
     <div class="about-logo">
-      <img class="logo" src="/Vrolijke Spaanse Kat met Waaier.ico" alt="${APP_NAME} logo" width="64" height="64" />
+      <img class="logo" src="${assetUrl('Vrolijke Spaanse Kat met Waaier.ico')}" alt="${APP_NAME} logo" width="64" height="64" />
     </div>
     <h3>Welke variant van Spaans?</h3>
     <p>${APP_NAME} oefent <b>peninsulair Spaans</b> — het Spaans zoals in Spanje gesproken wordt: met <b>vosotros</b> en zonder <b>vos</b> of <b>ustedes</b>. Vormen die je hier niet tegenkomt zijn dus geen ontbrekende vormen, maar bewust niet opgenomen.</p>
