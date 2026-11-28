@@ -1,5 +1,5 @@
 import { dailyGoalTarget, sessionAccuracyPercent, state, type View } from './state';
-import { errorCategory, tenseLabel, TENSES } from './data';
+import { byLearningOrder, errorCategory, tenseLabel, TENSES } from './data';
 import { clozeSentence } from './cloze';
 import { EXAMPLE_CONJUGATION_TABLES, IRREGULAR_PARTICIPLE_TABLE } from './formalRules';
 import { Grade, APP_NAME, APP_VERSION, Verb, personEs } from './types';
@@ -17,6 +17,7 @@ import { getInstallAvailability } from './installPrompt';
 import { getSpeechVoices } from './audio';
 import { voiceKey } from './speechVoices';
 import { cardPromptText, isListeningPromptActive } from './listenSpeech';
+import { PLACEMENT_QUESTIONS, type PlacementResult, type PlacementSession } from './placement';
 
 // Bestaande importen blijven werken; de definitie staat nu in types.ts zodat
 // ook audio-gerelateerde modules de persoonsnaam kunnen gebruiken.
@@ -31,6 +32,11 @@ export function escapeHtml(s: string): string {
     /[&<>"']/g,
     (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!
   );
+}
+
+/** Maakt `code`-notaties in didactische teksten visueel, zonder HTML-injectie. */
+function inlineCode(s: string): string {
+  return escapeHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
 const icons = {
@@ -533,12 +539,120 @@ export function installUi(): string {
   return `${heading}<p class="muted">${APP_NAME} staat op je beginscherm.</p>`;
 }
 
+function renderPlacementResult(result: PlacementResult): string {
+  const weak = result.weakTenseIds.length
+    ? `<p><strong>Extra oefenen:</strong> ${result.weakTenseIds
+        .map((id) => {
+          const tense = TENSES.find((t) => t.id === id);
+          return tense ? `${escapeHtml(tense.name_es)} (${tense.level})` : `tijd ${id}`;
+        })
+        .join(', ')}.</p>`
+    : '<p>Geen specifieke zwakke tijd in deze korte test. Ga gerust door met je huidige selectie.</p>';
+
+  const levelRows = result.levelScores
+    .map(
+      (score) => `<li>
+        <span class="level-badge level-${score.level.toLowerCase()}">${score.level}</span>
+        ${score.correct}/${score.total} goed — ${score.passed ? 'gehaald' : 'nog niet gehaald'}
+      </li>`
+    )
+    .join('');
+
+  return `<div class="placement-card" id="placement-result" role="status" aria-live="polite">
+    <h4>Advies: ${result.level}</h4>
+    <p>${escapeHtml(result.advice)}</p>
+    <p class="muted">${result.correct} van ${result.total} goed (${result.accuracy}%). Deze test verandert je tijdenkeuze niet en wordt niet opgeslagen.</p>
+    <ul class="placement-levels">${levelRows}</ul>
+    ${weak}
+    <div class="placement-actions">
+      <button type="button" id="btn-placement-restart">Opnieuw</button>
+      <button type="button" id="btn-placement-cancel">Sluiten</button>
+    </div>
+  </div>`;
+}
+
+function renderPlacementQuestion(session: PlacementSession): string {
+  const question = PLACEMENT_QUESTIONS[session.index];
+  const tense = TENSES.find((t) => t.id === question.tenseId);
+  const selected = session.answers[session.index];
+  const isCorrect = selected === question.correct;
+  const feedback = session.showFeedback
+    ? `<div class="placement-feedback ${isCorrect ? 'correct' : 'wrong'}" role="status" aria-live="polite">
+        <strong>${isCorrect ? 'Goed.' : `Niet helemaal — juist is ${escapeHtml(question.correct)}.`}</strong>
+        ${!isCorrect && question.note ? `<p>${inlineCode(question.note)}</p>` : ''}
+      </div>`
+    : '';
+
+  const options = question.options
+    .map((option, index) => {
+      const classes = ['placement-option'];
+      if (session.showFeedback) {
+        classes.push('locked');
+        if (option === question.correct) classes.push('correct');
+        else if (option === selected) classes.push('wrong');
+      }
+      return `<button type="button" class="${classes.join(' ')}" data-placement-option="${index}"${
+        session.showFeedback ? ' disabled' : ''
+      }>${escapeHtml(option)}</button>`;
+    })
+    .join('');
+
+  return `<div class="placement-card">
+    <p class="muted" aria-live="polite">Vraag ${session.index + 1} van ${
+      PLACEMENT_QUESTIONS.length
+    } · ${question.level} · ${escapeHtml(tense?.name_es ?? '')} (${escapeHtml(tense?.name_nl ?? '')})</p>
+    <h4 id="placement-question-title">Kies de vorm voor <strong>${personEs(
+      question.person
+    )}</strong> van <strong>${escapeHtml(question.infinitive)}</strong>.</h4>
+    <div class="placement-options" role="group" aria-labelledby="placement-question-title">${options}</div>
+    ${feedback}
+    <div class="placement-actions">
+      ${
+        session.showFeedback
+          ? `<button type="button" id="btn-placement-next">${
+              session.index === PLACEMENT_QUESTIONS.length - 1 ? 'Toon advies' : 'Volgende vraag'
+            }</button>`
+          : ''
+      }
+      <button type="button" id="btn-placement-cancel">Annuleren</button>
+    </div>
+  </div>`;
+}
+
+function renderPlacementSection(): string {
+  const intro = `<section id="placement-test" aria-labelledby="placement-title">
+    <h3 id="placement-title">Plaatsingstest (alleen advies)</h3>
+    <p class="muted">Negen korte vragen over de A1–B1-kerntijden. Je krijgt een niveau-advies en ziet welke tijden extra aandacht verdienen. Je tijdenkeuze wordt niet aangepast en het resultaat wordt niet opgeslagen.</p>`;
+  const session = state.placement;
+  if (!session) {
+    return `${intro}<button type="button" id="btn-placement-start">Start plaatsingstest (9 vragen)</button>
+  </section>`;
+  }
+  return `${intro}${
+    session.result ? renderPlacementResult(session.result) : renderPlacementQuestion(session)
+  }</section>`;
+}
+
 function renderSettings(): string {
+  // De bronlijst blijft de stabiele catalogusvolgorde; Instellingen tonen een
+  // gesorteerde kopie in de aanbevolen leervolgorde (stage → mastery → sort_order → id).
   const tenseGroups = [
-    { label: 'Indicativo', tenses: TENSES.filter((t) => t.mood === 'indicativo') },
-    { label: 'Subjuntivo', tenses: TENSES.filter((t) => t.mood === 'subjuntivo') },
-    { label: 'Imperativo', tenses: TENSES.filter((t) => t.mood === 'imperativo') },
-    { label: 'Gerundio', tenses: TENSES.filter((t) => t.mood === 'gerundio') },
+    {
+      label: 'Indicativo',
+      tenses: TENSES.filter((t) => t.mood === 'indicativo').sort(byLearningOrder),
+    },
+    {
+      label: 'Subjuntivo',
+      tenses: TENSES.filter((t) => t.mood === 'subjuntivo').sort(byLearningOrder),
+    },
+    {
+      label: 'Imperativo',
+      tenses: TENSES.filter((t) => t.mood === 'imperativo').sort(byLearningOrder),
+    },
+    {
+      label: 'Gerundio',
+      tenses: TENSES.filter((t) => t.mood === 'gerundio').sort(byLearningOrder),
+    },
   ];
 
   const tenseHtml = tenseGroups
@@ -562,7 +676,10 @@ function renderSettings(): string {
                 aria-label="${t.name_es} (${t.name_nl}), ${levelAria}${
                   t.is_pro_only ? ', geavanceerd' : ''
                 }"/>
-              ${t.name_es} <span class="muted">(${t.name_nl})</span>
+              <span class="tense-option-label">
+                <span class="tense-name">${t.name_es}</span>
+                <span class="muted">(${t.name_nl})</span>
+              </span>
               <span class="level-badge level-${t.level.toLowerCase()}${
                 t.register === 'algemeen' ? '' : ` register-${t.register}`
               }" title="${levelAria}">${tenseLabel(t)}</span>
@@ -586,9 +703,10 @@ function renderSettings(): string {
         ? '<p id="settings-status" class="muted settings-status" role="status" aria-live="polite">Kaarten worden bijgewerkt…</p>'
         : ''
     }
+    ${renderPlacementSection()}
 
     <h3>Tijden</h3>
-    <p class="muted">Kies de tijden waarmee je oefent. De badge toont het ERK-niveau; "literair" markeert vormen die vooral in teksten voorkomen. De standaardset is de kleine A1–B1-kern.</p>
+    <p class="muted">Kies de tijden waarmee je oefent. De lijst staat in aanbevolen volgorde en de badge toont het introductieniveau; volledige beheersing volgt later. "literair" markeert vormen die vooral in teksten voorkomen. De standaardset is de kleine A1–B1-kern.</p>
     <div class="tense-actions" role="group" aria-label="Tijden snel instellen">
       <button type="button" data-tense-preset="recommended">Standaard A1–B1</button>
       <button type="button" data-tense-preset="all">Alles aan</button>

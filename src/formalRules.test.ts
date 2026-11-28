@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EXAMPLE_CONJUGATION_TABLES, TENSE_RULES } from './formalRules';
+import { EXAMPLE_CONJUGATION_TABLES, ORTHOGRAPHY_RULES, TENSE_RULES } from './formalRules';
 import { lookupIrregular } from './engine/irregular';
 import { Person } from './types';
 
@@ -25,6 +25,17 @@ describe('formele grammaticale uitleg', () => {
   it('biedt si als trigger voor het subjuntivo imperfecto aan', () => {
     expect(TENSE_RULES.subjuntivo_preterito_imperfecto_ra).toContain('si');
     expect(TENSE_RULES.subjuntivo_preterito_imperfecto_se).toContain('si');
+  });
+
+  it('legt alle spellingwissels uit die de klank behouden', () => {
+    expect(ORTHOGRAPHY_RULES.ger_gir).toContain('coger → cojo');
+    expect(ORTHOGRAPHY_RULES.car).toContain('buscar → busqué');
+    expect(ORTHOGRAPHY_RULES.gar).toContain('pagar → pagué');
+    expect(ORTHOGRAPHY_RULES.zar).toContain('empezar → empecé');
+    expect(ORTHOGRAPHY_RULES.guar).toContain('averiguar → averigüé');
+    expect(ORTHOGRAPHY_RULES.cer_cir).toContain('conocer → conozco');
+    expect(ORTHOGRAPHY_RULES.cer_cir).toContain('ejercer → ejerzo');
+    expect(ORTHOGRAPHY_RULES.quir).toContain('qu → c');
   });
 
   it('legt het futuro próximo uit met ir + infinitief en enclitische pronomena', () => {

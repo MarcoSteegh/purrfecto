@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { errorCategory, IRREGULARITY_TYPES, parseVerbs, TENSES, tenseLabel } from './data';
+import {
+  byLearningOrder,
+  errorCategory,
+  IRREGULARITY_TYPES,
+  parseVerbs,
+  TENSES,
+  tenseLabel,
+} from './data';
 import { readFileSync } from 'fs';
 import { STANDARD_TENSE_IDS, STORAGE_VERSION, TENSE_LEVELS, TENSE_REGISTERS } from './types';
 
@@ -88,5 +95,39 @@ describe('didactische labels voor tijden', () => {
     expect(tenseLabel(TENSES.find((t) => t.id === 1)!)).toBe('A1');
     expect(tenseLabel(TENSES.find((t) => t.id === 6)!)).toBe('B1');
     expect(tenseLabel(TENSES.find((t) => t.id === 25)!)).toBe('C2 · literair');
+  });
+
+  it('geeft alle tijden een introductiefase en beheersingsniveau', () => {
+    const levels: readonly string[] = TENSE_LEVELS;
+    expect(TENSES.every((t) => levels.includes(t.stage ?? ''))).toBe(true);
+    expect(TENSES.every((t) => levels.includes(t.mastery ?? ''))).toBe(true);
+    for (const tense of TENSES) {
+      expect(TENSE_LEVELS.indexOf(tense.stage!)).toBeLessThanOrEqual(
+        TENSE_LEVELS.indexOf(tense.mastery!)
+      );
+    }
+  });
+
+  it('sorteert op leervolgorde zonder de catalogusvolgorde te wijzigen', () => {
+    const indicativo = TENSES.filter((t) => t.mood === 'indicativo').sort(byLearningOrder);
+    expect(indicativo.slice(0, 3).map((t) => t.id)).toEqual([1, 19, 34]);
+    expect(indicativo.findIndex((t) => t.id === 4)).toBeLessThan(
+      indicativo.findIndex((t) => t.id === 11)
+    );
+    // De bronarray blijft de stabiele catalogusvolgorde (id 34 staat laatst).
+    expect(TENSES[TENSES.length - 1]?.id).toBe(34);
+  });
+
+  it('valt voor legacy-tijden terug op level', () => {
+    const legacy = {
+      ...TENSES[0],
+      id: 99,
+      stage: undefined,
+      mastery: undefined,
+      level: 'B1' as const,
+    };
+    const modern = { ...TENSES[0], stage: 'A1' as const, mastery: 'A1' as const };
+    expect(byLearningOrder(legacy, modern)).toBeGreaterThan(0);
+    expect(byLearningOrder(modern, legacy)).toBeLessThan(0);
   });
 });

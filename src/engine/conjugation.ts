@@ -1,6 +1,6 @@
 import { Person, Verb } from '../types';
 import { lookupIrregular, getIrregularParticiple } from './irregular';
-import { STEM_CHANGE_RULES, TENSE_RULES } from '../formalRules';
+import { ORTHOGRAPHY_RULES, STEM_CHANGE_RULES, TENSE_RULES } from '../formalRules';
 
 export type StemChangeType = 'e_ie' | 'o_ue' | 'e_i' | 'u_ue' | 'o_u' | 'go' | 'zc' | 'gu_g';
 
@@ -36,6 +36,14 @@ function firstVowel(suffix: string): string {
   return deaccent(suffix).match(/[aeiou]/)?.[0] ?? '';
 }
 
+interface OrthographyResult {
+  stem: string;
+  /** Korte, leerlinggerichte uitleg inclusief de resulterende vorm. */
+  note: string;
+  /** Sleutel voor de formele regel in `formalRules.ts`. */
+  ruleKey: string | null;
+}
+
 /**
  * Spellingaanpassingen van de stam vóór bepaalde uitgangen. Spaans houdt de
  * klank gelijk door de medeklinker te wisselen:
@@ -43,6 +51,9 @@ function firstVowel(suffix: string): string {
  *   -ger/-gir → j, -cer/-cir → zc (na klinker) of z, -quir → c (vóór a/o)
  * Geldt alleen in de pretérito (1e persoon), de subjuntivo presente en de
  * gebiedende wijs — niet in bv. de indefinido 3s (cogió, niet cojó).
+ *
+ * De wissel wordt zowel in de korte als in de formele uitleg gemeld, anders
+ * ziet de leerder "stam cog + o" naast "cojo" zonder de tussenstap.
  */
 function applyOrthography(
   stem: string,
@@ -50,28 +61,41 @@ function applyOrthography(
   tenseKey: string,
   person: Person,
   suffix: string
-): string {
+): OrthographyResult {
+  const unchanged: OrthographyResult = { stem, note: '', ruleKey: null };
   const isPresYo = tenseKey === 'indicativo_presente' && person === P.Yo;
   const isIndefYo = tenseKey === 'indicativo_preterito_indefinido' && person === P.Yo;
   const isSubjPres = tenseKey === 'subjuntivo_presente';
   const isImp = tenseKey === 'imperativo_afirmativo';
-  if (!(isPresYo || isIndefYo || isSubjPres || isImp)) return stem;
+  if (!(isPresYo || isIndefYo || isSubjPres || isImp)) return unchanged;
+
+  const changed = (newStem: string, note: string, ruleKey: string): OrthographyResult => ({
+    stem: newStem,
+    note: `${note}: ${newStem}${suffix}.`,
+    ruleKey,
+  });
 
   const v = firstVowel(suffix);
   if (v === 'e') {
-    if (d.endsWith('car')) return stem.slice(0, -1) + 'qu';
-    if (d.endsWith('gar')) return stem.slice(0, -1) + 'gu';
-    if (d.endsWith('zar')) return stem.slice(0, -1) + 'c';
-    if (d.endsWith('guar')) return stem.slice(0, -2) + 'gü';
+    if (d.endsWith('car')) return changed(stem.slice(0, -1) + 'qu', 'c vóór e → qu', 'car');
+    if (d.endsWith('gar')) return changed(stem.slice(0, -1) + 'gu', 'g vóór e → gu', 'gar');
+    if (d.endsWith('zar')) return changed(stem.slice(0, -1) + 'c', 'z vóór e → c', 'zar');
+    if (d.endsWith('guar')) return changed(stem.slice(0, -2) + 'gü', 'gu vóór e → gü', 'guar');
   } else if (v === 'a' || v === 'o') {
-    if (d.endsWith('ger') || d.endsWith('gir')) return stem.slice(0, -1) + 'j';
-    if (d.endsWith('cer') || d.endsWith('cir')) {
-      const before = d.slice(-4, -3);
-      return /[aeiou]/.test(before) ? stem.slice(0, -1) + 'zc' : stem.slice(0, -1) + 'z';
+    if (d.endsWith('ger') || d.endsWith('gir')) {
+      return changed(stem.slice(0, -1) + 'j', 'g vóór a/o → j', 'ger_gir');
     }
-    if (d.endsWith('quir')) return stem.slice(0, -2) + 'c';
+    if (d.endsWith('cer') || d.endsWith('cir')) {
+      const zc = /[aeiou]/.test(d.slice(-4, -3));
+      return changed(
+        stem.slice(0, -1) + (zc ? 'zc' : 'z'),
+        zc ? 'c vóór a/o → zc' : 'c vóór a/o → z',
+        'cer_cir'
+      );
+    }
+    if (d.endsWith('quir')) return changed(stem.slice(0, -2) + 'c', 'qu vóór a/o → c', 'quir');
   }
-  return stem;
+  return unchanged;
 }
 
 /** -iar/-uar-werkwoorden met klemtoon op de i/u (enviar → envío, actuar → actúo). */
@@ -1075,6 +1099,14 @@ export class ConjugationEngine {
 
     // go-verben: caer/traer → -igo, overige → -go (ook in subjuntivo/imperativo).
     const vowelStemGo = /[aeiouáéíóú]er$/i.test(inf);
+
+    // Spellingwissels vóór de uitleg toepassen, zodat ook de voorbeeldvormen
+    // in de uitleg kloppen. `baseStem` blijft de abstracte stam voor de korte
+    // "stam + uitgang"-uitleg (cog + o → cojo, niet "stam coj").
+    const baseStem = stem;
+    const ortho = applyOrthography(stem, inf, tenseKey, person, finalSuffix);
+    stem = ortho.stem;
+
     let explanation = '';
     if (ducirEndings) {
       explanation = `Onregelmatige -ducir-stam (${verb.infinitive} → ${stem}${finalSuffix}).`;
@@ -1102,15 +1134,15 @@ export class ConjugationEngine {
         person,
         vowelChange ?? change,
         finalSuffix,
-        stem
+        stem,
+        baseStem
       );
     }
+    if (ortho.note) explanation += ` ${ortho.note}`;
 
-    // 3. Spellingaanpassingen van de stam (c→qu, g→gu, z→c, g→j, c→zc).
-    stem = applyOrthography(stem, inf, tenseKey, person, finalSuffix);
-
+    const orthoRule = ortho.ruleKey ? ORTHOGRAPHY_RULES[ortho.ruleKey] : '';
     const formalExplanation =
-      `${STEM_CHANGE_RULES[change ?? ''] ?? ''} ${TENSE_RULES[tenseKey] ?? ''}`.trim();
+      `${STEM_CHANGE_RULES[change ?? ''] ?? ''} ${orthoRule} ${TENSE_RULES[tenseKey] ?? ''}`.trim();
     const form = withReflexive(verb, tenseKey, person, stem + finalSuffix);
     return { form, explanation, formalExplanation };
   }
@@ -1122,7 +1154,8 @@ function explanationFor(
   person: Person,
   change: StemChangeType | undefined,
   suffix: string,
-  stem: string
+  stem: string,
+  baseStem: string
 ): string {
   const isIndef = tense === 'indicativo_preterito_indefinido';
   const isSubjImperfecto = tense.startsWith('subjuntivo_preterito_imperfecto');
@@ -1159,7 +1192,7 @@ function explanationFor(
     };
     return map[change] ?? `${verb.infinitive}: stam + ${suffix}.`;
   }
-  return `${verb.infinitive}: stam "${stem}" + ${suffix}.`;
+  return `${verb.infinitive}: stam "${baseStem}" + ${suffix}.`;
 }
 
 export function applyStemChange(

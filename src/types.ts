@@ -59,6 +59,10 @@ export interface Tense {
   level: TenseLevel;
   /** 'literair' markeert archaïsche/formele vormen die vooral in teksten voorkomen. */
   register: TenseRegister;
+  /** Didactische introductiefase; optioneel voor oude/legacy Tense-objecten. */
+  stage?: TenseLevel;
+  /** Niveau waarop beheersing verwacht wordt; optioneel voor legacy-objecten. */
+  mastery?: TenseLevel;
 }
 
 /** De kleine kernset die als standaard wordt aangeboden (A1–B1, geen PRO-tijden). */

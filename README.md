@@ -13,10 +13,11 @@ Purrfecto is een offline-first webapp om Spaanse werkwoordvervoegingen te oefene
 - 🎯 **Spaced repetition (SM-2)** — per kaart (verb × tijd × persoon), niet per werkwoord
 - 🇪🇸 **Peninsulair Spaans (Spanje)** — inclusief vosotros, geen vos/ustedes; ontworpen voor Spaans zoals in Spanje gesproken wordt, niet Latijns-Amerikaans
 - 📚 **34 tijden met leerlijn** — o.a. presente, pretérito indefinido/imperfecto, futuro/condicional simple, futuro próximo (`ir + infinitief`), subjuntivo presente/imperfecto (-ra/-se)/futuro, imperativo (ook met pronomen), voltooid en progresieve tijden, pretérito anterior en gerundio; elke tijd toont een ERK-badge (A1–C2) en literaire/archaïsche vormen zijn expliciet gelabeld. Standaard staan de 9 A1–B1-kerntijden aan; C1/C2 en literaire tijden blijven uitgeschakeld tot je PRO aanzet via Instellingen → Geavanceerd
-- 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, enz.)
+- 🧠 **Uitleg per vorm** — begrijp *waarom* de vorm klopt (stamveranderingen, -go, zc, en spellingwissels zoals `cog` + `o` → `cojo`)
 - 📋 **Vervoegingstabellen** — overzicht van regelmatige vervoegingen per tijd en groep (-ar, -er, -ir)
 - ⌨️ **Toetsenbordsneltoetsen** — 1-4 voor cijfers, Spatie voor volgende, A voor uitspraak, L voor de luisteropdracht herhalen, Escape voor onthullen
-- ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood met snelknoppen *Standaard A1–B1* (9 kerntijden), *Alles aan* en *Alles uit*; niveau-badges tonen de leerlijn en PRO-badges markeren geavanceerde tijden
+- ⚙️ **Overzichtelijke instellingen** — tijden gegroepeerd per mood in uitgelijnde enkelkolomsrijen (checkbox, naam, niveau, PRO) met snelknoppen *Standaard A1–B1* (9 kerntijden), *Alles aan* en *Alles uit*; niveau-badges tonen de leerlijn en PRO-badges markeren geavanceerde tijden
+- 🧭 **Plaatsingstest (alleen advies)** — negen vragen over de A1–B1-kerntijden geven een ERK-advies en tonen welke tijden extra aandacht verdienen; de test wijzigt je tijdenkeuze niet en wordt niet opgeslagen
 - 🔊 **Automatische uitspraak** — de correcte vorm klinkt automatisch bij het onthullen van een antwoord (instelbaar onder Instellingen → Audio)
 - ⌨️ **Typing-modus** — type het antwoord, met "bijna goed"-feedback via Levenshtein-afstand (accenten zijn optioneel, maar `ñ` en `ü` blijven aparte letters)
 - 🔤 **Spaanse accent-knoppen** — á é í ó ú ñ ü ¿ ¡ invoegen bij het typen
@@ -69,8 +70,8 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (711 tests, waaronder 451 conjugatie-engine cases) |
-| `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (40 checks) |
+| `npm run test` | Draai Vitest unit tests (728 tests, waaronder 451 conjugatie-engine cases) |
+| `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (42 checks) |
 | `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd over alle 34 tijden |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
 | `npm run generate:sentences` | Genereer `example_sentences.generated.csv` uit `sentence_frames.csv` |
@@ -85,11 +86,11 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (711 tests, inclusief 451 engine-cases)
-npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (40 checks)
+npm run test              # Vitest unit tests (728 tests, inclusief 451 engine-cases)
+npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (42 checks)
 npm run audit:coverage    # Zin-/clozedekking per tijd (alle 34 tijden)
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
-npm run e2e               # Playwright end-to-end tests (70 tests)
+npm run e2e               # Playwright end-to-end tests (74 tests)
 ```
 
 ## Projectstructuur
@@ -124,6 +125,8 @@ conjugato-web/
 │   ├── revealSpeech.ts                # Gedeelde uitspraak van de correcte vorm bij onthullen
 │   ├── listenSpeech.ts                # Luisteropdracht: automatisch uitspreken, herhalen, ondertiteltekst
 │   ├── installPrompt.ts               # PWA-installprompt, iOS-uitleg en afwijzing-cooldown
+│   ├── placement.ts                   # Diagnostische plaatsingstest: vragen, sessie en scoring (alleen in-memory)
+│   ├── placement.test.ts              # Unit tests (8: vragen vs. engine, opties, scoring en sessie)
 │   ├── renderer.ts                    # HTML-generatie: render, renderPractice, renderSettings, renderStats, renderTables, renderAbout
 │   ├── events.ts                      # Event delegation, keyboard handlers, import/export, offline-status
 │   ├── main.ts                        # Init: loadVerbs → loadSentences → buildCards → nextCard
@@ -140,14 +143,14 @@ conjugato-web/
 │   ├── session.test.ts                # Unit tests (14: grading, Again-requeue, transitie, stress)
 │   └── engine/
 │       ├── conjugation.ts             # ConjugationEngine (regelmatig + stamveranderingen + samengesteld + onregelmatig)
-│       ├── conjugation.test.ts        # Unit tests (2: -ir sterke stam in subjuntivo presente + uitleg)
+│       ├── conjugation.test.ts        # Unit tests (6: -ir sterke stam, spellingwissels en uitleg)
 │       ├── conjugationCases.ts        # 451 regressiecases als data (invoer + verwachte vorm)
 │       ├── conjugationCases.test.ts   # Vitest it.each over alle engine-cases (451)
 │       ├── irregular.ts               # 15 volledig onregelmatige werkwoorden + 45 onregelmatige participia
 │       ├── spacedRepetition.ts        # SM-2 algoritme
 │       └── spacedRepetition.test.ts   # Unit tests (16)
 ├── scripts/
-│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (40 checks)
+│   ├── audit.ts                       # Consistentie-audit van data, tijden, regels en beide zinnenbestanden (42 checks)
 │   ├── audit-storage.ts               # Worst-case footprint + opslagbudgetten (5 checks)
 │   ├── coverage-analysis.ts           # Zin-/clozedekking per tijd over alle 34 tijden
 │   ├── generateSentences.ts           # CSV-export van de frame-generator
@@ -161,6 +164,7 @@ conjugato-web/
 ├── vite.config.ts                     # Vite + Vitest config
 ├── tsconfig.json                      # TypeScript configuratie
 ├── package.json                       # Dependencies en scripts
+├── Leerlijn-voorstel.md                # stage/mastery + 34-tijden-mapping; sortering in Instellingen toegepast
 └── START_HIER.md                      # Snelstartgids
 ```
 
@@ -190,7 +194,7 @@ Handmatige zinnen blijven in `example_sentences.csv`; gegenereerde zinnen staan 
 ### Conjugatie-engine
 
 - **Regelmatige werkwoorden**: per groep (-ar, -er, -ir) met uitgangen voor 34 tijden
-- **Orthografie**: -car→qu, -gar→gu, -zar→c, -cer/-cir→zc, -ger/-gir→j en -guir→g; -eer/-aer/-uir krijgen een y in indefinido 3s/3p en subjuntivo imperfecto (creyó, oyó, incluyó)
+- **Orthografie**: -car→qu, -gar→gu, -zar→c, -guar→gü, -cer/-cir→zc of z, -ger/-gir→j, -quir→c en -guir→g; -eer/-aer/-uir krijgen een y in indefinido 3s/3p en subjuntivo imperfecto (creyó, oyó, incluyó). De wissel wordt in de uitleg expliciet benoemd (`coger: stam "cog" + o. g vóór a/o → j: cojo.`) en geldt alleen waar de klank anders zou veranderen — niet bij `coges` of `cogió`
 - **Stamveranderingen**: e→ie, o→ue, e→i, u→ue, o→u; de e→i/o→u in pretérito/subjuntivo imperfecto geldt alléén bij -ir (durmió, pidió, pero contó)
 - **Onregelmatige 1e persoon**: go/zc/gu-g (tener→tengo, conocer→conozco, seguir→sigo)
 - **Sterke pretérito**: tuve/tuvo, vine/vino, hube/hubo (ook bij afgeleiden als obtener en retener)
@@ -257,7 +261,7 @@ GitHub Actions draait bij elke push en PR:
 4. Dependency-audit (`npm run audit:deps`, blokkeert op high/critical via `npm audit`)
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 711 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 728 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
 10. Playwright E2E tests (`npm run e2e`)

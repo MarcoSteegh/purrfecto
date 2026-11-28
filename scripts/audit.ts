@@ -60,6 +60,17 @@ check(
   TENSES.every((t) => TENSE_LEVELS.includes(t.level) && TENSE_REGISTERS.includes(t.register)),
   'TENSES: alle tijden hebben een geldig ERK-niveau en register'
 );
+const levels: readonly string[] = TENSE_LEVELS;
+check(
+  TENSES.every((t) => levels.includes(t.stage ?? '') && levels.includes(t.mastery ?? '')),
+  'TENSES: alle tijden hebben introductiefase en beheersingsniveau'
+);
+check(
+  TENSES.every(
+    (t) => TENSE_LEVELS.indexOf(t.stage ?? 'A1') <= TENSE_LEVELS.indexOf(t.mastery ?? 'C2')
+  ),
+  'TENSES: introductiefase ligt niet na beheersingsniveau'
+);
 check(
   TENSES.filter((t) => t.register === 'literair')
     .map((t) => t.id)

@@ -30,6 +30,7 @@ import { syncActiveTracking } from './activeTime';
 import { speakRevealedAnswer } from './revealSpeech';
 import { isListeningPromptActive, speakCardPrompt } from './listenSpeech';
 import { promptInstall } from './installPrompt';
+import { PLACEMENT_QUESTIONS, newPlacementSession, scorePlacement } from './placement';
 import {
   createUndoSnapshot,
   currentSummary,
@@ -89,6 +90,27 @@ function focusMain(): void {
   const active = document.activeElement;
   if (active instanceof HTMLElement && active !== main && main.contains(active)) return;
   main.focus();
+}
+
+/**
+ * Na een re-render van de plaatsingstest de focus op de eerste bruikbare knop
+ * zetten: de antwoordknoppen, bij feedback Volgende/Opnieuw, en na Sluiten
+ * weer de Startknop. De test leeft binnen Instellingen, niet in de topbar.
+ */
+function focusPlacementControl(): void {
+  const selectors = [
+    '[data-placement-option]:not([disabled])',
+    '#btn-placement-next',
+    '#btn-placement-restart',
+    '#btn-placement-start',
+  ];
+  for (const selector of selectors) {
+    const button = state.app.querySelector<HTMLButtonElement>(`#placement-test ${selector}`);
+    if (button) {
+      button.focus();
+      return;
+    }
+  }
 }
 
 /** Selecteer het actieve zoekresultaat (Enter in het zoekveld). */
@@ -168,6 +190,56 @@ function bindDelegatedEvents(): void {
         renderSafe();
       }
       focusMain();
+      return;
+    }
+
+    // Diagnostische plaatsingstest: alleen in-memory advies. Geen enkele tak
+    // hieronder schrijft naar state.settings, localStorage of IndexedDB.
+    if (target.closest('#btn-placement-start')) {
+      state.placement = newPlacementSession();
+      renderSafe();
+      focusPlacementControl();
+      return;
+    }
+    const placementOption = target.closest<HTMLButtonElement>('[data-placement-option]');
+    if (
+      placementOption &&
+      state.placement &&
+      !state.placement.showFeedback &&
+      !state.placement.result
+    ) {
+      const question = PLACEMENT_QUESTIONS[state.placement.index];
+      const optionIndex = Number(placementOption.getAttribute('data-placement-option'));
+      state.placement.answers[state.placement.index] = question.options[optionIndex] ?? null;
+      state.placement.showFeedback = true;
+      renderSafe();
+      focusPlacementControl();
+      return;
+    }
+    if (target.closest('#btn-placement-next')) {
+      const placement = state.placement;
+      if (placement?.showFeedback) {
+        if (placement.index >= PLACEMENT_QUESTIONS.length - 1) {
+          placement.result = scorePlacement(placement.answers);
+        } else {
+          placement.index += 1;
+          placement.showFeedback = false;
+        }
+        renderSafe();
+        focusPlacementControl();
+      }
+      return;
+    }
+    if (target.closest('#btn-placement-restart')) {
+      state.placement = newPlacementSession();
+      renderSafe();
+      focusPlacementControl();
+      return;
+    }
+    if (target.closest('#btn-placement-cancel')) {
+      state.placement = null;
+      renderSafe();
+      focusPlacementControl();
       return;
     }
 

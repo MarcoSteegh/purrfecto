@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   resetApp,
   openSettings,
@@ -7,6 +7,25 @@ import {
   stubSpeech,
   lastSpoken,
 } from './helpers';
+
+interface LayoutBox {
+  x: number;
+  y: number;
+  right: number;
+  bottom: number;
+}
+
+/** Meet de tijdsopties van één wijs om kolom- en rijuitlijning te bewaren. */
+async function tenseOptionBoxes(page: Page, group: string): Promise<LayoutBox[]> {
+  return page
+    .locator(`.tense-group:has(legend:text-is("${group}")) .tense-option`)
+    .evaluateAll((elements) =>
+      elements.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom };
+      })
+    );
+}
 
 test.describe('Instellingen en persistatie (localStorage)', () => {
   test.beforeEach(async ({ page }) => {
@@ -267,6 +286,52 @@ test.describe('Instellingen en persistatie (localStorage)', () => {
     // Als de knoppen afbreken, mag Reset niet tegen Exporteer aan plakken.
     if (resetBox.y >= exportBox.y + exportBox.height) {
       expect(resetBox.y - (exportBox.y + exportBox.height)).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  test('tijdenlijst staat in leervolgorde en uitgelijnde rijen', async ({ page }) => {
+    await openSettings(page);
+
+    const ids = await page
+      .locator('.tense-group:has(legend:text-is("Indicativo")) input[data-tense]')
+      .evaluateAll((elements) => elements.map((el) => (el as HTMLInputElement).dataset.tense));
+    expect(ids.slice(0, 3)).toEqual(['1', '19', '34']);
+    expect(ids.indexOf('4')).toBeLessThan(ids.indexOf('11'));
+
+    const boxes = await tenseOptionBoxes(page, 'Indicativo');
+    expect(boxes).toHaveLength(17);
+    expect(new Set(boxes.map((box) => Math.round(box.x))).size).toBe(1);
+    for (let i = 1; i < boxes.length; i += 1) {
+      expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom - 1);
+    }
+
+    const badgeRights = await page
+      .locator('.tense-group:has(legend:text-is("Indicativo")) .level-badge')
+      .evaluateAll((elements) =>
+        elements.map((el) => Math.round(el.getBoundingClientRect().right))
+      );
+    expect(new Set(badgeRights).size).toBe(1);
+  });
+
+  test('tijdenlijst blijft op 480px binnen het scherm en overloopt niet', async ({ page }) => {
+    await page.setViewportSize({ width: 480, height: 900 });
+    await openSettings(page);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+
+    for (const group of ['Indicativo', 'Subjuntivo', 'Imperativo']) {
+      const boxes = await tenseOptionBoxes(page, group);
+      expect(boxes.length).toBeGreaterThan(1);
+      expect(new Set(boxes.map((box) => Math.round(box.x))).size).toBe(1);
+      for (let i = 1; i < boxes.length; i += 1) {
+        expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom - 1);
+      }
+      for (const box of boxes) {
+        expect(box.right).toBeLessThanOrEqual(481);
+      }
     }
   });
 });

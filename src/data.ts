@@ -1,4 +1,4 @@
-import { Person, SentenceOrigin, Verb, Tense } from './types';
+import { Person, SentenceOrigin, Verb, Tense, TENSE_LEVELS } from './types';
 
 export interface ExampleSentence {
   verb_id: number;
@@ -142,6 +142,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A1',
     register: 'algemeen',
+    stage: 'A1',
+    mastery: 'A1',
   },
   {
     id: 2,
@@ -152,6 +154,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'B1',
   },
   {
     id: 3,
@@ -162,6 +166,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'B2',
   },
   {
     id: 4,
@@ -172,6 +178,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'B1',
+    mastery: 'B2',
   },
   {
     id: 5,
@@ -182,6 +190,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B1',
     register: 'algemeen',
+    stage: 'B1',
+    mastery: 'B2',
   },
   {
     id: 6,
@@ -192,6 +202,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B1',
     register: 'algemeen',
+    stage: 'B1',
+    mastery: 'B2',
   },
   {
     id: 7,
@@ -202,6 +214,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'B1',
     register: 'algemeen',
+    stage: 'B2',
+    mastery: 'C1',
   },
   {
     id: 8,
@@ -212,6 +226,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A1',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'A2',
   },
   {
     id: 9,
@@ -222,6 +238,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'B1',
   },
   {
     id: 10,
@@ -232,6 +250,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B1',
     register: 'algemeen',
+    stage: 'B1',
+    mastery: 'B2',
   },
   {
     id: 11,
@@ -242,6 +262,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B1',
     register: 'algemeen',
+    stage: 'B2',
+    mastery: 'B2',
   },
   {
     id: 12,
@@ -252,6 +274,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B2',
     register: 'algemeen',
+    stage: 'B2',
+    mastery: 'C1',
   },
   {
     id: 13,
@@ -262,6 +286,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B2',
     register: 'algemeen',
+    stage: 'B2',
+    mastery: 'B2',
   },
   {
     id: 14,
@@ -272,6 +298,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'B2',
     register: 'algemeen',
+    stage: 'B2',
+    mastery: 'C1',
   },
   {
     id: 15,
@@ -282,6 +310,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'A2',
   },
   {
     id: 16,
@@ -292,6 +322,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C2',
     register: 'literair',
+    stage: 'C2',
+    mastery: 'C2',
   },
   // ── C1-C2 tijden ──
   {
@@ -303,6 +335,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C1',
     register: 'literair',
+    stage: 'C1',
+    mastery: 'C2',
   },
   {
     id: 18,
@@ -313,6 +347,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C2',
     register: 'literair',
+    stage: 'C1',
+    mastery: 'C2',
   },
   {
     id: 19,
@@ -323,6 +359,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A1',
+    mastery: 'A2',
   },
   {
     id: 20,
@@ -333,6 +371,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B1',
     register: 'algemeen',
+    stage: 'B1',
+    mastery: 'B2',
   },
   {
     id: 21,
@@ -343,6 +383,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'B2',
     register: 'formeel',
+    stage: 'B2',
+    mastery: 'C1',
   },
   {
     id: 22,
@@ -353,6 +395,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'B2',
     register: 'formeel',
+    stage: 'B2',
+    mastery: 'C1',
   },
   {
     id: 23,
@@ -363,6 +407,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C1',
     register: 'formeel',
+    stage: 'C1',
+    mastery: 'C2',
   },
   {
     id: 24,
@@ -373,6 +419,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C1',
     register: 'formeel',
+    stage: 'C1',
+    mastery: 'C2',
   },
   {
     id: 25,
@@ -383,6 +431,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C2',
     register: 'literair',
+    stage: 'C2',
+    mastery: 'C2',
   },
   {
     id: 26,
@@ -393,6 +443,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C1',
     register: 'formeel',
+    stage: 'C1',
+    mastery: 'C2',
   },
   // ── Gerundio (onpersoonlijke vorm) ──
   {
@@ -404,6 +456,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'B1',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'B1',
   },
   // ── Imperativo con pronombre ──
   {
@@ -415,6 +469,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'B1',
   },
   {
     id: 29,
@@ -425,6 +481,8 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A2',
+    mastery: 'B1',
   },
   // ── Ontbrekende C1-C2-tijden ──
   {
@@ -436,6 +494,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C2',
     register: 'literair',
+    stage: 'C2',
+    mastery: 'C2',
   },
   {
     id: 31,
@@ -446,6 +506,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C1',
     register: 'formeel',
+    stage: 'C1',
+    mastery: 'C2',
   },
   {
     id: 32,
@@ -456,6 +518,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C2',
     register: 'literair',
+    stage: 'C1',
+    mastery: 'C2',
   },
   {
     id: 33,
@@ -466,6 +530,8 @@ export const TENSES: Tense[] = [
     is_pro_only: true,
     level: 'C2',
     register: 'literair',
+    stage: 'C1',
+    mastery: 'C2',
   },
   {
     id: 34,
@@ -476,12 +542,29 @@ export const TENSES: Tense[] = [
     is_pro_only: false,
     level: 'A2',
     register: 'algemeen',
+    stage: 'A1',
+    mastery: 'A2',
   },
 ];
 
 /** Korte didactische badge, bijvoorbeeld "B1" of "C2 · literair". */
 export function tenseLabel(tense: Tense): string {
   return tense.register === 'algemeen' ? tense.level : `${tense.level} · ${tense.register}`;
+}
+
+/**
+ * Sorteert tijden op aanbevolen leervolgorde: introductiefase, daarna beheersing
+ * en als tie-breaker de stabiele catalogusvolgorde. Oude Tense-objecten zonder
+ * `stage`/`mastery` vallen terug op `level`, zodat snapshots niet migreren.
+ */
+export function byLearningOrder(a: Tense, b: Tense): number {
+  const stage = TENSE_LEVELS.indexOf(a.stage ?? a.level) - TENSE_LEVELS.indexOf(b.stage ?? b.level);
+  if (stage !== 0) return stage;
+  const mastery =
+    TENSE_LEVELS.indexOf(a.mastery ?? a.level) - TENSE_LEVELS.indexOf(b.mastery ?? b.level);
+  if (mastery !== 0) return mastery;
+  if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+  return a.id - b.id;
 }
 
 /** Parse example sentences CSV into a map: verb_id -> ExampleSentence[]. */

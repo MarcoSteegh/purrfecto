@@ -95,6 +95,23 @@ export const STEM_CHANGE_RULES: Record<string, string> = {
   gu_g: 'gu → g vervoeging bij -guirwerkwoorden: vóór a/o vervalt de stomme u en (waar aanwezig) verandert e in i (seguir → sigo, siga, maar sigues en seguimos).',
 };
 
+/**
+ * Spellingwissels die de klank behouden. De engine voegt de passende regel
+ * toe aan de formele uitleg en een korte variant aan de gewone uitleg, zodat
+ * "stam cog + o" altijd vergezeld gaat van de verklaring voor "cojo".
+ */
+export const ORTHOGRAPHY_RULES: Record<string, string> = {
+  car: 'c → qu vóór e: de qu houdt de /k/-klank van de c vóór a/o (buscar → busqué).',
+  gar: 'g → gu vóór e: de stomme u houdt de /g/-klank van de g vóór a/o (pagar → pagué).',
+  zar: 'z → c vóór e: de c houdt dezelfde klank als de z in het Spaans (empezar → empecé).',
+  guar: 'gu → gü vóór e: de trema maakt de u hoorbaar, anders zou de g als /k/ klinken (averiguar → averigüé).',
+  ger_gir:
+    'g → j vóór a/o: de j houdt de /x/-klank die g vóór e/i heeft (coger → cojo, coja; maar coges, cogió).',
+  cer_cir:
+    'c → zc of z vóór a/o: na een klinker wordt zc, na een medeklinker z (conocer → conozco, ejercer → ejerzo).',
+  quir: 'qu → c vóór a/o: de u van qu is daar stom en vervalt (delinquir → delinco, delinca).',
+};
+
 export const IRREGULAR_PARTICIPLE_RULES: string =
   'Onregelmatige participia: abierto (abrir), cubierto (cubrir), descubierto (descubrir), escrito (escribir), frito (freír), impreso (imprimir), muerto (morir), resuelto (resolver), roto (romper), vuelto (volver), deshecho (deshacer), rehecho (rehacer), compuesto (componer), descompuesto (descomponer), propuesto (proponer), supuesto (suponer), opuesto (oponer), maldito (maldecir), bendito (bendecir), predicho (predecir), contradicho (contradecir), satisfecho (satisfacer), encubierto (encubrir), corrupto (corromper), devuelto (devolver), envuelto (envolver), revuelto (revolver), dispuesto (disponer), expuesto (exponer), impuesto (imponer), hecho (hacer), dicho (decir), puesto (poner), visto (ver), oído (oír), leído (leer), traído (traer), sido (ser), ido (ir), estado (estar), habido (haber), podido (poder), querido (querer), sabido (saber), salido (salir).';
 

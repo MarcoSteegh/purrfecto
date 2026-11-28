@@ -1,5 +1,6 @@
 import { Card, QueueFilter, Verb, DEFAULT_SETTINGS, TypingFeedback } from './types';
 import { ExampleSentence } from './data';
+import type { PlacementSession } from './placement';
 import * as storage from './storage';
 
 export type View = 'practice' | 'settings' | 'stats' | 'tables' | 'about';
@@ -86,6 +87,8 @@ export const state = {
   settingsRebuilding: false,
   tablesTab: 'indicativo' as 'indicativo' | 'subjuntivo' | 'imperativo' | 'participia',
   openTables: new Set<string>(),
+  /** Diagnostische plaatsingstest: UI-state, nooit gepersisteerd. */
+  placement: null as PlacementSession | null,
   /** Zoekterm en selectie voor naslag per werkwoord (UI-state, niet gepersisteerd). */
   tableQuery: '',
   selectedLookupVerbId: null as number | null,

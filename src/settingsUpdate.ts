@@ -51,7 +51,11 @@ function syncBusyUi(): void {
     element.setAttribute('role', 'status');
     element.setAttribute('aria-live', 'polite');
     element.textContent = 'Kaarten worden bijgewerkt…';
-    panel.insertBefore(element, panel.querySelector('h3'));
+    // `insertBefore` vereist een direct kind van het paneel. De eerste <h3> kan
+    // inmiddels in een sectie staan (de plaatsingstest), dus zoek expliciet
+    // een directe kop; zonder kop voegt `null` de status veilig toe.
+    const directHeading = [...panel.children].find((child) => child.tagName === 'H3');
+    panel.insertBefore(element, directHeading ?? null);
   } else if (!busy) {
     status?.remove();
   }
