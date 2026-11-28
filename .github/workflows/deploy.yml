@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
 
     steps:
       - name: Checkout repository
@@ -49,6 +49,19 @@ jobs:
         with:
           path: dist
 
+      # deploy-pages zoekt de artifact meteen na de upload op. Door
+      # replicatievertraging in de Actions-API kan die lookup leeg zijn, ook al
+      # is de artifact zojuist bevestigd (actions/deploy-pages#451). Een korte
+      # wacht plus één nieuwe poging maakt de deploy betrouwbaar.
+      - name: Wacht op zichtbaarheid van de Pages-artifact
+        run: sleep 15
+
       - name: Deploy naar GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Nieuwe poging Deploy naar GitHub Pages
+        if: steps.deployment.outcome == 'failure'
+        id: deployment_retry
         uses: actions/deploy-pages@v4

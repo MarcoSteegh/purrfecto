@@ -676,7 +676,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 752 tests
+### Vitest (unit tests) — 753 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -741,7 +741,7 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 752 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 753 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
 10. Playwright E2E tests (`npm run e2e -- --workers=1`, 76 tests, waarvan 3 voor de plaatsingstest, 1 regressie voor gericht oefenen en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
@@ -752,7 +752,7 @@ Bij een tag `v*.*.*` draait `.github/workflows/release.yml` dezelfde checks, maa
 
 ### GitHub Pages
 
-De repo heet `purrfecto` en is publiek, omdat GitHub Pages op een gratis individueel account geen privé-sites toestaat. Pages staat ingesteld op **GitHub Actions** (`build_type: workflow`) en serveert `https://marcosteegh.github.io/purrfecto/` vanaf `main`. Omdat een project-site onder `/<repo-naam>/` draait, zet `.github/workflows/deploy.yml` `VITE_BASE=/purrfecto/`; `vite.config.ts` gebruikt die omgevingvariabele en valt lokaal en in de release-zip terug op `/`. De workflow uploadt `dist/` rechtstreeks met `actions/upload-pages-artifact@v3` en publiceert met `actions/deploy-pages@v4` (`permissions: pages: write`, `id-token: write`; `environment: github-pages`). Er is bewust geen extra redirect-`index.html`: op een project-site wijst die naar de site zelf en ontstaat een doorverwijzingslus. Ook de runtime-fetches in `src/cards.ts` zijn base-aware: `contentUrl()` gebruikt `import.meta.env.BASE_URL`, zodat `verbs_new.csv` en de zinnenbestanden onder `/purrfecto/content/` worden opgehaald in plaats van op de domeinroot (dat gaf HTTP 404). `scripts/deployConfig.test.ts` bewaakt deze configuratie.
+De repo heet `purrfecto` en is publiek, omdat GitHub Pages op een gratis individueel account geen privé-sites toestaat. Pages staat ingesteld op **GitHub Actions** (`build_type: workflow`) en serveert `https://marcosteegh.github.io/purrfecto/` vanaf `main`. Omdat een project-site onder `/<repo-naam>/` draait, zet `.github/workflows/deploy.yml` `VITE_BASE=/purrfecto/`; `vite.config.ts` gebruikt die omgevingvariabele en valt lokaal en in de release-zip terug op `/`. De workflow uploadt `dist/` rechtstreeks met `actions/upload-pages-artifact@v3` en publiceert met `actions/deploy-pages@v4` (`permissions: pages: write`, `id-token: write`; `environment: github-pages`). Er is bewust geen extra redirect-`index.html`: op een project-site wijst die naar de site zelf en ontstaat een doorverwijzingslus. Ook de runtime-fetches in `src/cards.ts` zijn base-aware: `contentUrl()` gebruikt `import.meta.env.BASE_URL`, zodat `verbs_new.csv` en de zinnenbestanden onder `/purrfecto/content/` worden opgehaald in plaats van op de domeinroot (dat gaf HTTP 404). `scripts/deployConfig.test.ts` bewaakt deze configuratie. Omdat `deploy-pages` de artifact direct na de upload opzoekt en die lookup door API-replicatie soms leeg is (`actions/deploy-pages#451`), wacht de workflow 15 seconden en doet hij bij een faalte nog een tweede deploypoging; `environment.url` pakt de output van de poging die slaagde.
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 

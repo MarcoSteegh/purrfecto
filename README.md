@@ -70,7 +70,7 @@ npm run preview
 | `npm run dev` | Start de Vite dev-server (hot reload) |
 | `npm run build` | TypeScript compile + Vite build → `dist/` |
 | `npm run preview` | Serveer de productie-build |
-| `npm run test` | Draai Vitest unit tests (752 tests, waaronder 451 conjugatie-engine cases) |
+| `npm run test` | Draai Vitest unit tests (753 tests, waaronder 451 conjugatie-engine cases) |
 | `npm run audit` | Controleer consistentie van data, tijden, formele regels, golden key en beide zinnenbestanden (42 checks) |
 | `npm run audit:coverage` | Rapporteer de zin-/clozedekking per tijd en faal onder 45% (ook in CI) |
 | `npm run audit:storage` | Worst-case opslagfootprint en acceptatiecriteria (4 MB-drempel) |
@@ -86,7 +86,7 @@ npm run preview
 ## Tests
 
 ```powershell
-npm run test              # Vitest unit tests (752 tests, inclusief 451 engine-cases)
+npm run test              # Vitest unit tests (753 tests, inclusief 451 engine-cases)
 npm run audit             # Consistentie-audit van data/tijden/regels + beide zinnenbestanden (42 checks)
 npm run audit:coverage    # Zin-/clozedekking per tijd, drempel 45%
 npm run audit:storage     # Opslagfootprint (worst-case ~23,4 MB → IDB)
@@ -264,7 +264,7 @@ GitHub Actions draait bij elke push en PR:
 4. Dependency-audit (`npm run audit:deps`, blokkeert op high/critical via `npm audit`)
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 752 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 753 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median; a11y/best practices/SEO blokkerend, performance waarschuwend — zie `lighthouserc.json`)
 10. Playwright E2E tests (`npm run e2e`)
@@ -275,7 +275,7 @@ Bij een tag `v*.*.*` publiceert `.github/workflows/release.yml` na dezelfde chec
 
 ### GitHub Pages
 
-De live-versie staat op **https://marcosteegh.github.io/purrfecto/**. `.github/workflows/deploy.yml` bouwt bij elke push naar `main` met `VITE_BASE=/purrfecto/` (de project-path van de repo `purrfecto`) en publiceert `dist/` via `actions/deploy-pages@v4`. Lokaal en in de release-zip blijft `VITE_BASE` leeg, zodat de app daar op `/` draait. `scripts/deployConfig.test.ts` (5 tests) bewaakt de path-koppeling, het base-aware ophalen van de CSV’s en logo’s en voorkomt dat er weer een redirect-index wordt toegevoegd die op een project-site naar zichzelf doorstuurt.
+De live-versie staat op **https://marcosteegh.github.io/purrfecto/**. `.github/workflows/deploy.yml` bouwt bij elke push naar `main` met `VITE_BASE=/purrfecto/` (de project-path van de repo `purrfecto`) en publiceert `dist/` via `actions/deploy-pages@v4`. Lokaal en in de release-zip blijft `VITE_BASE` leeg, zodat de app daar op `/` draait. `scripts/deployConfig.test.ts` (6 tests) bewaakt de path-koppeling, het base-aware ophalen van de CSV’s en logo’s, de wacht/retry bij een lege artifact-lookup en voorkomt dat er weer een redirect-index wordt toegevoegd die op een project-site naar zichzelf doorstuurt.
 
 Node.js 22 (voor `Map.groupBy` compatibiliteit).
 

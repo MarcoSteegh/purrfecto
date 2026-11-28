@@ -15,6 +15,19 @@ describe('GitHub Pages-deploy', () => {
     expect(workflow).toContain('id-token: write');
   });
 
+  it('wacht op de artifact en probeert de deploy nog eens bij een lege lookup', () => {
+    // actions/deploy-pages#451: de artifact is soms nog niet zichtbaar direct
+    // na de upload. Zonder wacht/retry faalt de publicatie willekeurig.
+    expect(workflow).toContain('run: sleep 15');
+    expect(workflow.indexOf('run: sleep 15')).toBeLessThan(
+      workflow.indexOf('uses: actions/deploy-pages@v4')
+    );
+    expect(workflow).toContain('continue-on-error: true');
+    expect(workflow).toContain("if: steps.deployment.outcome == 'failure'");
+    expect(workflow).toContain('steps.deployment_retry.outputs.page_url');
+    expect(workflow.match(/uses: actions\/deploy-pages@v4/g)).toHaveLength(2);
+  });
+
   it('upload dist direct, zonder een redirect-index die naar de site zelf loopt', () => {
     expect(workflow).toContain('path: dist');
     expect(workflow).not.toContain('http-equiv="refresh"');
