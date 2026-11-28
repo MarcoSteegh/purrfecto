@@ -58,6 +58,13 @@ test.describe('Installeerbaarheid (PWA)', () => {
     await openSettings(page);
     await expect(page.locator('#btn-install')).toHaveCount(0);
   });
+
+  test('favicon en topbar-logo laden vanuit Purrfecto.ico', async ({ page }) => {
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /Purrfecto\.ico$/);
+    const logo = page.locator('.topbar img.logo');
+    await expect(logo).toHaveAttribute('src', /Purrfecto\.ico$/);
+    expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  });
 });
 
 test.describe('Installeerbaarheid op iOS', () => {

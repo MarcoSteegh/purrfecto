@@ -40,7 +40,7 @@ export default defineConfig({
             purpose: 'any maskable',
           },
           {
-            src: 'Vrolijke Spaanse Kat met Waaier.ico',
+            src: 'Purrfecto.ico',
             sizes: '256x256',
             type: 'image/x-icon',
             purpose: 'any',

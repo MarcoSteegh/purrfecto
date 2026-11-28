@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 
 const workflow = readFileSync('.github/workflows/deploy.yml', 'utf-8');
 const viteConfig = readFileSync('vite.config.ts', 'utf-8');
 const cards = readFileSync('src/cards.ts', 'utf-8');
 const renderer = readFileSync('src/renderer.ts', 'utf-8');
+const indexHtml = readFileSync('index.html', 'utf-8');
 
 describe('GitHub Pages-deploy', () => {
   it('bouwt met de project-path /purrfecto/ en publiceert via de Pages-action', () => {
@@ -46,7 +47,17 @@ describe('GitHub Pages-deploy', () => {
 
   it('gebruikt voor de logo’s in de gerenderde HTML ook BASE_URL', () => {
     expect(renderer).toContain('export function assetUrl');
-    expect(renderer).toContain("assetUrl('Vrolijke Spaanse Kat met Waaier.ico')");
-    expect(renderer).not.toContain('src="/Vrolijke Spaanse Kat met Waaier.ico"');
+    expect(renderer).toContain("assetUrl('Purrfecto.ico')");
+    expect(renderer).not.toContain('src="/Purrfecto.ico"');
+    expect(renderer).not.toContain('Vrolijke Spaanse Kat met Waaier.ico');
+  });
+
+  it('gebruikt Purrfecto.ico als favicon, manifest-icoon en logo', () => {
+    expect(existsSync('public/Purrfecto.ico')).toBe(true);
+    expect(existsSync('public/Vrolijke Spaanse Kat met Waaier.ico')).toBe(false);
+    expect(indexHtml).toContain('rel="icon" type="image/x-icon" href="/Purrfecto.ico"');
+    expect(indexHtml).toContain('<img class="logo" src="/Purrfecto.ico"');
+    expect(viteConfig).toContain("src: 'Purrfecto.ico'");
+    expect(indexHtml + viteConfig + renderer).not.toContain('Vrolijke Spaanse Kat met Waaier.ico');
   });
 });

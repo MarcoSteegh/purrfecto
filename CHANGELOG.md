@@ -3,11 +3,15 @@
 Alle noemenswaardige wijzigingen in Purrfecto worden hier vastgelegd.
 Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de versies volgen [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.3] - 2026-11-28
 
 ### Fix
 
-- **Pages-deploy faalde door een lege artifact-lookup**: `actions/deploy-pages@v4` zoekt de zojuist geüploade `github-pages`-artifact direct op; door replicatievertraging in de Actions-API kwam die lookup soms leeg terug (`actions/deploy-pages#451`), waardoor drie opeenvolgende deploys van 0.4.2 faalden ondanks een geslaagde upload. `.github/workflows/deploy.yml` wacht nu 15 seconden en probeert de deploy nog eens als de eerste poging faalt; de `environment.url` gebruikt de output van de succesvolle poging. `scripts/deployConfig.test.ts` (nu 6 tests) bewaakt de wacht-, retry- en URL-koppeling. De app-versie blijft 0.4.2; dit raakt alleen de publicatie, niet de gebouwde code.
+- **Pages-deploy faalde door een lege artifact-lookup**: `actions/deploy-pages@v4` zoekt de zojuist geüploade `github-pages`-artifact direct op; door replicatievertraging in de Actions-API kwam die lookup soms leeg terug (`actions/deploy-pages#451`), waardoor drie opeenvolgende deploys van 0.4.2 faalden ondanks een geslaagde upload. `.github/workflows/deploy.yml` wacht nu 15 seconden en probeert de deploy nog eens als de eerste poging faalt; de `environment.url` gebruikt de output van de succesvolle poging. `scripts/deployConfig.test.ts` (nu 6 tests) bewaakt de wacht-, retry- en URL-koppeling. De app-versie bleef daarbij 0.4.2; dit raakte alleen de publicatie, niet de gebouwde code.
+
+### Gewijzigd
+
+- **`Purrfecto.ico` is nu het app-icoon en logo**: de bestandsnaam in `public/` is hernoemd en overal doorgevoerd — favicon en statisch laadlogo in `index.html`, de logo's in topbar en Over via `assetUrl()` in `src/renderer.ts`, en het PWA-manifest in `vite.config.ts`. De bestandsinhoud is identiek aan de oude kat-icoon; de 180/192/512 px PNG's blijven dus ongewijzigd. `scripts/deployConfig.test.ts` (nu 7 tests) en een nieuwe Playwright-test bewaken de consistente naam en dat de afbeelding echt laadt. De suite telt nu 754 unit-tests en 77 E2E-tests.
 
 ## [0.4.2] - 2026-11-28
 
@@ -205,6 +209,7 @@ Het formaat volgt [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) en de
 - Storage-audit en dev-diagnose `window.__purrfectoStorage()`.
 - Uitgebreide statistieken, toegankelijkheidsverbeteringen en PRO-gating.
 
+[0.4.3]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.4.3
 [0.4.2]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.4.2
 [0.4.1]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.4.1
 [0.4.0]: https://github.com/MarcoSteegh/purrfecto/releases/tag/v0.4.0

@@ -261,7 +261,7 @@ interface UserSettings {
 ### Constanten
 ```typescript
 export const APP_NAME = 'Purrfecto';
-export const APP_VERSION = '0.4.2';
+export const APP_VERSION = '0.4.3';
 export const STORAGE_VERSION = 4;
 ```
 
@@ -634,7 +634,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - Gericht oefenen: de `Oefen`-knoppen vullen `state.focusCardKeys`, wissen wachtrij/later-bucket en starten een nieuwe sessie; `refillQueue()` laadt de nog onbeoordeelde kaarten (zwakste eerst, geen 200-cap). Na elke beoordeling valt die kaart uit de selectie, zodat een goede kaart niet opnieuw verschijnt; een *Opnieuw*-kaart komt via de later-bucket terug. De resterende selectie staat in de lokale oefenstaat en overleeft een herladen. Een expliciete filterwijziging beëindigt de focus-sessie; reset en import wissen ook de opgeslagen oefenstaat (vóór de actie komt er een herstelpunt).
 - View-wisseling: focus springt naar eerste interactieve element (naar de zoekbalk in `Tabellen`)
 - Offline-status: `online`/`offline` event listeners updaten de banner
-- Installeren: `initInstallPrompt()` in `src/main.ts` luistert naar `beforeinstallprompt` en `appinstalled`; `renderSafe()` tekent Instellingen/Over opnieuw zodra de beschikbaarheid verandert. `src/installPrompt.ts` bewaart het event tot de klik op `#btn-install`, geeft iOS Safari "Deel → Toe aan huisenscherm" en onderdrukt de knop zeven dagen na een afwijzing (`localStorage`-sleutel `conjugato.installDismissedUntil`). `index.html` heeft een `apple-touch-icon` (180 px); het manifest verwijst naar 192/512 px PNG's naast de bestaande ICO.
+- Installeren: `initInstallPrompt()` in `src/main.ts` luistert naar `beforeinstallprompt` en `appinstalled`; `renderSafe()` tekent Instellingen/Over opnieuw zodra de beschikbaarheid verandert. `src/installPrompt.ts` bewaart het event tot de klik op `#btn-install`, geeft iOS Safari "Deel → Toe aan huisenscherm" en onderdrukt de knop zeven dagen na een afwijzing (`localStorage`-sleutel `conjugato.installDismissedUntil`). `index.html` heeft een `apple-touch-icon` (180 px); het manifest verwijst naar 192/512 px PNG's naast `Purrfecto.ico` (256 px). Favicon, manifest-icoon en de logo's in de topbar en Over gebruiken allemaal dezelfde `Purrfecto.ico`; `assetUrl()` houdt die paden base-aware op Pages.
 
 ### Plaatsingstest (`src/placement.ts`)
 
@@ -676,7 +676,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 753 tests
+### Vitest (unit tests) — 754 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -707,7 +707,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/engine/conjugation.test.ts` — 6 tests (de sterke `-ir`-stam in het subjuntivo presente met `-ar`/`-er` als controle, de zeven spellingwissels en de regressie `empezar → empiece`)
 - `src/engine/conjugationCases.test.ts` — 451 tests via `it.each` over `conjugationCases.ts`; elke case is `[label, [infinitief, persoon, tijd], verwachte vorm]`, zodat de verwachte vorm naast de invoer staat en een failure de case-naam toont. De 16 exact dubbele cases uit de vroegere standalone runner zijn verwijderd; zes afgeleide werkwoorden staan niet in de CSV en worden via een synthetisch, regulier werkwoord getoetst.
 - `src/toolchain.test.ts` — 2 tests (TypeScript-range in `package.json`/lockfile-root en de Dependabot-ignore voor TS-majorupdates)
-- `scripts/deployConfig.test.ts` — 5 tests (Pages-workflow met `VITE_BASE=/purrfecto/` en de juiste permissions/actions, directe upload van `dist/` zonder zelfredirect, de `VITE_BASE`-fallback in `vite.config.ts`, content-fetches via `BASE_URL` zonder hardcoded `/content/` en logo’s via `assetUrl()` in plaats van een absolute root-URL)
+- `scripts/deployConfig.test.ts` — 7 tests (Pages-workflow met `VITE_BASE=/purrfecto/` en de juiste permissions/actions, wacht/retry bij een lege artifact-lookup, directe upload van `dist/` zonder zelfredirect, de `VITE_BASE`-fallback in `vite.config.ts`, content-fetches via `BASE_URL` zonder hardcoded `/content/`, logo’s via `assetUrl()` in plaats van een absolute root-URL en `Purrfecto.ico` als favicon/manifest-icoon/logo zonder de oude bestandsnaam)
 
 De stress-tests dekken de zware kant van het gebruik: `queue.test.ts` serveert 300 kaarten uit een set van 1800 (300 werkwoorden × 6 personen) en controleert dat de buffer van 200 nooit wordt overschreden en dat geen kaart binnen die 300 wissels twee keer voorkomt. `session.test.ts` doet 320 antwoorden plus 40 later-herhalingen en controleert exacte tellers, dagactiviteit en een doel dat niet ongemerkt meegroeit; daarnaast 25 keer "Verder oefenen" (300 → 550, lineair). `sessionState.test.ts` slaat een sessie met 300 kaarten en 320 antwoorden op en herstelt die volledig uit een snapshot van minder dan 100 kB. De e2e-stress legt 205 antwoorden af bij een doel van 300, dus voorbij de wachtrijbuffer, met directe kaartovergangen zodat de test snel blijft.
 
@@ -741,10 +741,10 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 753 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 754 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 76 tests, waarvan 3 voor de plaatsingstest, 1 regressie voor gericht oefenen en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 77 tests, waarvan 3 voor de plaatsingstest, 1 regressie voor gericht oefenen, 1 logo/favicon-regressie en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
 
 `npm ci` faalt als `package-lock.json` niet meer overeenkomt met `package.json`; dat is de lockfile-consistentiecheck. `.github/dependabot.yml` stelt wekelijkse PR's in voor npm-packages (één gegroepeerde PR) en GitHub Actions; die PR's doorlopen dezelfde CI. Voor `typescript` geldt een expliciete range `>=5.6.0 <6.0.0` in zowel `package.json` als de lockfile-root, en een `ignore`-regel voor `version-update:semver-major`: `@typescript-eslint` 8.x ondersteunt alleen TypeScript `<6.1.0`, dus een major naar TS 7 laat `npm ci` falen met `ERESOLVE`. `src/toolchain.test.ts` bewaakt alle drie.
 
