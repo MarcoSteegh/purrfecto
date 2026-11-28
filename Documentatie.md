@@ -85,8 +85,8 @@ src/
 ├── revealSpeech.ts    # Gedeelde uitspraak van de correcte vorm bij onthullen
 ├── listenSpeech.ts    # Luisteropdracht (persoon + infinitief), auto-uitspraak en herhaalknop
 ├── installPrompt.ts   # Uitgesteld PWA-installprompt, iOS-uitleg, cooldown na afwijzing
-├── placement.ts       # Diagnostische plaatsingstest: vragen, sessie en scoring (alleen in-memory)
-├── placement.test.ts  # Unit tests (vragen vs. engine, unieke opties, scoring en sessie)
+├── placement.ts       # Diagnostische plaatsingstest: vragen, sessie, scoring en advies als tekst
+├── placement.test.ts  # Unit tests (vragen vs. engine, opties, scoring, sessie en adviestekst)
 ├── renderer.ts        # HTML-generatie: render, renderPractice(CardSafe), renderSettings, renderStats, renderTables, renderAbout
 ├── events.ts          # Event delegation, keyboard handlers, offline-status
 ├── main.ts            # Init: loadVerbs → loadSentences → buildCards → restoreSessionState → render/nextCard
@@ -389,7 +389,7 @@ De koppeling ligt centraal in `TENSE_PLANS`: tijd-id → familie → Nederlandse
 
 De audit controleert 9 velden, geldige `person_id`/`family`/`tense_id`, overeenkomst met `TENSE_PLANS`, geen placeholders en een cloze-vorm die als heel woord in de zin staat. `npm run audit:coverage` rapporteert de dekking over alle 34 tijden: met de huidige catalogus 56.107/124.717 kaarten (45,0%) van een zin voorzien. Sinds de drempelcheck in `scripts/coverageThreshold.ts` faalt de audit met exitcode 1 als de afgeronde zinsdekking onder 45,0% zakt — gemeten op het totaal, op de niet-PRO/PRO-groepen en op elk van de 34 tijden afzonderlijk.
 
-De gegenereerde CSV (6,12 MiB) is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (8 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 18 entries, 7999,62 KiB).
+De gegenereerde CSV (6,12 MiB) is inmiddels groter dan Workboxes standaardlimiet van 2 MiB per precache-bestand. `vite.config.ts` verhoogt `workbox.maximumFileSizeToCacheInBytes` daarom naar de gedeelde constante `MAX_PRECACHE_BYTES` (8 MiB) in `scripts/precacheLimit.ts`; `scripts/audit.ts` controleert met dezelfde constante dat de CSV binnen die limiet blijft. Zonder beide maatregelen valt het bestand uit de service worker en zijn cloze-zinnen offline niet beschikbaar. `npm run build` toont de uiteindelijke precache-omvang (nu 18 entries, 8000,75 KiB).
 
 ---
 
@@ -636,6 +636,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - De diagnostische test bestaat uit negen meerkeuzevragen: precies één per tijd uit `STANDARD_TENSE_IDS` (de A1–B1-kerntijden 1, 2, 3, 4, 5, 6, 8, 9 en 34). De antwoordopties hebben een vaste volgorde, het juiste antwoord komt precies één keer voor, en `src/placement.test.ts` controleert elke juiste vorm opnieuw met de `ConjugationEngine`. Daarmee kan een engine-wijziging niet ongemerkt een fout antwoord in de test achterlaten.
 - `scorePlacement()` telt per niveau (A1: 2 vragen, A2: 5, B1: 2) minstens 70% goed (afgerond naar boven) als gehaald. Het advies is het hoogste niveau waarvoor ook alle lagere niveaus zijn gehaald: een sterke B1-score bij een zwakke A2-basis blijft dus A1. Het resultaat toont daarnaast de tijden met een fout of leeg antwoord als `weakTenseIds`.
 - De test is **uitsluitend advies**. De sessie leeft als `state.placement` in het geheugen (index, antwoorden, feedback en resultaat) en verdwijnt bij een herladen. Er is geen `UserSettings`-veld, geen `STORAGE_VERSION`-bump en geen enkele schrijfactie naar localStorage of IndexedDB; de tijdenkeuze `[data-tense]:checked` blijft onaangeroerd. `tests/e2e/placement.spec.ts` vergelijkt de opgeslagen instellingen vóór en na de test om dat te bewaken.
+- Het resultaat heeft een knop *Kopieer advies*: `placementAdviceText()` maakt een platte tekst met niveau, advies, totale score, de drie niveauscores en de zwakke tijden bij naam. De knop schrijft via `navigator.clipboard` naar het klembord en meldt het resultaat in `#placement-copy-status` (`role="status"`). Bij een ontbrekend of geweigerd klembord volgt een handmatige-selectie-hint. Er wordt niets opgeslagen en de tijdenkeuze blijft onaangeroerd.
 - De UI is een sectie in Instellingen (`#placement-test`) in plaats van een extra topbar-knop, zodat de navigatie vijf knoppen houdt. Feedback per vraag en het eindadvies zijn `role="status"` / `aria-live="polite"`; na elke re-render gaat de focus naar de eerste bruikbare knop (antwoordoptie, daarna *Volgende*, bij het resultaat *Opnieuw*, na *Sluiten* weer *Start*). Didactische noten bij verleidelijke foutantwoorden (bijv. `comes` voor `come`, `habla` voor `hable`) worden met `inlineCode()` veilig als `<code>` gerenderd. De bestaande "Verkeerde wijs"-feedback in `src/typing.ts` blijft ongewijzigd.
 
 ### Typing (`src/typing.ts`)
@@ -670,7 +671,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 
 ## 10. Tests
 
-### Vitest (unit tests) — 734 tests
+### Vitest (unit tests) — 736 tests
 - `src/engine/spacedRepetition.test.ts` — 16 tests (SM-2 algoritme, juist-definitie)
 - `src/typing.test.ts` — 28 tests (normalisatie met decomposed accenten/grave/ü/ñ, Levenshtein, accent-sneltoetsen, caret-invoeging, feedback bij verkeerde wijs, uitspraak bij alle vier antwoordpaden)
 - `src/revealSpeech.test.ts` — 4 tests (uitspraaktekst, master-schakelaar, losse schakelaar en geen kaart)
@@ -687,7 +688,7 @@ Alle modules importeren `state` en muteren de eigenschappen direct. Dit is een s
 - `src/sessionState.test.ts` — 13 tests (herstel van wachtrij, later-bucket, focus-selectie, interleave-teller, huidige kaart, dagwissel, corruptie, extra doelrondes, rotatiecursor, migratie, quota-melding, wrongMood-feedback en stress-herstel van 300 kaarten/320 antwoorden)
 - `src/transition.test.ts` — 5 tests (pending timer melden, oude timer blokkeren, herstel in de oefenview, geen herstel buiten de oefenview)
 - `src/formalRules.test.ts` — 4 tests (`hay`/`hay que` bij haber, triggers voor subjuntivo presente en imperfecto, futuro próximo met statische tabel, inclusief `vais a lavaros`)
-- `src/placement.test.ts` — 8 tests (één vraag per kerntijd, niveau en unieke opties, juiste vormen met de engine gecontroleerd, scoring bij alles goed/fout/leeg, hoger niveau alleen na lagere niveaus, lege sessie)
+- `src/placement.test.ts` — 10 tests (één vraag per kerntijd, niveau en unieke opties, juiste vormen met de engine gecontroleerd, scoring bij alles goed/fout/leeg, hoger niveau alleen na lagere niveaus, lege sessie, adviestekst met score en zwakke tijden)
 - `src/queue.test.ts` — 13 tests (wachtrijrotatie, mix van tijd/persoon bij nieuwe kaarten, "oudste eerst" bij uiteenlopende vervaldatums, rotatie van hard/hardest, later-interleave, focus-selectie zonder cap, overgangssnelheid, stress met 1800 kaarten/300 wissels)
 - `src/storageErrors.test.ts` — 3 tests (centrale handler, demping, eerlijke fouttekst)
 - `src/settingsUpdate.test.ts` — 7 tests (coalescing van settings-writes, rebuilds en render-acties, busy-status bij een geneste kop)
@@ -707,10 +708,10 @@ Bij een uitzonderlijk kleine selectie (minder dan circa 100 werkwoorden) kan de 
 
 `tests/e2e/outcomes.spec.ts` (4 tests) kijkt naar de zichtbare uitkomst in plaats van naar interne state: de juiste vorm, uitleg en live-region-melding na een fout en het terugkeren van de Again-kaart; de voortgang en de samenvatting na een correct getypt antwoord; het behoud van tijdkeuze en voortgang na herladen; en de `ir + infinitief`-vorm wanneer alleen Futuro próximo is geselecteerd. De verwachte vorm komt uit dezelfde CSV en engine als de app, op basis van de tijd en persoon die op de kaart staan. Die circulaire validatie bevestigt consistentie, maar geen taalkundige juistheid; daarvoor is de onafhankelijke golden answer key hieronder. `gradeCard()` wacht met auto-retry op een stabiele kaart, zodat de feedbackanimaties (`fadeIn`, `flashOk`) de grade-knoppen niet tijdelijk instabiel maken voor Playwright. Wachten op het verdwijnen van `#settings-status` voorkomt dat een asynchrone kaartopbouw na een tijdenselectie de kaart midden in een test vervangt. `gradeCard()` accepteert na het laatste cijfer zowel een nieuwe kaart als de samenvatting.
 
-`tests/e2e/placement.spec.ts` (2 tests) loopt de negen vragen af via dezelfde `PLACEMENT_QUESTIONS` als de app en controleert de feedback, het B1-advies bij alles goed, herstart, sluiten en focus. De tweede test zet eerst alle tijden uit en vergelijkt daarna `localStorage.getItem('conjugato.settings')` en `[data-tense]:checked` vóór en na de test: de diagnosticering mag noch de selectie noch de opgeslagen instellingen aanraken. Hij luistert daarbij naar `pageerror`, zodat een onverwerkte `insertBefore`-afwijzing van de tijdsnelknop (regressie bij de geneste `<h3>`) direct als e2e-fout zichtbaar is.
+`tests/e2e/placement.spec.ts` (3 tests) loopt de negen vragen af via dezelfde `PLACEMENT_QUESTIONS` als de app en controleert de feedback, het B1-advies bij alles goed, herstart, sluiten en focus. De tweede test zet eerst alle tijden uit en vergelijkt daarna `localStorage.getItem('conjugato.settings')` en `[data-tense]:checked` vóór en na de test: de diagnosticering mag noch de selectie noch de opgeslagen instellingen aanraken. Hij luistert daarbij naar `pageerror`, zodat een onverwerkte `insertBefore`-afwijzing van de tijdsnelknop (regressie bij de geneste `<h3>`) direct als e2e-fout zichtbaar is. De derde test geeft met `context.grantPermissions(['clipboard-read', 'clipboard-write'])` alle antwoorden fout, klikt *Kopieer advies* en leest het klembord terug: niveau, 0%-score en de zwakke tijden moeten aanwezig zijn, terwijl `localStorage` en de tijdenkeuze ongewijzigd blijven.
 
 ### Standalone hulpscripts
-- `scripts/audit.ts` — 40 consistentiechecks op data, tijden, formele regels, engine-output, golden key en beide zinnenbestanden (`npm run audit`)
+- `scripts/audit.ts` — 42 consistentiechecks op data, tijden, formele regels, engine-output, golden key en beide zinnenbestanden (`npm run audit`)
 - `scripts/coverage-analysis.ts` — dekkingsrapport per tijd; faalt onder de 45%-drempel (`npm run audit:coverage`)
 - `scripts/coverageThreshold.ts` — pure drempelcheck (3 unit-tests in `coverageThreshold.test.ts`)
 - `scripts/audit-storage.ts` — 5 checks op SR-state, worst-case footprint en 4 MB-budget (`npm run audit:storage`)
@@ -733,10 +734,10 @@ GitHub Actions draait bij elke push/PR:
 4. Dependency-audit (`npm run audit:deps` = `npm audit --audit-level=high`): blokkeert bij high/critical; moderate bevindingen (momenteel 9, allemaal via dev-tooling) verschijnen als waarschuwing en worden door Dependabot opgevolgd
 5. Data-consistentie-audit (`npm run audit`)
 6. Opslag-audit (`npm run audit:storage`)
-7. Unit tests (`vitest run`, 734 tests inclusief de 451 conjugatie-engine cases)
+7. Unit tests (`vitest run`, 736 tests inclusief de 451 conjugatie-engine cases)
 8. Production build (`vite build`)
 9. Lighthouse CI (`npm run lighthouse`, 3 runs + median)
-10. Playwright E2E tests (`npm run e2e -- --workers=1`, 74 tests, waarvan 2 voor de plaatsingstest en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
+10. Playwright E2E tests (`npm run e2e -- --workers=1`, 75 tests, waarvan 3 voor de plaatsingstest en 2 layoutregressies in `tests/e2e/settings.spec.ts`)
 
 `npm ci` faalt als `package-lock.json` niet meer overeenkomt met `package.json`; dat is de lockfile-consistentiecheck. `.github/dependabot.yml` stelt wekelijkse PR's in voor npm-packages (één gegroepeerde PR) en GitHub Actions; die PR's doorlopen dezelfde CI. Voor `typescript` geldt een expliciete range `>=5.6.0 <6.0.0` in zowel `package.json` als de lockfile-root, en een `ignore`-regel voor `version-update:semver-major`: `@typescript-eslint` 8.x ondersteunt alleen TypeScript `<6.1.0`, dus een major naar TS 7 laat `npm ci` falen met `ERESOLVE`. `src/toolchain.test.ts` bewaakt alle drie.
 

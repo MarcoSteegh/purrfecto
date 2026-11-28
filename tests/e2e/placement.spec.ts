@@ -76,4 +76,26 @@ test.describe('Plaatsingstest (alleen advies)', () => {
     );
     expect(errors).toEqual([]);
   });
+
+  test('kopieert het advies zonder de tijdenkeuze of instellingen te wijzigen', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const settingsBefore = await page.evaluate(() => localStorage.getItem('conjugato.settings'));
+
+    await answerAll(page, false);
+    await expect(page.locator('#placement-result')).toContainText('Advies: A1');
+    await page.locator('#btn-placement-copy').click();
+    await expect(page.locator('#placement-copy-status')).toHaveText('Advies gekopieerd.');
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('Purrfecto plaatsingsadvies: A1');
+    expect(copied).toContain('0 van 9 goed (0%).');
+    expect(copied).toContain('Extra oefenen:');
+    expect(await page.evaluate(() => localStorage.getItem('conjugato.settings'))).toBe(
+      settingsBefore
+    );
+    await expect(page.locator('#btn-placement-restart')).toBeVisible();
+  });
 });

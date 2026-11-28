@@ -1,6 +1,7 @@
 /** Diagnostische plaatsingstest over de negen A1–B1-kerntijden. */
 
-import { Person, TenseLevel } from './types';
+import { TENSES } from './data';
+import { APP_NAME, Person, TenseLevel } from './types';
 
 export type PlacementLevel = Extract<TenseLevel, 'A1' | 'A2' | 'B1'>;
 
@@ -181,4 +182,27 @@ export function scorePlacement(answers: readonly (string | null)[]): PlacementRe
     weakTenseIds: evaluated.filter((item) => !item.isCorrect).map((item) => item.question.tenseId),
     advice: ADVICE[level],
   };
+}
+
+/** Tekst voor de knop "Kopieer advies": advies, scores en zwakke tijden. */
+export function placementAdviceText(result: PlacementResult): string {
+  const lines = [
+    `${APP_NAME} plaatsingsadvies: ${result.level}`,
+    result.advice,
+    `${result.correct} van ${result.total} goed (${result.accuracy}%).`,
+    ...result.levelScores.map(
+      (score) =>
+        `${score.level}: ${score.correct}/${score.total} goed — ${score.passed ? 'gehaald' : 'nog niet gehaald'}`
+    ),
+  ];
+  if (result.weakTenseIds.length) {
+    const names = result.weakTenseIds.map((id) => {
+      const tense = TENSES.find((t) => t.id === id);
+      return tense ? `${tense.name_es} (${tense.level})` : `tijd ${id}`;
+    });
+    lines.push(`Extra oefenen: ${names.join(', ')}.`);
+  } else {
+    lines.push('Geen specifieke zwakke tijd in deze korte test.');
+  }
+  return lines.join('\n');
 }

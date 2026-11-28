@@ -30,7 +30,13 @@ import { syncActiveTracking } from './activeTime';
 import { speakRevealedAnswer } from './revealSpeech';
 import { isListeningPromptActive, speakCardPrompt } from './listenSpeech';
 import { promptInstall } from './installPrompt';
-import { PLACEMENT_QUESTIONS, newPlacementSession, scorePlacement } from './placement';
+import {
+  PLACEMENT_QUESTIONS,
+  newPlacementSession,
+  placementAdviceText,
+  scorePlacement,
+  type PlacementResult,
+} from './placement';
 import {
   createUndoSnapshot,
   currentSummary,
@@ -110,6 +116,18 @@ function focusPlacementControl(): void {
       button.focus();
       return;
     }
+  }
+}
+
+/** Kopieer het advies naar het klembord zonder settings of opslag aan te raken. */
+async function copyPlacementAdvice(result: PlacementResult): Promise<void> {
+  const status = state.app.querySelector<HTMLElement>('#placement-copy-status');
+  try {
+    if (!navigator.clipboard) throw new Error('Geen klembord beschikbaar');
+    await navigator.clipboard.writeText(placementAdviceText(result));
+    if (status) status.textContent = 'Advies gekopieerd.';
+  } catch {
+    if (status) status.textContent = 'Kopiëren niet gelukt. Selecteer de tekst handmatig.';
   }
 }
 
@@ -228,6 +246,11 @@ function bindDelegatedEvents(): void {
         renderSafe();
         focusPlacementControl();
       }
+      return;
+    }
+    if (target.closest('#btn-placement-copy')) {
+      const result = state.placement?.result;
+      if (result) void copyPlacementAdvice(result);
       return;
     }
     if (target.closest('#btn-placement-restart')) {

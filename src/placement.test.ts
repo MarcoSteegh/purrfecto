@@ -3,7 +3,12 @@ import { readFileSync } from 'fs';
 import { parseVerbs, TENSES } from './data';
 import { ConjugationEngine, tenseKey } from './engine/conjugation';
 import { STANDARD_TENSE_IDS } from './types';
-import { PLACEMENT_QUESTIONS, newPlacementSession, scorePlacement } from './placement';
+import {
+  PLACEMENT_QUESTIONS,
+  newPlacementSession,
+  placementAdviceText,
+  scorePlacement,
+} from './placement';
 
 const verbs = parseVerbs(readFileSync('public/content/verbs_new.csv', 'utf-8'));
 const engine = new ConjugationEngine();
@@ -108,5 +113,27 @@ describe('scorePlacement', () => {
     });
     other.answers[0] = 'aangepast';
     expect(session.answers[0]).toBeNull();
+  });
+});
+
+describe('placementAdviceText', () => {
+  it('bevat advies, score en niveau-regels', () => {
+    const text = placementAdviceText(scorePlacement(correctAnswers));
+
+    expect(text).toContain('Purrfecto plaatsingsadvies: B1');
+    expect(text).toContain('9 van 9 goed (100%).');
+    expect(text).toContain('A1: 2/2 goed — gehaald');
+    expect(text).toContain('B1: 2/2 goed — gehaald');
+    expect(text).toContain('Geen specifieke zwakke tijd');
+    expect(text.split('\n')).toHaveLength(7);
+  });
+
+  it('noemt de zwakke tijden bij naam als het advies wordt gekopieerd', () => {
+    const text = placementAdviceText(scorePlacement(answersWhere(() => false)));
+
+    expect(text).toContain('Purrfecto plaatsingsadvies: A1');
+    expect(text).toContain('0 van 9 goed (0%).');
+    expect(text).toContain('Extra oefenen: Presente (A1)');
+    expect(text).toContain('Afirmativo (A1)');
   });
 });

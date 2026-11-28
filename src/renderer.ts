@@ -565,8 +565,10 @@ function renderPlacementResult(result: PlacementResult): string {
     <ul class="placement-levels">${levelRows}</ul>
     ${weak}
     <div class="placement-actions">
+      <button type="button" id="btn-placement-copy">Kopieer advies</button>
       <button type="button" id="btn-placement-restart">Opnieuw</button>
       <button type="button" id="btn-placement-cancel">Sluiten</button>
+      <span id="placement-copy-status" class="muted placement-copy-status" role="status" aria-live="polite"></span>
     </div>
   </div>`;
 }

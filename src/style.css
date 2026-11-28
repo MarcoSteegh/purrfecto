@@ -453,6 +453,10 @@ main {
 .placement-actions button {
   margin-right: 0;
 }
+.placement-copy-status {
+  flex-basis: 100%;
+  margin: 0;
+}
 
 .statgrid {
   display: grid;
