@@ -1,0 +1,26 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+
+const workflow = readFileSync('.github/workflows/deploy.yml', 'utf-8');
+const viteConfig = readFileSync('vite.config.ts', 'utf-8');
+
+describe('GitHub Pages-deploy', () => {
+  it('bouwt met de project-path /purrfecto/ en publiceert via de Pages-action', () => {
+    expect(workflow).toContain("VITE_BASE: '/purrfecto/'");
+    expect(workflow).toContain('actions/upload-pages-artifact@v3');
+    expect(workflow).toContain('actions/deploy-pages@v4');
+    expect(workflow).toContain('pages: write');
+    expect(workflow).toContain('id-token: write');
+  });
+
+  it('upload dist direct, zonder een redirect-index die naar de site zelf loopt', () => {
+    expect(workflow).toContain('path: dist');
+    expect(workflow).not.toContain('http-equiv="refresh"');
+    expect(workflow).not.toContain('url=/purrfecto/');
+  });
+
+  it('laat vite.config.ts VITE_BASE gebruiken met root als fallback', () => {
+    expect(viteConfig).toContain("process.env.VITE_BASE ?? '/'");
+    expect(viteConfig).toContain('base,');
+  });
+});

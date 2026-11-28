@@ -3,7 +3,12 @@ import { configDefaults } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 import { MAX_PRECACHE_BYTES } from './scripts/precacheLimit';
 
+// Bij GitHub Pages draait de app onder /<repo>/; lokaal en in de release-zip
+// blijft het de root. Deploy.yml zet VITE_BASE=/purrfecto/.
+const base = process.env.VITE_BASE ?? '/';
+
 export default defineConfig({
+  base,
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
