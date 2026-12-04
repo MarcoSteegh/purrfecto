@@ -68,7 +68,7 @@ jobs:
           zip -r "../conjugato-web-${PACKAGE_VERSION}.zip" .
 
       - name: Publiceer GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: Purrfecto ${{ github.ref_name }}
           files: conjugato-web-${{ env.PACKAGE_VERSION }}.zip
