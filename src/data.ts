@@ -118,8 +118,10 @@ export function parseVerbs(text: string): Verb[] {
   const verbs: Verb[] = [];
   for (const r of rows.slice(1)) {
     if (r.length < 7 || !r[1]) continue;
+    const id = parseInt(r[0], 10);
+    if (!Number.isFinite(id)) continue;
     verbs.push({
-      id: parseInt(r[0], 10),
+      id,
       infinitive: r[1].trim(),
       translation_nl: r[2].trim(),
       group: parseInt(r[3], 10),
@@ -588,6 +590,7 @@ export function parseSentences(text: string): Map<number, ExampleSentence[]> {
   for (const r of rows.slice(1)) {
     if (r.length < 6 || !r[0]) continue;
     const verb_id = parseInt(r[0], 10);
+    if (!Number.isFinite(verb_id)) continue;
     const personRaw = r[6]?.trim();
     const personId = personRaw ? (parseInt(personRaw, 10) as Person) : undefined;
     const sentence: ExampleSentence = {

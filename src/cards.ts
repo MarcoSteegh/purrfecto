@@ -56,17 +56,21 @@ export async function loadSentences(): Promise<void> {
 function pickSentence(verbId: number, tenseId: number, card?: Card): ExampleSentence | undefined {
   const sentences = state.sentences.get(verbId);
   if (!sentences || sentences.length === 0) return undefined;
-  const exact = sentences.filter((s) => s.tense_id === tenseId);
-  // Zinnen zonder tijd-markering zijn tijdloos en dus altijd passend.
-  const pool = exact.length > 0 ? exact : sentences.filter((s) => s.tense_id === undefined);
-  if (pool.length === 0) return undefined;
-
   // Gegenereerde zinnen zijn persoonsspecifiek; oude content zonder person_id
   // blijft als persoononafhankelijk werken.
-  const matching =
-    card === undefined
-      ? pool
-      : pool.filter((s) => s.person_id === undefined || s.person_id === card.person);
+  // Prioriteiten: (1) exacte tijd + persoon, (2) tijdloos + persoon, daarna
+  // pas oude/curated zinnen zonder person_id (exacte tijd eerst). Zo krijgt
+  // een vosotros-kaart geen ik-vorm zin zolang er een passend alternatief is.
+  const strict = (list: ExampleSentence[]): ExampleSentence[] =>
+    card === undefined ? [] : list.filter((s) => s.person_id === card.person);
+  const loose = (list: ExampleSentence[]): ExampleSentence[] =>
+    card === undefined ? list : list.filter((s) => s.person_id === undefined);
+
+  const exact = sentences.filter((s) => s.tense_id === tenseId);
+  const timeless = sentences.filter((s) => s.tense_id === undefined);
+  const pools = [strict(exact), strict(timeless), loose(timeless), loose(exact)];
+  const pool = pools.find((candidates) => candidates.length > 0);
+  if (!pool) return undefined;
 
   if (state.settings.clozeMode && card) {
     // Eerst een cloze-zin waarvan het gat ook echt om deze vorm vraagt.
@@ -74,12 +78,11 @@ function pickSentence(verbId: number, tenseId: number, card?: Card): ExampleSent
     // fallback naar een cloze-zin van een ándere persoon: die laat het gat
     // gevuld terwijl de input om een andere vorm vraagt.
     return (
-      matching.find(
-        (s) => s.is_cloze && clozeSentence(s.sentence_es, card.form) !== s.sentence_es
-      ) ?? matching.find((s) => !s.is_cloze)
+      pool.find((s) => s.is_cloze && clozeSentence(s.sentence_es, card.form) !== s.sentence_es) ??
+      pool.find((s) => !s.is_cloze)
     );
   }
-  return matching.find((s) => !s.is_cloze) ?? matching[0];
+  return pool.find((s) => !s.is_cloze) ?? pool[0];
 }
 
 /** Koppel voorbeeldzinnen aan een kaart (wordt bij nieuwe kaarten en bij herbuild gebruikt). */

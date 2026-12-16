@@ -18,11 +18,17 @@ test.describe('Cloze-modus (invuloefening)', () => {
     await expect(prompt).toContainText('____');
     await expect(prompt).toContainText('español');
 
-    // Cloze-modus weer uitzetten: het gewone typeveld komt terug.
+    // Cloze-modus weer uitzetten: het gewone typeveld komt terug, maar de
+    // voorbeeldzin blijft verborgen totdat het antwoord is gecontroleerd.
     await openSettings(page);
     await page.locator('#set-cloze').uncheck();
     await closeSettingsAndReturn(page);
     await expect(page.locator('#type-input')).toBeVisible();
+    await expect(page.locator('.sentence')).toHaveCount(0);
+
+    await page.locator('#type-input').fill('hablo');
+    await page.locator('#type-form button[type="submit"]').click();
+    await expect(page.locator('.sentence-es')).toContainText('Hablo español');
   });
 
   test('het cloze-antwoord kan worden ingetypt en gecontroleerd', async ({ page }) => {

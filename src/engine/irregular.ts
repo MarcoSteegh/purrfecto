@@ -1040,6 +1040,22 @@ const DAR_SUBJ_RA = {
   [P.Vosotros]: 'dierais',
   [P.Ellos]: 'dieran',
 };
+const DAR_FUT = {
+  [P.Yo]: 'daré',
+  [P.Tu]: 'darás',
+  [P.El]: 'dará',
+  [P.Nosotros]: 'daremos',
+  [P.Vosotros]: 'daréis',
+  [P.Ellos]: 'darán',
+};
+const DAR_COND = {
+  [P.Yo]: 'daría',
+  [P.Tu]: 'darías',
+  [P.El]: 'daría',
+  [P.Nosotros]: 'daríamos',
+  [P.Vosotros]: 'daríais',
+  [P.Ellos]: 'darían',
+};
 const DAR_IMP: Partial<Record<Person, string>> = {
   [P.Tu]: 'da',
   [P.El]: 'dé',
@@ -1123,6 +1139,38 @@ const ANDAR_SUBJ_RA = {
   [P.Ellos]: 'anduvieran',
 };
 
+const ANDAR_PRES = {
+  [P.Yo]: 'ando',
+  [P.Tu]: 'andas',
+  [P.El]: 'anda',
+  [P.Nosotros]: 'andamos',
+  [P.Vosotros]: 'andáis',
+  [P.Ellos]: 'andan',
+};
+const ANDAR_SUBJ = {
+  [P.Yo]: 'ande',
+  [P.Tu]: 'andes',
+  [P.El]: 'ande',
+  [P.Nosotros]: 'andemos',
+  [P.Vosotros]: 'andéis',
+  [P.Ellos]: 'anden',
+};
+const ANDAR_FUT = {
+  [P.Yo]: 'andaré',
+  [P.Tu]: 'andarás',
+  [P.El]: 'andará',
+  [P.Nosotros]: 'andaremos',
+  [P.Vosotros]: 'andaréis',
+  [P.Ellos]: 'andarán',
+};
+const ANDAR_COND = {
+  [P.Yo]: 'andaría',
+  [P.Tu]: 'andarías',
+  [P.El]: 'andaría',
+  [P.Nosotros]: 'andaríamos',
+  [P.Vosotros]: 'andaríais',
+  [P.Ellos]: 'andarían',
+};
 /*──────────────────── oler ────────────────────*/
 const OLER_PRES = {
   [P.Yo]: 'huelo',
@@ -1372,6 +1420,8 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
   dar: {
     indicativo_presente: DAR_PRES,
     indicativo_preterito_indefinido: DAR_INDEF,
+    indicativo_futuro_simple: DAR_FUT,
+    indicativo_condicional_simple: DAR_COND,
     subjuntivo_presente: DAR_SUBJ,
     subjuntivo_preterito_imperfecto_ra: DAR_SUBJ_RA,
     imperativo_afirmativo: DAR_IMP,
@@ -1386,7 +1436,11 @@ const TABLES: Record<string, Partial<Record<string, Partial<Record<Person, strin
     imperativo_afirmativo: CABER_IMP,
   },
   andar: {
+    indicativo_presente: ANDAR_PRES,
     indicativo_preterito_indefinido: ANDAR_INDEF,
+    indicativo_futuro_simple: ANDAR_FUT,
+    indicativo_condicional_simple: ANDAR_COND,
+    subjuntivo_presente: ANDAR_SUBJ,
     subjuntivo_preterito_imperfecto_ra: ANDAR_SUBJ_RA,
   },
   oler: {

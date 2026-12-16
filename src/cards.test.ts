@@ -230,6 +230,73 @@ describe('buildCards', () => {
     expect(state.cards.get('1:1:2')?.is_cloze).toBeUndefined();
     expect(state.cards.get('1:1:2')?.sentence_es).toBeUndefined();
   });
+
+  it('valt in de exacte tijd terug op alleen persoonsmatchende zinnen', async () => {
+    state.sentences.set(1, [
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablo español todos los días.',
+        sentence_nl: 'Ik spreek Spaans elke dag.',
+        tense_id: 1,
+        is_cloze: false,
+        person_id: Person.Yo,
+        origin: 'generated',
+        family: 'F1',
+      },
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Puedo hablar español.',
+        sentence_nl: 'Ik kan Spaans spreken.',
+        is_cloze: false,
+      },
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablamos español.',
+        sentence_nl: 'Wij spreken Spaans.',
+        tense_id: undefined,
+        is_cloze: false,
+        person_id: undefined,
+      },
+    ]);
+
+    await buildCards();
+
+    // yo heeft een zin in de exacte tijd; tú heeft geen persoonsmatchende zin
+    // en valt terug op de tijdloze zin zonder person_id (laatste redmiddel).
+    expect(state.cards.get('1:1:1')?.sentence_es).toBe('Hablo español todos los días.');
+    expect(state.cards.get('1:1:2')?.sentence_es).toBe('Puedo hablar español.');
+  });
+
+  it('geeft een zin zonder person_id alleen als er geen persoonsmatchende zin is', async () => {
+    state.settings.clozeMode = false;
+    state.sentences.set(1, [
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablo español todos los días.',
+        sentence_nl: 'Ik spreek Spaans elke dag.',
+        tense_id: 1,
+        is_cloze: false,
+      },
+      {
+        verb_id: 1,
+        infinitive: 'hablar',
+        sentence_es: 'Hablas español todos los días.',
+        sentence_nl: 'Je spreekt Spaans elke dag.',
+        tense_id: 1,
+        is_cloze: false,
+        person_id: Person.Tu,
+      },
+    ]);
+
+    await buildCards();
+
+    // tú heeft een persoonsmatchende zin; die wint van de persoonloze zin.
+    expect(state.cards.get('1:1:2')?.sentence_es).toBe('Hablas español todos los días.');
+  });
 });
 
 describe('loadSentences', () => {

@@ -19,8 +19,14 @@ export function isSpanishVoice(voice: VoiceOption): boolean {
   return voice.lang.trim().toLowerCase().startsWith('es');
 }
 
+/** Herkent stemmen die de browser als natuurlijk/neuraal aanbiedt. */
+function naturalVoiceRank(voice: VoiceOption): number {
+  return /(natural|neural|online|enhanced|premium|wavenet|google)/i.test(voice.name) ? 0 : 1;
+}
+
 /**
- * Unieke Spaanse stemmen; `es-ES` eerst, daarna alfabetisch op taal en naam.
+ * Unieke Spaanse stemmen; `es-ES` eerst, daarna natuurlijke stemmen vóór
+ * oudere systeemstemmen, en verder alfabetisch op taal en naam.
  * Browsers leveren soms meerdere identieke entries (ook na `voiceschanged`).
  */
 export function spanishVoices<T extends VoiceOption>(voices: readonly T[]): T[] {
@@ -36,17 +42,24 @@ export function spanishVoices<T extends VoiceOption>(voices: readonly T[]): T[] 
     .sort((a, b) => {
       const exactA = a.lang.toLowerCase() === 'es-es' ? 0 : 1;
       const exactB = b.lang.toLowerCase() === 'es-es' ? 0 : 1;
-      return exactA - exactB || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name);
+      const naturalA = naturalVoiceRank(a);
+      const naturalB = naturalVoiceRank(b);
+      return (
+        exactA - exactB ||
+        naturalA - naturalB ||
+        a.lang.localeCompare(b.lang) ||
+        a.name.localeCompare(b.name)
+      );
     });
 }
 
 /**
  * Resolve de opgeslagen keuze tegen de stemmen die de browser nú aanbiedt.
- * `auto` kiest de eerste es-ES-stem (in browservolgorde), anders de eerste
- * andere Spaanse stem. Een verdwenen stem — of géén Spaanse stem beschikbaar —
- * geeft `null`, zodat de app naar espeak-ng
- * teruggaat in plaats van Spaans door een Engelse/Nederlandse stem te laten
- * voorlezen.
+ * `auto` kiest de eerste stem uit dezelfde gesorteerde lijst die de
+ * instellingen tonen (es-ES en natuurlijke stemmen eerst), anders `null`.
+ * Een verdwenen stem — of géén Spaanse stem beschikbaar — geeft `null`, zodat
+ * de app naar espeak-ng teruggaat in plaats van Spaans door een
+ * Engelse/Nederlandse stem te laten voorlezen.
  */
 export function resolveVoice<T extends VoiceOption>(
   voices: readonly T[],
@@ -56,11 +69,7 @@ export function resolveVoice<T extends VoiceOption>(
   if (choice.kind === 'named') {
     return voices.find((voice) => voiceKey(voice) === voiceKey(choice)) ?? null;
   }
-  return (
-    voices.find((voice) => voice.lang.toLowerCase() === 'es-es') ??
-    voices.find((voice) => isSpanishVoice(voice)) ??
-    null
-  );
+  return spanishVoices(voices)[0] ?? null;
 }
 
 /** Valideer opgeslagen/ingevoerde keuzes; corrupt of te lang wordt `auto`. */

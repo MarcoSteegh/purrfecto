@@ -60,6 +60,12 @@ function parseRow(line: string): string[] {
   return cells;
 }
 
+/** Zet een cel veilig in CSV: quote bij komma, quote of regeleinde; escape quotes. */
+function toCsvCell(c: string): string {
+  if (!/[",\r\n]/.test(c)) return c;
+  return `"${c.replace(/"/g, '""')}"`;
+}
+
 let applied = 0,
   skipped = 0,
   missing = 0;
@@ -91,7 +97,7 @@ for (let i = 1; i < lines.length; i++) {
 
   cells[2] = nl;
   applied++;
-  outRows.push(cells.map((c) => (/,/.test(c) ? `"${c}"` : c)).join(','));
+  outRows.push(cells.map(toCsvCell).join(','));
 }
 
 writeFileSync(PATH, outRows.join('\n'));

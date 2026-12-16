@@ -11,5 +11,7 @@ import { personEs } from './types';
 export function speakRevealedAnswer(): void {
   if (!state.settings.audioEnabled || !state.settings.autoSpeakOnReveal) return;
   if (!state.current) return;
-  speakEs(`${personEs(state.current.person)} ${state.current.form}`);
+  const subject =
+    state.current.tense.mood === 'gerundio' ? 'gerundio' : personEs(state.current.person);
+  speakEs(`${subject} ${state.current.form}`);
 }

@@ -259,8 +259,9 @@ export function flushInsights(): void {
   const insights = load();
   const keys = Object.keys(insights.dailyActivity);
   if (!activityDirty && keys.length <= ACTIVITY_HISTORY_DAYS) return;
-  // Nieuwste dagen eerst sorteren, dus alles ná de laatste 30 is te oud.
-  for (const key of keys.sort().reverse().slice(ACTIVITY_HISTORY_DAYS)) {
+  // Oudste dagen verwijderen; de nieuwste 30 blijven (alles ná de laatste 30 is te oud).
+  const sorted = keys.sort();
+  for (const key of sorted.slice(0, sorted.length - ACTIVITY_HISTORY_DAYS)) {
     delete insights.dailyActivity[key];
   }
   save();

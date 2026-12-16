@@ -63,7 +63,10 @@ for (let i = 1; i < lines.length; i++) {
     } else field += ch;
   }
   cells.push(field);
-  if (cells.length < 7) continue;
+  if (cells.length < 7) {
+    // Nooit stilzwijgend een rij laten vallen bij het herschrijven van de CSV.
+    throw new Error(`Regel ${i + 1}: verwacht minstens 7 kolommen, kreeg ${cells.length}`);
+  }
 
   const id = parseInt(cells[0], 10);
   const inf = cells[1].trim();
@@ -97,11 +100,16 @@ for (let i = 1; i < lines.length; i++) {
 // normale id-volgorde niet afdwingen; sorteer op id voor stabiliteit
 rows.sort((a, b) => a.id - b.id);
 
+function toCsvCell(c: string): string {
+  if (!/[",\r\n]/.test(c)) return c;
+  return `"${c.replace(/"/g, '""')}"`;
+}
+
 const out = [
   header,
   ...rows.map((r) => {
-    // quote velden die komma's bevatten
-    return r.cells.map((c) => (/,/.test(c) ? `"${c}"` : c)).join(',');
+    // quote velden met komma's, quotes of regeleinden (RFC 4180)
+    return r.cells.map(toCsvCell).join(',');
   }),
 ].join('\n');
 

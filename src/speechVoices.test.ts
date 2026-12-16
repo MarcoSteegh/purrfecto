@@ -26,10 +26,20 @@ describe('speechVoices', () => {
     expect(voiceKey(voices[0])).toBe('Microsoft Elvira::es-ES');
   });
 
-  it('kiest bij auto es-ES en anders de eerste Spaanse stem', () => {
-    expect(resolveVoice(voices, { kind: 'auto' })).toEqual(voices[0]);
+  it('kiest bij auto de eerste stem uit de getoonde lijst (es-ES en natuurlijk eerst)', () => {
+    expect(spanishVoices(voices)[0]).toEqual({ name: 'Google español', lang: 'es-ES' });
+    expect(resolveVoice(voices, { kind: 'auto' })).toEqual(voices[1]);
     expect(resolveVoice([voices[3]], { kind: 'auto' })).toEqual(voices[3]);
     expect(resolveVoice([], { kind: 'auto' })).toBeNull();
+
+    // Brave/Edge leveren soms eerst een oude systeemstem en pas later een
+    // natuurlijke stem; automatisch moet dan de natuurlijke kiezen.
+    const mixed: VoiceOption[] = [
+      { name: 'Microsoft Helena', lang: 'es-ES' },
+      { name: 'Microsoft Elvira Online (Natural)', lang: 'es-ES' },
+    ];
+    expect(spanishVoices(mixed)[0]).toEqual(mixed[1]);
+    expect(resolveVoice(mixed, { kind: 'auto' })).toEqual(mixed[1]);
   });
 
   it('geeft bij auto zonder enige Spaanse stem null door aan espeak-ng (regressie)', () => {

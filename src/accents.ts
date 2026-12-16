@@ -63,8 +63,12 @@ export function insertAccent(
   end: number,
   char: string
 ): AccentInsertion {
-  const from = Math.max(0, Math.min(start, value.length));
-  const to = Math.max(from, Math.min(end, value.length));
+  // Onderste en bovenste van de selectie afleiden, zodat een achterwaarts
+  // geselecteerde span ook correct wordt vervangen.
+  const first = Math.max(0, Math.min(start, end));
+  const last = Math.min(value.length, Math.max(start, end));
+  const from = Math.min(first, value.length);
+  const to = Math.max(from, Math.min(last, value.length));
   return {
     value: value.slice(0, from) + char + value.slice(to),
     caret: from + char.length,

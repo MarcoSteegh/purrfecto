@@ -122,8 +122,6 @@ export function getInstallAvailability(): InstallAvailability {
 export async function promptInstall(): Promise<boolean> {
   if (getInstallAvailability() !== 'ready' || !deferred) return false;
   const event = deferred;
-  deferred = null;
-  notifyChange();
 
   try {
     await event.prompt();
@@ -140,6 +138,7 @@ export async function promptInstall(): Promise<boolean> {
     dismissedUntil = Date.now() + INSTALL_DISMISS_COOLDOWN_MS;
     writeDismissedUntil(dismissedUntil);
   }
+  deferred = null;
   notifyChange();
   return installed;
 }

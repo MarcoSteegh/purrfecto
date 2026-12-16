@@ -58,6 +58,7 @@ async function loadEspeak(): Promise<void> {
       await espeak.loadVoice('es');
       espeakInstance = espeak;
     } catch (err) {
+      espeakLoadPromise = null; // alleen op succes cachen; anders blijft de retry mogelijk
       console.error('[Purrfecto] espeak-ng laden mislukt:', err);
     }
   })();

@@ -575,6 +575,9 @@ function bindDelegatedEvents(): void {
       state.session = null;
       state.showSummaryView = false;
       state.current = null;
+      state.currentFromLater = false;
+      state.typedAnswer = '';
+      state.typingFeedback = 'none';
       state.queue = [];
       state.laterQueue = [];
       state.revealed = false;
@@ -653,6 +656,7 @@ function bindDelegatedEvents(): void {
         state.queue = [];
         state.laterQueue = [];
         state.current = null;
+        state.currentFromLater = false;
         state.revealed = false;
         state.typedAnswer = '';
         state.typingFeedback = 'none';

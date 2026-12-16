@@ -164,6 +164,13 @@ function reqDone<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+    // Een abort kan alleen via het eventmodel; niet alle mocks ondersteunen dit.
+    const reqWithAdd = req as unknown as {
+      addEventListener?: (type: string, listener: () => void) => void;
+    };
+    if (typeof reqWithAdd.addEventListener === 'function') {
+      reqWithAdd.addEventListener('abort', () => reject(req.error));
+    }
   });
 }
 
@@ -391,6 +398,7 @@ export async function loadSettingsWithFallback(): Promise<UserSettings> {
       return restored;
     }
   } catch (err) {
+    markFallbackStorage();
     reportStorageError('Instellingen herstellen uit IndexedDB mislukt', err, 'indexeddb');
   }
   return { ...DEFAULT_SETTINGS };
@@ -437,6 +445,7 @@ export function saveSettingsToIDB(settings: UserSettings): Promise<void> {
     } catch (err) {
       markFallbackStorage();
       reportStorageError('Instellingen in IndexedDB opslaan mislukt', err, 'indexeddb');
+      throw err;
     } finally {
       db?.close();
     }
@@ -695,6 +704,8 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
         const settings = loadSettings();
         await enqueueIdbWrite(async () => {
           await writeFullSnapshot(db, cached, settings);
+          markPrimaryStorageAvailable();
+          migrationDone = true;
           writeCache(cached, settings.autoBackupEnabled);
           lastKnownCardCount = cached.size;
           markLocalWrite('snapshot');
@@ -715,8 +726,13 @@ export async function loadCardsWithFallback(): Promise<Map<string, Card>> {
 /** Bewaar één gewijzigde kaart incrementeel in IndexedDB (O(1) per grade). */
 export async function saveCard(card: Card, settings: UserSettings): Promise<void> {
   const started = nowMs();
-  // Snapshots vóór het enqueuen: de caller mag state.objects daarna muteren.
-  const cardSnapshot = { ...card };
+  // Snapshots vóór het enqueuen: de caller mag state.objects daarna muteren,
+  // dus ook de geneste verb/tense-objecten mogen niet gedeeld blijven.
+  const cardSnapshot: Card = {
+    ...card,
+    verb: { ...card.verb },
+    tense: { ...card.tense },
+  };
   const settingsSnapshot = cloneSettings(settings);
 
   await enqueueIdbWrite(async () => {
@@ -736,6 +752,7 @@ export async function saveCard(card: Card, settings: UserSettings): Promise<void
     } catch (err) {
       markFallbackStorage();
       reportStorageError('Kaart opslaan in IndexedDB mislukt', err, 'indexeddb');
+      throw err;
     } finally {
       db?.close();
     }
@@ -1015,7 +1032,7 @@ export function parseBackup(parsed: unknown): ImportedData {
   }
   const data = parsed as {
     version?: unknown;
-    settings?: Partial<UserSettings>;
+    settings?: unknown;
     cards?: unknown;
     insights?: unknown;
   };
@@ -1032,16 +1049,20 @@ export function parseBackup(parsed: unknown): ImportedData {
     throw new Error(`Backupversie ${String(data.version)} wordt niet ondersteund.`);
   }
 
-  const rawSettings = (data.settings ?? {}) as Partial<UserSettings>;
+  const rawSettings: unknown = data.settings === undefined ? {} : data.settings;
+  if (rawSettings === null || typeof rawSettings !== 'object' || Array.isArray(rawSettings)) {
+    throw new Error('Instellingen in het backupbestand zijn ongeldig.');
+  }
+  const settingsInput = rawSettings as Partial<UserSettings>;
   if (
-    Array.isArray(rawSettings.enabledTenseIds) &&
-    rawSettings.enabledTenseIds.length > MAX_IMPORT_TENSE_IDS
+    Array.isArray(settingsInput.enabledTenseIds) &&
+    settingsInput.enabledTenseIds.length > MAX_IMPORT_TENSE_IDS
   ) {
     throw new Error(`Backup bevat te veel tijden (maximaal ${MAX_IMPORT_TENSE_IDS}).`);
   }
   const settings = migrateSettings({
     ...DEFAULT_SETTINGS,
-    ...rawSettings,
+    ...settingsInput,
   } as UserSettings);
 
   const cards = new Map<string, Card>();
@@ -1068,7 +1089,7 @@ export function parseBackup(parsed: unknown): ImportedData {
  * Valideert het formaat zodat een willekeurig JSON-bestand de app niet corrumpeert.
  */
 export function importData(json: string): ImportedData {
-  if (json.length > MAX_IMPORT_BYTES) {
+  if (new TextEncoder().encode(json).length > MAX_IMPORT_BYTES) {
     throw new Error('Het bestand is te groot om te importeren.');
   }
   let parsed: unknown;

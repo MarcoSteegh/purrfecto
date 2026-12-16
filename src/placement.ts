@@ -160,12 +160,11 @@ export function scorePlacement(answers: readonly (string | null)[]): PlacementRe
   const levelScores = LEVELS.map((level) => {
     const items = evaluated.filter((item) => item.question.level === level);
     const levelCorrect = items.filter((item) => item.isCorrect).length;
-    const threshold = Math.ceil(items.length * PASS_RATIO);
     return {
       level,
       correct: levelCorrect,
       total: items.length,
-      passed: items.length > 0 && levelCorrect >= threshold,
+      passed: items.length > 0 && levelCorrect / items.length >= PASS_RATIO,
     };
   });
   const byLevel = new Map(levelScores.map((score) => [score.level, score]));

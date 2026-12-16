@@ -11,7 +11,7 @@ import { parseCsv, TENSES } from './data';
 import { ConjugationEngine, tenseKey } from './engine/conjugation';
 import { ALL_PERSONS, Person, type SentenceOrigin, type Tense, type Verb } from './types';
 
-export type FrameFamily = 'F1' | 'F2' | 'F3a' | 'F3b' | 'F4a' | 'F4b' | 'F5' | 'F6' | 'F7';
+export type FrameFamily = 'F1' | 'F2' | 'F3a' | 'F3b' | 'F3c' | 'F4a' | 'F4b' | 'F5' | 'F6' | 'F7';
 
 type DutchTemplate =
   | 'present'
@@ -29,7 +29,9 @@ type DutchTemplate =
   | 'progressiveConditional'
   | 'subjunctive'
   | 'subjunctivePast'
+  | 'subjunctiveFuture'
   | 'subjunctivePerfect'
+  | 'subjunctiveFuturePerfect'
   | 'subjunctivePerfectPast'
   | 'subjunctiveProgressive'
   | 'subjunctivePastProgressive'
@@ -92,7 +94,7 @@ export const TENSE_PLANS: Record<number, TensePlan> = {
   13: { family: 'F3a', dutch: 'subjunctivePerfect', triggerEs: 'Espero que' },
   14: { family: 'F3b', dutch: 'subjunctivePerfectPast', triggerEs: 'Esperaba que' },
   15: { family: 'F5', dutch: 'imperativeNeg' },
-  16: { family: 'F3a', dutch: 'subjunctive', triggerEs: 'Espero que' },
+  16: { family: 'F3c', dutch: 'subjunctiveFuture', triggerEs: 'Si' },
   17: { family: 'F3b', dutch: 'subjunctivePast', triggerEs: 'Esperaba que' },
   18: { family: 'F3b', dutch: 'subjunctivePerfectPast', triggerEs: 'Esperaba que' },
   19: { family: 'F4a', dutch: 'progressive' },
@@ -106,7 +108,7 @@ export const TENSE_PLANS: Record<number, TensePlan> = {
   27: { family: 'F7', dutch: 'gerund' },
   28: { family: 'F6', dutch: 'imperative' },
   29: { family: 'F6', dutch: 'imperativeNeg' },
-  30: { family: 'F3a', dutch: 'subjunctivePerfect', triggerEs: 'Espero que' },
+  30: { family: 'F3c', dutch: 'subjunctiveFuturePerfect', triggerEs: 'Si' },
   31: { family: 'F4a', dutch: 'progressiveConditional' },
   32: { family: 'F4b', dutch: 'subjunctivePastProgressive', triggerEs: 'Esperaba que' },
   33: { family: 'F4b', dutch: 'subjunctivePerfectProgressivePast', triggerEs: 'Esperaba que' },
@@ -199,6 +201,10 @@ function spanishSentence(frame: SentenceFrame, form: string, plan: TensePlan): s
     case 'F3b':
     case 'F4b':
       return `${plan.triggerEs} ${form} ${frame.comp_es}.`;
+    // Futuro de subjuntivo staat in voorwaardelijke bijzinnen (si ...), niet na
+    // "espero que" (dat vraagt de presente de subjuntivo).
+    case 'F3c':
+      return `${plan.triggerEs} ${form} ${frame.comp_es}, será mejor.`;
     case 'F5':
       return `${cap(form)} ${frame.comp_es}.`;
     case 'F6':
@@ -270,6 +276,12 @@ function dutchSentence(frame: SentenceFrame, person: Person, plan: TensePlan): s
       return `Ik hoop dat ${s} ${comp} ${present}.`;
     case 'subjunctivePast':
       return `Ik hoopte dat ${s} ${comp} ${past}.`;
+    case 'subjunctiveFuture':
+      return `Als ${s} ${comp} ${present}, is dat beter.`;
+    case 'subjunctiveFuturePerfect':
+      return modal
+        ? `Als ${s} ${aux} ${frame.nl_inf} ${comp}, is dat beter.`
+        : `Als ${s} ${comp} ${aux} ${part}, is dat beter.`;
     case 'subjunctivePerfect':
       return modal
         ? `Ik hoop dat ${s} ${comp} ${present}.`

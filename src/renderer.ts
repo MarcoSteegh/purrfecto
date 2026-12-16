@@ -475,7 +475,9 @@ function renderPractice(): string {
     }
     ${listeningPrompt ? '' : `<div class="translation muted">${c.verb.translation_nl}</div>`}
     ${
-      state.settings.showSentences && c.sentence_es && !cloze && !listeningPrompt
+      // Voorbeeldzinnen pas tonen na het onthullen/controleren: de Spaanse zin
+      // bevat de gevraagde vervoegde vorm en zou het antwoord anders verklappen.
+      state.settings.showSentences && state.revealed && c.sentence_es && !cloze && !listeningPrompt
         ? `<div class="sentence">
              <div class="sentence-es">${escapeHtml(c.sentence_es)}</div>
              <div class="sentence-nl muted">${escapeHtml(c.sentence_nl ?? '')}</div>
@@ -526,7 +528,12 @@ function renderVoiceSetting(): string {
     <label for="set-voice">Spaanse stem:</label>
     <select id="set-voice" aria-label="Spaanse stem kiezen">${options.join('')}</select>
     <button type="button" id="btn-voice-sample" class="reveal subtle">${icons.audio} Beluister stemvoorbeeld</button>
-    <p class="muted">De stemmen komen van je browser en verschillen per apparaat. "Automatisch" kiest es-ES als die beschikbaar is; verdwijnt je gekozen stem, dan gebruikt de app de ingebouwde fallback.</p>`;
+    <p class="muted">De stemmen komen van je browser en verschillen per apparaat. "Automatisch" kiest es-ES als die beschikbaar is; verdwijnt je gekozen stem, dan gebruikt de app de ingebouwde fallback.</p>
+    ${
+      voices.length === 0
+        ? '<p class="muted" role="status">Geen Spaanse stem gevonden in deze browser. De app gebruikt daarom de ingebouwde fallback (espeak-ng), die minder natuurlijk klinkt. Installeer een Spaanse stem in je browser of besturingssysteem om een natuurlijke stem te gebruiken. Tip: browsers verschillen — Chrome en Edge bieden ook online (natuurlijke) stemmen aan, privacy-browsers zoals Brave alleen de lokaal geïnstalleerde Windows-stemmen.</p>'
+        : ''
+    }`;
 }
 
 /** Deel van de install-UX; levert niets op als installeren niet mogelijk is. */

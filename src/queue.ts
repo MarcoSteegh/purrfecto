@@ -252,7 +252,10 @@ export async function gradeCurrent(grade: Grade): Promise<void> {
     state.focusCardKeys = null;
   }
   // Alleen de gewijzigde kaart incrementeel wegschrijven (O(1) i.p.v. de hele Map).
-  void storage.saveCard(updated, state.settings);
+  storage.saveCard(updated, state.settings).catch(() => {
+    // Deze aanroeper is bewust niet async; de fout is al via het centrale
+    // opslagfout-handler gemeld.
+  });
 
   // De kaart is nu beoordeeld. Door state.current leeg te maken voorkomen we
   // dat een reload midden in de feedback-animatie dezelfde kaart opnieuw toont.

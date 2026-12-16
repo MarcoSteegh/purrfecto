@@ -103,7 +103,7 @@ export interface VerbLookupSection {
   rows: VerbLookupRow[];
 }
 
-const lookupCache = new Map<number, VerbLookupSection[]>();
+const lookupCache = new Map<string, VerbLookupSection[]>();
 
 /**
  * Genereer alle tijden/personen voor één werkwoord met dezelfde engine als de
@@ -112,7 +112,10 @@ const lookupCache = new Map<number, VerbLookupSection[]>();
  * te worden.
  */
 export function buildVerbLookup(verb: Verb, tenses: Tense[] = TENSES): VerbLookupSection[] {
-  const cached = lookupCache.get(verb.id);
+  // De cache-sleutel bevat de geselecteerde tijden, anders zou een andere
+  // `tenses`-selectie het cached resultaat van de eerste selectie retourneren.
+  const cacheKey = `${verb.id}:${tenses.map((t) => t.id).join(',')}`;
+  const cached = lookupCache.get(cacheKey);
   if (cached) return cached;
 
   const sections = new Map<string, VerbLookupSection>();
@@ -138,6 +141,6 @@ export function buildVerbLookup(verb: Verb, tenses: Tense[] = TENSES): VerbLooku
   }
 
   const result = [...sections.values()];
-  lookupCache.set(verb.id, result);
+  lookupCache.set(cacheKey, result);
   return result;
 }

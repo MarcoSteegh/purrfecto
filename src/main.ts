@@ -80,7 +80,7 @@ setRemoteChangeListener(showStaleNotice);
 setBlockedActionListener(showStaleNotice);
 
 // Dev-only diagnose voor de storage-acceptatiecriteria (kaartaantal, grootte,
-// schrijftijd). In productie wordt niets op window gezet.
+// schrijfs tijd). In productie wordt niets op window gezet.
 if (import.meta.env.DEV) {
   window.__purrfectoStorage = () => getStorageDiagnostics(state.cards.size);
 }
@@ -119,10 +119,10 @@ onSpeechVoicesChanged(() => {
 // Lokale inzichten: één sessie-einde per pagina, ook bij tab-sluiten/pagehide.
 // Daarbij ook de gebufferde dagactiviteit wegschrijven (geen write per kaart).
 function flushOnExit(): void {
+  // Een verouderd tabblad mag bij het sluiten geen stale snapshot teruitschrijven.
+  if (hasRemoteChange()) return;
   // Werk de actieve tijd bij vóórdat de snapshot wordt weggeschreven.
   stopActiveTracking();
-  // Een verouderd tabblad mag bij het sluiten geen stale snapshot terugschrijven.
-  if (hasRemoteChange()) return;
   recordSessionEnd(state.view, state.session?.answered ?? 0);
   flushInsights();
   saveSessionState();

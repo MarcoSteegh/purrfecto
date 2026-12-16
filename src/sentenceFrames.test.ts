@@ -131,6 +131,48 @@ describe('generateSentences', () => {
     );
   });
 
+  it('gebruikt voor de futuro de subjuntivo een voorwaardelijke bijzin (si ...)', () => {
+    expect(at(16, Person.Yo)?.family).toBe('F3c');
+    expect(at(16, Person.Yo)?.sentence_es).toBe('Si hablare español todos los días, será mejor.');
+    expect(at(16, Person.Yo)?.sentence_nl).toBe('Als ik Spaans elke dag spreek, is dat beter.');
+    expect(at(30, Person.Yo)?.family).toBe('F3c');
+    expect(at(30, Person.Yo)?.sentence_es).toBe(
+      'Si hubiere hablado español todos los días, será mejor.'
+    );
+    expect(at(30, Person.Yo)?.sentence_nl).toBe(
+      'Als ik Spaans elke dag heb gesproken, is dat beter.'
+    );
+  });
+
+  it('houdt de Nederlandse volgorde kloppend bij modale werkwoorden', () => {
+    const modalFrame = frame({
+      verb_id: 9,
+      infinitive: 'poder',
+      comp_es: 'ayudar',
+      comp_nl: 'helpen',
+      nl_inf: 'kunnen',
+      nl_part: 'gekund',
+      nl_present: [
+        'kan',
+        'kan',
+        'kan',
+        'kunnen',
+        'kunnen',
+        'kunnen',
+      ] as SentenceFrame['nl_present'],
+      nl_modal: true,
+    });
+    const rows = generateSentences(new Map([[9, modalFrame]]), [
+      { ...hablar, id: 9, infinitive: 'poder', group: 2 },
+    ]);
+    const row16 = rows.find((s) => s.tense_id === 16 && s.person_id === Person.Yo);
+    expect(row16?.sentence_es).toBe('Si pudiere ayudar, será mejor.');
+    expect(row16?.sentence_nl).toBe('Als ik helpen kan, is dat beter.');
+    const row30 = rows.find((s) => s.tense_id === 30 && s.person_id === Person.Yo);
+    expect(row30?.sentence_es).toBe('Si hubiere podido ayudar, será mejor.');
+    expect(row30?.sentence_nl).toBe('Als ik heb kunnen helpen, is dat beter.');
+  });
+
   it('geen imperatief voor yo, één gerundium en pronomen zonder dubbel object', () => {
     expect(generated.filter((s) => s.tense_id === 8 && s.person_id === Person.Yo)).toEqual([]);
     const gerund = generated.filter((s) => s.tense_id === 27);
@@ -162,7 +204,7 @@ describe('frame-gebaseerde pilotdata', () => {
       Array.from({ length: 300 }, (_, i) => i + 1)
     );
     expect(rows).toHaveLength(56100);
-    expect(new Set(rows.map((s) => s.family)).size).toBe(9);
+    expect(new Set(rows.map((s) => s.family)).size).toBe(10);
   });
 
   it('houdt Nederlandse volgordes ook in toekomst en perfect kloppend', () => {

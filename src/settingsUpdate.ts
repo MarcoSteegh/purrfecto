@@ -179,9 +179,6 @@ export function updateSettings(
   mutate(state.settings);
   const persist = requestPersist();
 
-  if (options.rebuildCards) {
-    return Promise.all([persist, requestCardRebuild()]).then(() => undefined);
-  }
   if (options.reattachSentences) attachSentences();
   if (options.refillQueue) {
     state.queueFilter = state.settings.queueFilter;
@@ -190,6 +187,10 @@ export function updateSettings(
   }
   if (options.nextCard) nextCard();
   if (options.render) renderSafe();
+  if (options.rebuildCards) {
+    // De rebuild en de overige opties kunnen samengaan; geen early return.
+    return Promise.all([persist, requestCardRebuild()]).then(() => undefined);
+  }
   return persist;
 }
 

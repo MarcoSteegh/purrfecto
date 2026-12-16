@@ -37,6 +37,12 @@ describe('importlimieten', () => {
     expect(card.easeFactor).toBe(2.5);
   });
 
+  it('weigert niet-object instellingen in een backup', () => {
+    for (const settings of ['tekst', [], 42, null]) {
+      expect(() => parseBackup({ version: 2, cards: [], settings })).toThrow(/Instellingen/);
+    }
+  });
+
   it('normaliseert corrupte settings zonder te crashen', () => {
     const parsed = parseBackup({
       version: 2,
